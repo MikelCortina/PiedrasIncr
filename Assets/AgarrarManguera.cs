@@ -29,6 +29,14 @@ public class AgarrarManguera : MonoBehaviour
     [Min(0f)] public float alturaArcoRecogida = 1f;
     [Tooltip("Si se cae (p. ej. por un borde) más de estos metros por debajo de su sitio inicial, se recoge sola.")]
     [Min(0.5f)] public float caidaMaximaPermitida = 6f;
+    [Tooltip("Segundos que tarda el carrete en coger velocidad al empezar a recoger.")]
+    [Min(0.01f)] public float tiempoArranqueRecogida = 0.35f;
+    [Tooltip("Lo fuerte que tira el cable para alcanzar la velocidad de recogida.")]
+    [Min(0f)] public float rigidezTiron = 12f;
+    [Tooltip("Frena el balanceo lateral mientras se recoge (0 = se balancea libremente).")]
+    [Min(0f)] public float amortiguacionLateralRecogida = 1.5f;
+    [Tooltip("A esta distancia de su sitio deja la física y encaja suavemente.")]
+    [Min(0.05f)] public float distanciaEncaje = 0.6f;
 
     [Header("Movimiento fisico")]
     public float fuerzaSeguimiento = 350f;
@@ -215,27 +223,73 @@ public class AgarrarManguera : MonoBehaviour
         rb.angularVelocity = Vector3.zero;
     }
 
-    // La boquilla vuelve a su sitio inicial a velocidad constante, con un pequeño arco,
-    // y la manguera se va recogiendo en el carrete (MangueraFisica recoge lo que sobra).
+    // La boquilla se recoge como un cable tirado por el carrete: sigue siendo física (cae por
+    // gravedad, se arrastra por el suelo, se balancea y da tumbos) mientras una tensión que solo
+    // tira (nunca empuja) la lleva hacia su sitio, acelerando poco a poco. Ya cerca, encaja suave.
+    // Si se atasca en algo, termina el camino sola sin física para no quedarse tirada.
     IEnumerator Recoger()
     {
         volviendo = true;
-
         eraCinematicoAntesDeRecoger = rb.isKinematic;
-        rb.linearVelocity = Vector3.zero;
-        rb.angularVelocity = Vector3.zero;
+
+        // Fase 1: tirón del cable con física.
+        rb.isKinematic = false;
+        rb.WakeUp();
+
+        float distanciaInicio = Vector3.Distance(rb.position, PosicionInicialMundo());
+        float tiempoMaximo = 1.5f + 3f * distanciaInicio / velocidadRecogida;
+        float tiempo = 0f;
+        float mejorDistancia = distanciaInicio;
+        float tiempoSinAvanzar = 0f;
+
+        while (true)
+        {
+            Vector3 aDestino = PosicionInicialMundo() - rb.position;
+            float distancia = aDestino.magnitude;
+            if (distancia <= distanciaEncaje) break;
+
+            Vector3 dir = aDestino / distancia;
+
+            // El carrete arranca suave y luego tira a velocidad constante.
+            float velocidadObjetivo = velocidadRecogida * Mathf.Clamp01(tiempo / tiempoArranqueRecogida);
+            // Frena un poco al llegar, como el carrete al terminar de enrollar.
+            velocidadObjetivo *= Mathf.Clamp01(distancia / 1.5f) * 0.6f + 0.4f;
+
+            float velocidadAlCable = Vector3.Dot(rb.linearVelocity, dir);
+            if (velocidadAlCable < velocidadObjetivo)
+                rb.AddForce(dir * (velocidadObjetivo - velocidadAlCable) * rigidezTiron, ForceMode.Acceleration);
+
+            // Algo de rozamiento lateral para que no oscile eternamente.
+            Vector3 velocidadLateral = rb.linearVelocity - dir * Vector3.Dot(rb.linearVelocity, dir);
+            rb.AddForce(-velocidadLateral * amortiguacionLateralRecogida, ForceMode.Acceleration);
+
+            // Atascos: si no se acerca en un rato (o tarda demasiado), se acaba sin física.
+            if (distancia < mejorDistancia - 0.05f) { mejorDistancia = distancia; tiempoSinAvanzar = 0f; }
+            else tiempoSinAvanzar += Time.fixedDeltaTime;
+            if (tiempoSinAvanzar > 0.75f || tiempo > tiempoMaximo) break;
+
+            tiempo += Time.fixedDeltaTime;
+            yield return new WaitForFixedUpdate();
+        }
+
+        // Fase 2: encaje final en su sitio (corto y suave, conservando la inercia que traía).
+        Vector3 velocidadLlegada = rb.linearVelocity;
         rb.isKinematic = true;
 
         Vector3 desde = rb.position;
         Quaternion rotacionDesde = rb.rotation;
-        float distancia = Vector3.Distance(desde, PosicionInicialMundo());
-        float duracion = Mathf.Max(0.15f, distancia / velocidadRecogida);
-        float arco = Mathf.Min(alturaArcoRecogida, distancia * 0.25f);
+        float distanciaFinal = Vector3.Distance(desde, PosicionInicialMundo());
+        float duracion = Mathf.Clamp(distanciaFinal / Mathf.Max(velocidadRecogida * 0.6f, 0.1f), 0.2f, 2.5f);
+        float arco = Mathf.Min(alturaArcoRecogida, distanciaFinal * 0.25f);
 
         for (float t = 0f; t < duracion; t += Time.fixedDeltaTime)
         {
-            float k = Mathf.SmoothStep(0f, 1f, t / duracion);
-            Vector3 punto = Vector3.Lerp(desde, PosicionInicialMundo(), k) + Vector3.up * Mathf.Sin(k * Mathf.PI) * arco;
+            float u = t / duracion;
+            // Empieza con la velocidad que traía y termina parada (Hermite).
+            float k = u * u * (3f - 2f * u);
+            Vector3 inercia = velocidadLlegada * duracion * (u - 2f * u * u + u * u * u);
+            Vector3 punto = Vector3.Lerp(desde, PosicionInicialMundo(), k) + inercia
+                            + Vector3.up * Mathf.Sin(k * Mathf.PI) * arco;
             rb.MovePosition(punto);
             rb.MoveRotation(Quaternion.Slerp(rotacionDesde, RotacionInicialMundo(), k));
             yield return new WaitForFixedUpdate();
