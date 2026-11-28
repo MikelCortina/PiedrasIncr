@@ -50818,7 +50818,7 @@ MonoBehaviour:
   botonAgarrar: 1
   distanciaMaximaAgarrar: 8
   radioApuntado: 0.5
-  velocidadRecogida: 5
+  velocidadRecogida: 2.5
   alturaArcoRecogida: 1
   caidaMaximaPermitida: 3
   fuerzaSeguimiento: 350

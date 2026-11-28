@@ -24,7 +24,7 @@ public class AgarrarManguera : MonoBehaviour
 
     [Header("Recogida al soltar")]
     [Tooltip("Metros por segundo a los que la boquilla vuelve a su sitio inicial al soltarla.")]
-    [Min(0.1f)] public float velocidadRecogida = 5f;
+    [Min(0.1f)] public float velocidadRecogida = 2.5f;
     [Tooltip("Altura máxima del arco que hace al volver (para no arrastrarse por el suelo).")]
     [Min(0f)] public float alturaArcoRecogida = 1f;
     [Tooltip("Si se cae (p. ej. por un borde) más de estos metros por debajo de su sitio inicial, se recoge sola.")]
@@ -37,6 +37,10 @@ public class AgarrarManguera : MonoBehaviour
     [Min(0f)] public float amortiguacionLateralRecogida = 1.5f;
     [Tooltip("A esta distancia de su sitio deja la física y encaja suavemente.")]
     [Min(0.05f)] public float distanciaEncaje = 0.6f;
+    [Tooltip("La boquilla sigue el recorrido del tubo al recogerse (la punta llega la última).")]
+    public bool seguirRecorridoCable = true;
+    [Tooltip("Metros por detrás de la boquilla del punto del tubo hacia el que tira el cable.")]
+    [Min(0.2f)] public float distanciaGuiaCable = 0.8f;
 
     [Header("Movimiento fisico")]
     public float fuerzaSeguimiento = 350f;
@@ -79,6 +83,7 @@ public class AgarrarManguera : MonoBehaviour
     }
 
     private Rigidbody rb;
+    private MangueraFisica manguera;
     private bool agarrada = false;
     private bool conectada = false;
     private bool volviendo = false;
@@ -91,6 +96,7 @@ public class AgarrarManguera : MonoBehaviour
     void Awake()
     {
         rb = GetComponent<Rigidbody>();
+        manguera = GetComponentInParent<MangueraFisica>();
         // Sitio al que vuelve al soltarla (en el espacio del padre, por si el surtidor se mueve).
         posicionInicial = transform.localPosition;
         rotacionInicial = transform.localRotation;
@@ -223,6 +229,29 @@ public class AgarrarManguera : MonoBehaviour
         rb.angularVelocity = Vector3.zero;
     }
 
+    // Hacia dónde tira el cable: hacia un punto del tubo algo por detrás de la boquilla.
+    // Cerca del final (o sin tubo) tira directo a su sitio.
+    Vector3 DireccionPorElCable(Vector3 directo, float distanciaADestino)
+    {
+        if (!seguirRecorridoCable || manguera == null || manguera.CantidadPuntos < 3 ||
+            distanciaADestino < distanciaGuiaCable * 1.5f)
+            return directo;
+
+        // Desde la boquilla hacia el carrete, el primer punto del tubo a la distancia guía.
+        Vector3 origen = rb.position;
+        for (int i = manguera.CantidadPuntos - 2; i >= 0; i--)
+        {
+            Vector3 aPunto = manguera.ObtenerPunto(i) - origen;
+            float d = aPunto.magnitude;
+            if (d >= distanciaGuiaCable)
+            {
+                // Mezcla suave con la dirección directa para que no se enrede en bucles del tubo.
+                return Vector3.Slerp(aPunto / d, directo, 0.2f).normalized;
+            }
+        }
+        return directo;
+    }
+
     // La boquilla se recoge como un cable tirado por el carrete: sigue siendo física (cae por
     // gravedad, se arrastra por el suelo, se balancea y da tumbos) mientras una tensión que solo
     // tira (nunca empuja) la lleva hacia su sitio, acelerando poco a poco. Ya cerca, encaja suave.
@@ -237,7 +266,7 @@ public class AgarrarManguera : MonoBehaviour
         rb.WakeUp();
 
         float distanciaInicio = Vector3.Distance(rb.position, PosicionInicialMundo());
-        float tiempoMaximo = 1.5f + 3f * distanciaInicio / velocidadRecogida;
+        float tiempoMaximo = 2f + 4f * distanciaInicio / velocidadRecogida;
         float tiempo = 0f;
         float mejorDistancia = distanciaInicio;
         float tiempoSinAvanzar = 0f;
@@ -248,7 +277,9 @@ public class AgarrarManguera : MonoBehaviour
             float distancia = aDestino.magnitude;
             if (distancia <= distanciaEncaje) break;
 
-            Vector3 dir = aDestino / distancia;
+            // El cable tira por donde va la manguera, no en línea recta: la boquilla sigue el
+            // recorrido del tubo y es lo último en llegar, como la punta de un cable al enrollarse.
+            Vector3 dir = DireccionPorElCable(aDestino / distancia, distancia);
 
             // El carrete arranca suave y luego tira a velocidad constante.
             float velocidadObjetivo = velocidadRecogida * Mathf.Clamp01(tiempo / tiempoArranqueRecogida);
@@ -264,7 +295,10 @@ public class AgarrarManguera : MonoBehaviour
             rb.AddForce(-velocidadLateral * amortiguacionLateralRecogida, ForceMode.Acceleration);
 
             // Atascos: si no se acerca en un rato (o tarda demasiado), se acaba sin física.
-            if (distancia < mejorDistancia - 0.05f) { mejorDistancia = distancia; tiempoSinAvanzar = 0f; }
+            // (Seguir el cable puede alejarla un momento del destino, así que moverse también cuenta.)
+            bool avanza = distancia < mejorDistancia - 0.05f || velocidadAlCable > 0.25f;
+            if (distancia < mejorDistancia) mejorDistancia = distancia;
+            if (avanza) tiempoSinAvanzar = 0f;
             else tiempoSinAvanzar += Time.fixedDeltaTime;
             if (tiempoSinAvanzar > 0.75f || tiempo > tiempoMaximo) break;
 
