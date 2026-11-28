@@ -41,8 +41,11 @@ public class AimAssistVisual : MonoBehaviour
     public KeyCode teclaMostrarTodas = KeyCode.P;
     [Tooltip("Muestra una etiqueta con el desgaste sobre todas las piedras, a cualquier distancia (se alterna con la tecla).")]
     public bool mostrarDesgasteTodas = false;
-    [Tooltip("Fuente del panel. Por defecto, la de los carteles LED (DS-DIGI).")]
+    [Tooltip("Solo si este panel necesita OTRA fuente. Vacío = la del tema (TemaUINeon.fuenteIMGUI), la de todo el juego.")]
     public Font fuentePanel;
+
+    /// <summary>Fuente de los HUD de OnGUI que comparten estilo con este panel: la propia si hay, si no la del tema.</summary>
+    public Font FuentePanel => TemaUINeon.FuenteHUD(fuentePanel);
     [Tooltip("Tamaño del panel. Además se adapta a la resolución (referencia 1080p).")]
     public float escalaPanel = 1f;
     [Tooltip("Desgaste a partir del cual la piedra se considera lista.")]
@@ -95,15 +98,6 @@ public class AimAssistVisual : MonoBehaviour
     private float alfaPanel;
     private Vector2 posicionPanel;
     private GUIStyle estiloTexto;
-
-#if UNITY_EDITOR
-    // Si no hay fuente asignada, se pone la de los carteles LED. Guarda la escena para conservarla.
-    void OnValidate()
-    {
-        if (fuentePanel == null)
-            fuentePanel = UnityEditor.AssetDatabase.LoadAssetAtPath<Font>("Assets/Materials/Led/DS-DIGI.TTF");
-    }
-#endif
 
     void Awake()
     {
@@ -575,9 +569,10 @@ public class AimAssistVisual : MonoBehaviour
 
     void PrepararEstilo()
     {
-        if (estiloTexto != null && estiloTexto.font == fuentePanel) return;
+        Font fuente = FuentePanel;
+        if (estiloTexto != null && estiloTexto.font == fuente) return;
 
-        estiloTexto = new GUIStyle { font = fuentePanel, fontStyle = FontStyle.Normal, clipping = TextClipping.Overflow };
+        estiloTexto = new GUIStyle { font = fuente, fontStyle = FontStyle.Normal, clipping = TextClipping.Overflow };
         estiloTexto.normal.textColor = Color.white;
     }
 

@@ -428,7 +428,7 @@ public class IndicadorGiroRuleta : MonoBehaviour
             estiloTexto.normal.textColor = Color.white;
         }
         AimAssistVisual estilo = AimAssistVisual.Instancia;
-        Font fuenteLED = fuenteTema != null ? fuenteTema : (estilo != null ? estilo.fuentePanel : null);
+        Font fuenteLED = fuenteTema != null ? fuenteTema : (estilo != null ? estilo.FuentePanel : TemaUINeon.FuenteHUD());
         if (estiloLED == null || estiloLED.font != fuenteLED)
         {
             estiloLED = new GUIStyle { font = fuenteLED, clipping = TextClipping.Overflow };

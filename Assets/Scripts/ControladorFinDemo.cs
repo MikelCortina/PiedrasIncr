@@ -48,9 +48,9 @@ public class ControladorFinDemo : MonoBehaviour
     public MonoBehaviour[] scriptsADesactivar;
 
     [Header("Estilo (vacío = el del escáner de piedras)")]
-    [Tooltip("Fuente LED para cifras y cabeceras. Vacío = DS-DIGI del escáner.")]
+    [Tooltip("Fuente LED para cifras y cabeceras. Vacío = la fuente del juego (TemaUINeon).")]
     public Font fuente;
-    [Tooltip("Fuente para los textos con tildes y eñes (título y botones). Vacío = la fuente por defecto.")]
+    [Tooltip("Fuente para los textos con tildes y eñes (título y botones). Vacío = la fuente del juego (TemaUINeon).")]
     public Font fuenteTexto;
     [Tooltip("Tamaño de la pantalla final (referencia 1080p).")]
     public float escala = 1f;
@@ -224,15 +224,16 @@ public class ControladorFinDemo : MonoBehaviour
         Color neon = estiloEscaner != null ? estiloEscaner.colorNeon : new Color(0.926f, 0.887f, 1f, 1f);
         Color medio = estiloEscaner != null ? estiloEscaner.colorNeonMedio : new Color(0.579f, 0.387f, 0.943f, 1f);
         Color alto = estiloEscaner != null ? estiloEscaner.colorNeonAlto : new Color(0.914f, 0.616f, 0.992f, 1f);
-        Font f = fuente != null ? fuente : (estiloEscaner != null ? estiloEscaner.fuentePanel : null);
+        Font f = fuente != null ? fuente : (estiloEscaner != null ? estiloEscaner.FuentePanel : TemaUINeon.FuenteHUD());
         if (estilo == null || estilo.font != f)
         {
             estilo = new GUIStyle { font = f, clipping = TextClipping.Overflow };
             estilo.normal.textColor = Color.white;
         }
-        if (estiloTexto == null || estiloTexto.font != fuenteTexto)
+        Font fuenteCuerpo = TemaUINeon.FuenteHUD(fuenteTexto);
+        if (estiloTexto == null || estiloTexto.font != fuenteCuerpo)
         {
-            estiloTexto = new GUIStyle { font = fuenteTexto, fontStyle = FontStyle.Bold, clipping = TextClipping.Overflow };
+            estiloTexto = new GUIStyle { font = fuenteCuerpo, fontStyle = FontStyle.Bold, clipping = TextClipping.Overflow };
             estiloTexto.normal.textColor = Color.white;
         }
 

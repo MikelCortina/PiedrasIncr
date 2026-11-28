@@ -91,7 +91,7 @@ public class Fisionador : MonoBehaviour
     public float distanciaEncogerContador = 120f;
     [Tooltip("0 = se ve a cualquier distancia (meta siempre a la vista).")]
     public float distanciaMaximaContador = 0f;
-    [Tooltip("Vacío = la fuente del escáner de piedras (DS-DIGI).")]
+    [Tooltip("Vacío = la fuente del juego (TemaUINeon).")]
     public Font fuenteContador;
 
     [Header("Misil grande")]
@@ -610,7 +610,7 @@ public class Fisionador : MonoBehaviour
         Color medio = estilo != null ? estilo.colorNeonMedio : new Color(0.579f, 0.387f, 0.943f, 1f);
         Color alto = estilo != null ? estilo.colorNeonAlto : new Color(0.914f, 0.616f, 0.992f, 1f);
         Color listo = estilo != null ? estilo.colorNeonListo : neon;
-        Font fuente = fuenteContador != null ? fuenteContador : (estilo != null ? estilo.fuentePanel : null);
+        Font fuente = fuenteContador != null ? fuenteContador : (estilo != null ? estilo.FuentePanel : TemaUINeon.FuenteHUD());
 
         if (estiloLED == null || estiloLED.font != fuente)
         {

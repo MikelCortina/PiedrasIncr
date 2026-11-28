@@ -24,10 +24,14 @@ public class TemaUINeon : ScriptableObject
     public Color colorSombra = new Color(0f, 0f, 0f, 0.4f);
 
     [Header("Fuentes")]
-    [Tooltip("Fuente TMP de los menús (DS-DIGI, la de los carteles LED). Vacío = se conserva la de cada texto.")]
+    [Tooltip("Fuente TMP de TODO el juego (se genera desde 'fuenteIMGUI' con Tools > PiedrasIncr > Tipografía). " +
+             "Vacío = se conserva la de cada texto.")]
     public TMP_FontAsset fuenteTMP;
-    [Tooltip("Fuente de los HUD dibujados con OnGUI.")]
+    [Tooltip("Fuente original (.ttf) del juego: la usan los HUD de OnGUI y de ella se genera 'fuenteTMP'.")]
     public Font fuenteIMGUI;
+    [Tooltip("Al cargar cada escena (también las de 'escenasSinTema') pone 'fuenteTMP' en todos los textos TMP. " +
+             "Así la tipografía solo se cambia aquí. Un IgnorarTemaUI en el objeto o en un padre lo deja como está.")]
+    public bool unificarFuente = true;
     [Tooltip("Pone los textos en mayúsculas, como el panel del escáner.")]
     public bool forzarMayusculas = true;
     [Tooltip("La fuente no tiene tildes ni Ñ: se dibujan como la letra normal (Á → A, Ñ → N, ¡ → !).")]
@@ -67,7 +71,7 @@ public class TemaUINeon : ScriptableObject
 
     [Header("Aplicación automática al cargar escena")]
     public bool aplicarAutomaticamente = true;
-    [Tooltip("Escenas en las que NO se aplica el tema: su UI se ve tal cual está en el editor (fuentes y textos).")]
+    [Tooltip("Escenas en las que NO se aplica el tema (placas, colores, botones): su UI se ve como en el editor. La fuente sí se unifica (ver unificarFuente).")]
     public List<string> escenasSinTema = new List<string> { "MenuPrincipal" };
     [Tooltip("Rutas en la jerarquía de los paneles que se tematizan solos al cargar la escena (sin tocar la escena). " +
              "Formato: Raiz/Hijo/Panel. Ojo con los espacios en los nombres.")]
@@ -95,6 +99,9 @@ public class TemaUINeon : ScriptableObject
             return actual;
         }
     }
+
+    /// <summary>Fuente para un HUD de OnGUI: la propia del script si tiene una asignada, si no la del tema.</summary>
+    public static Font FuenteHUD(Font propia = null) => propia != null ? propia : Actual.fuenteIMGUI;
 
     // Degradado rojo -> violeta -> lavanda, igual que la barra de desgaste del escáner.
     public Color ColorEstado(float porcentaje)

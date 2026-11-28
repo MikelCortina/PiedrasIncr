@@ -3,7 +3,7 @@ using UnityEngine;
 using UnityEngine.UI;
 
 // Aplica el TemaUINeon a una jerarquía de UI: placa + animación en la raíz, botones de neón,
-// fuente DS-DIGI con halo en los textos y colores en sliders y toggles.
+// fuente del tema con halo en los textos y colores en sliders y toggles.
 // Se puede poner a mano en un panel o dejar que ArranqueTemaUI lo aplique por ruta (sin tocar la escena).
 [AddComponentMenu("UI/PiedrasIncr/Aplicador Tema UI")]
 [DisallowMultipleComponent]
@@ -60,10 +60,28 @@ public class AplicadorTemaUI : MonoBehaviour
                 toggle.graphic.color = tema.colorNeonAlto;
     }
 
+    /// <summary>
+    /// Pone la fuente del tema en un texto. Si su material era de otra fuente (otro atlas), pone el de la nueva,
+    /// porque un material con el atlas de otra fuente dibuja letras rotas.
+    /// </summary>
+    public static void AplicarFuente(TMP_Text texto, TemaUINeon tema)
+    {
+        TMP_FontAsset fuente = tema != null ? tema.fuenteTMP : null;
+        if (texto == null || fuente == null) return;
+
+        if (texto.font != fuente)
+            texto.font = fuente;
+
+        Material mat = texto.fontSharedMaterial;
+        bool atlasDeOtraFuente = mat == null || !mat.HasProperty(ShaderUtilities.ID_MainTex) ||
+                                 mat.GetTexture(ShaderUtilities.ID_MainTex) != fuente.atlasTexture;
+        if (atlasDeOtraFuente && fuente.material != null)
+            texto.fontSharedMaterial = fuente.material;
+    }
+
     static void EstilizarTexto(TMP_Text texto, TemaUINeon tema)
     {
-        if (tema.fuenteTMP != null && texto.font != tema.fuenteTMP)
-            texto.font = tema.fuenteTMP;
+        AplicarFuente(texto, tema);
 
         Material brillo = tema.MaterialTexto;
         if (brillo != null)
@@ -109,8 +127,8 @@ public class AplicadorTemaUI : MonoBehaviour
         desplegable.colors = colores;
     }
 
-    // Un IgnorarTemaUI en el objeto o en un padre (por debajo de la raíz) lo deja como está.
-    static bool Ignorado(Transform t, Transform raiz)
+    // Un IgnorarTemaUI en el objeto o en un padre (por debajo de la raíz; raiz null = hasta arriba) lo deja como está.
+    public static bool Ignorado(Transform t, Transform raiz)
     {
         for (Transform actual = t; actual != null; actual = actual.parent)
         {

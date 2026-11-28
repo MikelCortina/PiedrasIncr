@@ -125,7 +125,7 @@ public class SecuenciaIntro : MonoBehaviour
     public float esperaMaximaRepostaje = 3f;
 
     [Header("Estilo (vacío = el del escáner de piedras)")]
-    [Tooltip("Fuente con tildes y eñes para el objetivo. Vacío = la fuente por defecto.")]
+    [Tooltip("Fuente con tildes y eñes para el objetivo. Vacío = la fuente del juego (TemaUINeon).")]
     public Font fuenteTexto;
     public float escala = 1f;
 
@@ -930,16 +930,17 @@ public class SecuenciaIntro : MonoBehaviour
         Color placa = estilo != null ? estilo.colorPlaca : new Color(0.035f, 0.025f, 0.09f, 0.88f);
         Color neon = estilo != null ? estilo.colorNeon : new Color(0.926f, 0.887f, 1f, 1f);
         Color alto = estilo != null ? estilo.colorNeonAlto : new Color(0.914f, 0.616f, 0.992f, 1f);
-        Font fuenteLED = estilo != null ? estilo.fuentePanel : null;
+        Font fuenteLED = estilo != null ? estilo.FuentePanel : TemaUINeon.FuenteHUD();
 
         if (estiloLED == null || estiloLED.font != fuenteLED)
         {
             estiloLED = new GUIStyle { font = fuenteLED, clipping = TextClipping.Overflow };
             estiloLED.normal.textColor = Color.white;
         }
-        if (estiloTexto == null || estiloTexto.font != fuenteTexto)
+        Font fuenteCuerpo = TemaUINeon.FuenteHUD(fuenteTexto);
+        if (estiloTexto == null || estiloTexto.font != fuenteCuerpo)
         {
-            estiloTexto = new GUIStyle { font = fuenteTexto, fontStyle = FontStyle.Bold, wordWrap = true, clipping = TextClipping.Overflow };
+            estiloTexto = new GUIStyle { font = fuenteCuerpo, fontStyle = FontStyle.Bold, wordWrap = true, clipping = TextClipping.Overflow };
             estiloTexto.normal.textColor = Color.white;
         }
 

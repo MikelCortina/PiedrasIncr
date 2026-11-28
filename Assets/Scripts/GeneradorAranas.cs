@@ -33,8 +33,6 @@ public class GeneradorAranas : MonoBehaviour
     [Header("Interacción")]
     public KeyCode teclaInteractuar = KeyCode.E;
 
-    [Tooltip("Distancia extra alrededor del modelo en la que el jugador puede interactuar.")]
-    public float margenInteraccion = 2f;
 
     [Tooltip("El aviso sale en el texto de interacción común (el de la MesaTrabajo).")]
     public string mensajeInteraccion = "Pulsa E para comprar arañas";
@@ -154,7 +152,7 @@ public class GeneradorAranas : MonoBehaviour
         contenedor.SetActive(false);
         contenedorEnEspera = contenedor.transform;
 
-        CrearZonaInteraccion();
+        ComprobarZonaInteraccion();
         PrepararBisagra();
         PonerCara();
 
@@ -243,23 +241,38 @@ public class GeneradorAranas : MonoBehaviour
         RefrescarBotonComprar();
     }
 
-    // Trigger que rodea todo el modelo con un margen: el jugador lo pisa para poder interactuar.
-    private void CrearZonaInteraccion()
+    // La zona de interacción es el collider (Is Trigger) que tenga este objeto en el Inspector: no se crea por código.
+    // Tiene que estar en este mismo objeto para que le lleguen OnTriggerEnter/Exit.
+    private void ComprobarZonaInteraccion()
     {
+        foreach (Collider c in GetComponents<Collider>())
+            if (c.isTrigger) return;
+        Debug.LogWarning("[GeneradorAranas] " + name + " no tiene ningún collider con 'Is Trigger': el jugador no podrá interactuar. " +
+                         "Añade uno a este objeto (o usa Tools > PiedrasIncr > Colocar antenas y cubos en la escena).", this);
+    }
+
+#if UNITY_EDITOR
+    /// <summary>Para la herramienta del editor: si no hay trigger, añade un BoxCollider que rodea el modelo con un margen.</summary>
+    public BoxCollider EditorCrearZonaInteraccion(float margenMetros)
+    {
+        foreach (Collider c in GetComponents<Collider>())
+            if (c.isTrigger) return null;
+
         if (!CalcularLimitesLocales(GetComponentsInChildren<Renderer>(true), null, out Bounds limites))
             limites = new Bounds(Vector3.zero, Vector3.one * 2f);
 
-        BoxCollider zona = gameObject.AddComponent<BoxCollider>();
+        BoxCollider zona = UnityEditor.Undo.AddComponent<BoxCollider>(gameObject);
         zona.isTrigger = true;
         zona.center = limites.center;
-
         Vector3 escala = transform.lossyScale;
         Vector3 margen = new Vector3(
-            margenInteraccion / Mathf.Max(Mathf.Abs(escala.x), 0.0001f),
-            margenInteraccion / Mathf.Max(Mathf.Abs(escala.y), 0.0001f),
-            margenInteraccion / Mathf.Max(Mathf.Abs(escala.z), 0.0001f));
+            margenMetros / Mathf.Max(Mathf.Abs(escala.x), 0.0001f),
+            margenMetros / Mathf.Max(Mathf.Abs(escala.y), 0.0001f),
+            margenMetros / Mathf.Max(Mathf.Abs(escala.z), 0.0001f));
         zona.size = limites.size + margen * 2f;
+        return zona;
     }
+#endif
 
     private void PonerCara()
     {

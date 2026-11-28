@@ -1,4 +1,5 @@
 ﻿using System.Collections.Generic;
+using TMPro;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
@@ -24,11 +25,16 @@ public static class ArranqueTemaUI
     public static void AplicarEnEscena(Scene escena)
     {
         TemaUINeon tema = TemaUINeon.Actual;
-        if (!tema.aplicarAutomaticamente || !escena.isLoaded) return;
+        if (!escena.isLoaded) return;
+        GameObject[] raices = escena.GetRootGameObjects();
+
+        // La tipografía es una sola para todo el juego: va antes y aparte del resto del tema.
+        UnificarFuente(raices, tema, escena.name);
+
+        if (!tema.aplicarAutomaticamente) return;
         // Escenas cuya UI se ajusta a mano en el editor (p. ej. el menú principal).
         if (tema.escenasSinTema != null && tema.escenasSinTema.Contains(escena.name)) return;
 
-        GameObject[] raices = escena.GetRootGameObjects();
         int paneles = 0, contenidos = 0;
 
         // Primero los paneles (placa + animación); después el contenido suelto.
@@ -62,6 +68,25 @@ public static class ArranqueTemaUI
 
         Debug.Log($"[TemaUI] Escena '{escena.name}': tema aplicado a {paneles} paneles y {contenidos} zonas de contenido " +
                   $"(fuente {(tema.fuenteTMP != null ? tema.fuenteTMP.name : "sin cambiar")}).");
+    }
+
+    // Pone tema.fuenteTMP en todos los textos TMP de la escena (también inactivos), salvo los marcados con IgnorarTemaUI.
+    static void UnificarFuente(GameObject[] raices, TemaUINeon tema, string nombreEscena)
+    {
+        if (!tema.unificarFuente || tema.fuenteTMP == null) return;
+
+        int cambiados = 0;
+        foreach (GameObject raiz in raices)
+            foreach (TMP_Text texto in raiz.GetComponentsInChildren<TMP_Text>(true))
+            {
+                if (AplicadorTemaUI.Ignorado(texto.transform, null)) continue;
+                if (texto.font == tema.fuenteTMP) continue;
+                AplicadorTemaUI.AplicarFuente(texto, tema);
+                cambiados++;
+            }
+
+        if (cambiados > 0)
+            Debug.Log($"[TemaUI] Escena '{nombreEscena}': {cambiados} textos pasados a la fuente {tema.fuenteTMP.name}.");
     }
 
     // Busca "Raiz/Hijo/Nieto" incluyendo objetos inactivos (GameObject.Find no los encuentra).

@@ -49,6 +49,8 @@ public class ConstruccionConMonedas : MonoBehaviour
     [Header("Ruinas y edificio")]
     [Tooltip("Lo que se ve antes de construirlo (el cubo). Vacío = se crea un cubo del tamaño del edificio.")]
     public GameObject[] partesRuinas;
+    [Tooltip("Material del cubo de ruinas que se genera solo. Vacío = el de otras ruinas de la escena.")]
+    public Material materialRuinas;
     [Tooltip("Lo que aparece al construirlo. Vacío = lo maneja su propio script (Generador, Fisionador) o los hijos del objeto.")]
     public GameObject[] partesConstruidas;
     [Tooltip("Qué más pasa al construirlo (nivel 1).")]
@@ -62,10 +64,13 @@ public class ConstruccionConMonedas : MonoBehaviour
     [Tooltip("Pone junto al edificio una copia de la antena de los otros edificios (poste, LED y pantalla con las " +
              "monedas que faltan). Se copia de la ametralladora, la diana o la desgastadora de la escena.")]
     public bool usarAntena = true;
-    [Tooltip("Dónde va la antena (un objeto vacío). Vacío = a un lado del edificio, en el suelo.")]
+    [Tooltip("Dónde va la antena. Puede ser un objeto vacío o la vista previa que crea Tools > PiedrasIncr > Colocar antenas y cubos " +
+             "(se oculta al jugar y la antena de verdad sale en su sitio, con su giro y su escala). Vacío = a un lado del edificio, en el suelo.")]
     public Transform puntoAntena;
     [Tooltip("Metros de separación del edificio si no hay Punto Antena.")]
     public float separacionAntena = 1f;
+    [Tooltip("Solo sin Punto Antena: grados que se gira la antena sobre su eje vertical (180 = la pantalla mira al otro lado).")]
+    public float giroAntena = 0f;
     [Tooltip("Velocidad a la que baja el número de la pantalla.")]
     public float velocidadNumerosPantalla = 15f;
 
@@ -112,6 +117,9 @@ public class ConstruccionConMonedas : MonoBehaviour
     private readonly HashSet<ProyectilArma> cobradosEsteFrame = new HashSet<ProyectilArma>();
     private int frameCobro = -1;
     private readonly Dictionary<Transform, Vector3> escalas = new Dictionary<Transform, Vector3>();
+    // Para escalar cada pieza desde el suelo: su posición original y el punto del suelo (base de la pieza), en el espacio del padre.
+    private readonly Dictionary<Transform, Vector3> posiciones = new Dictionary<Transform, Vector3>();
+    private readonly Dictionary<Transform, Vector3> anclasSuelo = new Dictionary<Transform, Vector3>();
     private float bloop;
     private TextMeshPro cartel;
 
@@ -174,6 +182,7 @@ public class ConstruccionConMonedas : MonoBehaviour
         if (generador != null)
         {
             tipo = Tipo.GeneradorAranas;
+            giroAntena = 180f; // copiada sale con la pantalla hacia atrás
             nombre = "GENERADOR DE ARAÑAS";
             idEconomia = "";
             CrearNiveles(30, 60, 120);
@@ -182,6 +191,7 @@ public class ConstruccionConMonedas : MonoBehaviour
         else if (fisionador != null)
         {
             tipo = Tipo.Fisionador;
+            giroAntena = 180f; // copiada sale con la pantalla hacia atrás
             nombre = "FISIONADOR";
             idEconomia = EconomiaDemo.Ids.Fisionador; // nivel 1 del Excel (300); 2 y 3 los de aquí
             CrearNiveles(300, 450, 600);
@@ -228,7 +238,8 @@ public class ConstruccionConMonedas : MonoBehaviour
         if (fisionador != null) fisionador.compraConTecla = false;
 
         limitesEdificio = CalcularLimites();
-        if (tipo == Tipo.TiendaEdificios && (partesRuinas == null || partesRuinas.Length == 0))
+        // Generador, Fisionador y Tienda sin ruinas: se genera el cubo.
+        if (tipo != Tipo.Personalizado && !TieneRuinas())
             CrearCuboRuinas();
 
         // Ya construido por otro lado (guardado, Inspector): empieza en nivel 1.
@@ -387,11 +398,11 @@ public class ConstruccionConMonedas : MonoBehaviour
         {
             t += Time.deltaTime / 0.35f;
             foreach (Transform r in ruinas)
-                if (r != null) r.localScale = escalas[r] * Mathf.Lerp(1f, 0f, t * t);
+                if (r != null) Escalar(r, Mathf.Lerp(1f, 0f, t * t));
             yield return null;
         }
         foreach (Transform r in ruinas)
-            if (r != null) { r.gameObject.SetActive(false); r.localScale = escalas[r]; }
+            if (r != null) { r.gameObject.SetActive(false); Escalar(r, 1f); }
 
         AplicarEstado(true);
         AplicarNivel(1, true);
@@ -413,10 +424,12 @@ public class ConstruccionConMonedas : MonoBehaviour
             case Tipo.GeneradorAranas:
                 GeneradorAranas generador = GetComponent<GeneradorAranas>();
                 if (construida && generador != null) generador.Desbloquear();
+                MostrarHijos(construida, animar); // el modelo sale del suelo al construirlo
                 break;
             case Tipo.Fisionador:
                 Fisionador fisionador = GetComponent<Fisionador>();
                 if (construida && fisionador != null) fisionador.Desbloquear();
+                MostrarHijos(construida, animar);
                 break;
             case Tipo.TiendaEdificios:
                 TiendaEdificiosTrigger tienda = GetComponent<TiendaEdificiosTrigger>();
@@ -478,20 +491,36 @@ public class ConstruccionConMonedas : MonoBehaviour
 
     private void MostrarHijos(bool mostrar, bool animar)
     {
-        if (hijosModelo.Count == 0)
-            foreach (Transform hijo in transform)
-                if (hijo.gameObject.activeSelf && !EsRuina(hijo.gameObject) && !EsIndicador(hijo))
-                    hijosModelo.Add(hijo.gameObject);
-
-        foreach (GameObject hijo in hijosModelo)
+        if (!mostrar)
         {
-            if (hijo == null) continue;
-            hijo.SetActive(mostrar);
-            if (mostrar && animar) StartCoroutine(Aparecer(hijo.transform));
+            if (hijosModelo.Count == 0)
+                foreach (Transform hijo in transform)
+                    if (hijo.gameObject.activeSelf && !EsRuina(hijo.gameObject) && !EsIndicador(hijo))
+                        hijosModelo.Add(hijo.gameObject);
+            foreach (GameObject hijo in hijosModelo)
+                if (hijo != null) hijo.SetActive(false);
+        }
+        else
+        {
+            // Lo que se ocultó aquí y lo que haya vuelto a encender su propio script (el generador oculta su modelo él solo).
+            foreach (Transform hijo in transform)
+            {
+                if (EsRuina(hijo.gameObject) || EsIndicador(hijo)) continue;
+                if (!hijo.gameObject.activeSelf && !hijosModelo.Contains(hijo.gameObject)) continue;
+                hijo.gameObject.SetActive(true);
+                if (animar) StartCoroutine(Aparecer(hijo));
+            }
         }
 
         // Los renderers del propio objeto raíz (si los tiene).
         foreach (Renderer r in GetComponents<Renderer>()) r.enabled = mostrar;
+    }
+
+    private bool TieneRuinas()
+    {
+        if (partesRuinas != null)
+            foreach (GameObject p in partesRuinas) if (p != null) return true;
+        return false;
     }
 
     private bool EsRuina(GameObject go)
@@ -504,22 +533,25 @@ public class ConstruccionConMonedas : MonoBehaviour
     // Un cubo gris del tamaño del edificio, como los de las otras ruinas.
     private void CrearCuboRuinas()
     {
+        // Pivote en el suelo (centro de la base), con el cubo dentro: crece y encoge desde el suelo.
+        Vector3 tamano = limitesEdificio.size;
+        GameObject pivote = new GameObject("Ruinas " + nombre);
+        pivote.transform.SetPositionAndRotation(
+            new Vector3(limitesEdificio.center.x, limitesEdificio.min.y, limitesEdificio.center.z),
+            Quaternion.Euler(0f, transform.eulerAngles.y, 0f));
+
         GameObject cubo = GameObject.CreatePrimitive(PrimitiveType.Cube);
         cubo.name = "Cubo " + nombre;
-        cubo.transform.SetParent(transform, true);
-        cubo.transform.position = limitesEdificio.center;
-        cubo.transform.rotation = Quaternion.Euler(0f, transform.eulerAngles.y, 0f);
-        Vector3 tamano = limitesEdificio.size;
-        cubo.transform.localScale = Vector3.one;
-        Vector3 escalaPadre = cubo.transform.lossyScale;
-        cubo.transform.localScale = new Vector3(tamano.x / Mathf.Max(0.0001f, escalaPadre.x),
-                                                tamano.y / Mathf.Max(0.0001f, escalaPadre.y),
-                                                tamano.z / Mathf.Max(0.0001f, escalaPadre.z));
+        cubo.transform.SetParent(pivote.transform, false);
+        cubo.transform.localPosition = new Vector3(0f, tamano.y * 0.5f, 0f);
+        cubo.transform.localScale = tamano;
 
-        Material material = MaterialDeOtroCubo();
+        pivote.transform.SetParent(transform, true);
+
+        Material material = materialRuinas != null ? materialRuinas : MaterialDeOtroCubo();
         if (material != null) cubo.GetComponent<Renderer>().sharedMaterial = material;
 
-        partesRuinas = new[] { cubo };
+        partesRuinas = new[] { pivote };
     }
 
     // El material de los cubos de las otras ruinas, para que se vean igual.
@@ -540,7 +572,8 @@ public class ConstruccionConMonedas : MonoBehaviour
 
     private Bounds CalcularLimites()
     {
-        Renderer[] renders = GetComponentsInChildren<Renderer>(false);
+        // El generador apaga su modelo en Awake: para medirlo hay que contar también lo inactivo.
+        Renderer[] renders = GetComponentsInChildren<Renderer>(tipo == Tipo.GeneradorAranas);
         bool hay = false;
         Bounds b = new Bounds(transform.position, Vector3.one * 2f);
         foreach (Renderer r in renders)
@@ -566,22 +599,45 @@ public class ConstruccionConMonedas : MonoBehaviour
 
     private void GuardarEscala(Transform t)
     {
-        if (t != null && !escalas.ContainsKey(t)) escalas[t] = t.localScale;
+        if (t == null || escalas.ContainsKey(t)) return;
+        escalas[t] = t.localScale;
+        posiciones[t] = t.localPosition;
+
+        // Base de la pieza (centro de abajo de lo que se ve): crece y encoge pegada al suelo, como con el pivote abajo.
+        bool hay = false;
+        Bounds b = default;
+        foreach (Renderer r in t.GetComponentsInChildren<Renderer>(false))
+        {
+            if (r is ParticleSystemRenderer || r is TrailRenderer) continue;
+            if (!hay) { b = r.bounds; hay = true; }
+            else b.Encapsulate(r.bounds);
+        }
+        Vector3 baseMundo = hay ? new Vector3(b.center.x, b.min.y, b.center.z) : t.position;
+        anclasSuelo[t] = t.parent != null ? t.parent.InverseTransformPoint(baseMundo) : baseMundo;
+    }
+
+    // Escala la pieza respecto a su tamaño original, dejando su base quieta en el suelo.
+    private void Escalar(Transform t, float factor)
+    {
+        if (t == null) return;
+        GuardarEscala(t);
+        Vector3 ancla = anclasSuelo[t];
+        t.localScale = escalas[t] * factor;
+        t.localPosition = ancla + (posiciones[t] - ancla) * factor;
     }
 
     private IEnumerator Aparecer(Transform t)
     {
         GuardarEscala(t);
-        Vector3 final = escalas[t];
         float k = 0f;
         while (k < 1f && t != null)
         {
             k += Time.deltaTime / 0.4f;
             float s = 1f + 2.2f * Mathf.Pow(Mathf.Clamp01(k) - 1f, 3f) + 1.2f * Mathf.Pow(Mathf.Clamp01(k) - 1f, 2f); // sale con rebote
-            t.localScale = final * Mathf.Max(0f, s);
+            Escalar(t, Mathf.Max(0f, s));
             yield return null;
         }
-        if (t != null) t.localScale = final;
+        Escalar(t, 1f);
     }
 
     // Crece un poco con cada moneda: las ruinas si está sin construir, el edificio si ya está.
@@ -592,7 +648,7 @@ public class ConstruccionConMonedas : MonoBehaviour
         {
             if (partesRuinas == null) return;
             foreach (GameObject p in partesRuinas)
-                if (p != null) { GuardarEscala(p.transform); p.transform.localScale = escalas[p.transform] * factor; }
+                if (p != null) Escalar(p.transform, factor);
         }
         else
         {
@@ -600,8 +656,7 @@ public class ConstruccionConMonedas : MonoBehaviour
             {
                 if (EsIndicador(hijo)) continue;
                 if (!hijo.gameObject.activeSelf || EsRuina(hijo.gameObject)) continue;
-                GuardarEscala(hijo);
-                hijo.localScale = escalas[hijo] * factor;
+                Escalar(hijo, factor);
             }
         }
     }
@@ -666,10 +721,7 @@ public class ConstruccionConMonedas : MonoBehaviour
         }
 
         // 1. El modelo: desde la antena hacia arriba hasta colgar del edificio, incluyendo el LED si está dentro.
-        Transform raiz = f.antenaVisual;
-        while (raiz.parent != null && raiz.parent != f.raizEdificio &&
-               (f.led == null || !f.led.transform.IsChildOf(raiz)))
-            raiz = raiz.parent;
+        Transform raiz = RaizAntena(f);
 
         Canvas canvasOriginal = f.texto.canvas != null ? f.texto.canvas.rootCanvas : null;
         Camera camaraOriginal = canvasOriginal != null ? canvasOriginal.worldCamera : null;
@@ -689,21 +741,20 @@ public class ConstruccionConMonedas : MonoBehaviour
         copia.transform.localScale = raiz.lossyScale;
         antena = copia.transform;
 
-        // Rotación: la misma respecto a su edificio que la original respecto al suyo.
-        Quaternion rotacionRelativa = Quaternion.Inverse(f.raizEdificio.rotation) * raiz.rotation;
         if (puntoAntena != null)
         {
             antena.SetPositionAndRotation(puntoAntena.position, puntoAntena.rotation);
+            // Vista previa colocada en la escena: manda también su escala, y se oculta (la antena de verdad va en su sitio).
+            if (puntoAntena.GetComponentInChildren<Renderer>(true) != null)
+            {
+                antena.localScale = puntoAntena.lossyScale;
+                puntoAntena.gameObject.SetActive(false);
+            }
         }
         else
         {
-            Vector3 derecha = transform.right; derecha.y = 0f;
-            if (derecha.sqrMagnitude < 0.001f) derecha = Vector3.right;
-            derecha.Normalize();
-            float ancho = Mathf.Abs(Vector3.Dot(limitesEdificio.extents, new Vector3(Mathf.Abs(derecha.x), 0f, Mathf.Abs(derecha.z))));
-            Vector3 posicion = limitesEdificio.center + derecha * (ancho + separacionAntena);
-            posicion.y = limitesEdificio.min.y;
-            antena.SetPositionAndRotation(posicion, transform.rotation * rotacionRelativa);
+            PoseAutomaticaAntena(f, raiz, out Vector3 posicion, out Quaternion rotacion);
+            antena.SetPositionAndRotation(posicion, rotacion);
         }
         antena.SetParent(transform, true);
 
@@ -760,6 +811,72 @@ public class ConstruccionConMonedas : MonoBehaviour
         foreach (Collider c in copia.GetComponentsInChildren<Collider>(true)) AnadirReceptor(c);
         return true;
     }
+
+    private static Transform RaizAntena(FuenteAntena f)
+    {
+        Transform raiz = f.antenaVisual;
+        while (raiz.parent != null && raiz.parent != f.raizEdificio &&
+               (f.led == null || !f.led.transform.IsChildOf(raiz)))
+            raiz = raiz.parent;
+        return raiz;
+    }
+
+    // Sin Punto Antena: a la derecha del edificio, en el suelo, girada como la original respecto a su edificio (+ giroAntena).
+    private void PoseAutomaticaAntena(FuenteAntena f, Transform raiz, out Vector3 posicion, out Quaternion rotacion)
+    {
+        Quaternion rotacionRelativa = Quaternion.Inverse(f.raizEdificio.rotation) * raiz.rotation;
+        Vector3 derecha = transform.right; derecha.y = 0f;
+        if (derecha.sqrMagnitude < 0.001f) derecha = Vector3.right;
+        derecha.Normalize();
+        float ancho = Mathf.Abs(Vector3.Dot(limitesEdificio.extents, new Vector3(Mathf.Abs(derecha.x), 0f, Mathf.Abs(derecha.z))));
+        posicion = limitesEdificio.center + derecha * (ancho + separacionAntena);
+        posicion.y = limitesEdificio.min.y;
+        rotacion = Quaternion.AngleAxis(giroAntena, Vector3.up) * (transform.rotation * rotacionRelativa);
+    }
+
+#if UNITY_EDITOR
+    // ---------- Para la herramienta del editor (Tools > PiedrasIncr > Colocar antenas y cubos) ----------
+
+    /// <summary>Rellena tipo, nombre, niveles y ruinas como al jugar, si aún no están.</summary>
+    public void EditorConfigurar() => AsegurarConfiguracion();
+
+    /// <summary>Sin ruinas: crea el cubo gris (con su pivote en el suelo) y lo deja en Partes Ruinas.</summary>
+    public GameObject EditorCrearCubo()
+    {
+        if (tipo == Tipo.Personalizado || TieneRuinas()) return null;
+        limitesEdificio = CalcularLimites();
+        CrearCuboRuinas();
+        return partesRuinas[0];
+    }
+
+    /// <summary>Sin Punto Antena: pone una vista previa de la antena donde saldría al jugar y la deja como Punto Antena.</summary>
+    public GameObject EditorCrearVistaAntena()
+    {
+        if (!usarAntena || puntoAntena != null || !BuscarFuenteAntena(out FuenteAntena f)) return null;
+        Transform raiz = RaizAntena(f);
+        limitesEdificio = CalcularLimites();
+        PoseAutomaticaAntena(f, raiz, out Vector3 posicion, out Quaternion rotacion);
+
+        GameObject vista = Instantiate(raiz.gameObject);
+        vista.name = "Antena " + nombre;
+        vista.transform.localScale = raiz.lossyScale;
+        vista.transform.SetPositionAndRotation(posicion, rotacion);
+        // Solo el modelo: sin scripts ni física (no debe cobrar ni hacer nada; al jugar se oculta).
+        for (int pasada = 0; pasada < 3; pasada++)
+        {
+            foreach (MonoBehaviour mb in vista.GetComponentsInChildren<MonoBehaviour>(true)) DestroyImmediate(mb);
+            foreach (Joint j in vista.GetComponentsInChildren<Joint>(true)) DestroyImmediate(j);
+            foreach (Rigidbody rb in vista.GetComponentsInChildren<Rigidbody>(true)) DestroyImmediate(rb);
+            foreach (Collider c in vista.GetComponentsInChildren<Collider>(true)) DestroyImmediate(c);
+            foreach (AudioSource a in vista.GetComponentsInChildren<AudioSource>(true)) DestroyImmediate(a);
+        }
+        // Al lado del edificio, no dentro: así no cuenta para su tamaño ni para el trigger de la tienda.
+        vista.transform.SetParent(transform.parent, true);
+        vista.transform.SetSiblingIndex(transform.GetSiblingIndex() + 1);
+        puntoAntena = vista.transform;
+        return vista;
+    }
+#endif
 
     // El objeto de 'copiaRaiz' que está en el mismo sitio (camino de hijos) que 'original' dentro de 'originalRaiz'.
     private static Transform Correspondiente(Transform originalRaiz, Transform copiaRaiz, Transform original)
