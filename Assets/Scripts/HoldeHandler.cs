@@ -16,6 +16,31 @@ public class HoleHandler : MonoBehaviour
     // Memoria para recordar la layer original exacta de cada objeto
     private Dictionary<GameObject, int> memoriaLayers = new Dictionary<GameObject, int>();
 
+    private static readonly List<HoleHandler> instancias = new List<HoleHandler>();
+
+    void OnEnable() { instancias.Add(this); }
+    void OnDisable() { instancias.Remove(this); }
+
+    /// <summary>
+    /// Devuelve su capa original a una piedra que estaba en la zona del agujero (p. ej. al agarrarla
+    /// apoyada en el borde: nunca sale del trigger y se quedaría en la capa de caída para siempre).
+    /// </summary>
+    public static void RestaurarCapa(GameObject raiz)
+    {
+        if (raiz == null) return;
+        foreach (HoleHandler h in instancias)
+        {
+            if (h == null) continue;
+            foreach (Collider c in raiz.GetComponentsInChildren<Collider>(true))
+            {
+                GameObject go = c.gameObject;
+                if (!h.memoriaLayers.TryGetValue(go, out int capaOriginal)) continue;
+                if (go.layer == h.fallingLayerIndex) go.layer = capaOriginal;
+                h.memoriaLayers.Remove(go);
+            }
+        }
+    }
+
     void Start()
     {
         // Seguridad: Convertimos el LayerMask desplegable al número 'int' que Unity requiere.

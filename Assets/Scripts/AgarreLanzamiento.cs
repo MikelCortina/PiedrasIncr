@@ -110,7 +110,13 @@ public class AgarreLanzamiento : MonoBehaviour
 
         // Todo lo que toca el rayo (sin triggers): la piedra más cercana, aunque delante haya otra cosa
         // (el borde del agujero, una rampa...). Antes solo se miraba lo primero que tocaba.
-        RaycastHit[] golpes = Physics.SphereCastAll(rayo, radioDeAgarre, distanciaAgarre, capaInteraccion, QueryTriggerInteraction.Ignore);
+        // Las piedras apoyadas en el borde del agujero están en la capa de caída (FallingSphere):
+        // también se tienen que poder coger. Sin capas configuradas, se mira todo (filtra el tag).
+        int mascara = capaInteraccion.value == 0 ? Physics.DefaultRaycastLayers : capaInteraccion.value;
+        int capaCaida = LayerMask.NameToLayer("FallingSphere");
+        if (capaCaida >= 0) mascara |= 1 << capaCaida;
+
+        RaycastHit[] golpes = Physics.SphereCastAll(rayo, radioDeAgarre, distanciaAgarre, mascara, QueryTriggerInteraction.Ignore);
         Rigidbody mejor = null;
         float mejorDistancia = float.MaxValue;
 
@@ -148,6 +154,9 @@ public class AgarreLanzamiento : MonoBehaviour
 
         RescateVacioPiedra rescate = objetoSostenido.GetComponent<RescateVacioPiedra>();
         if (rescate != null) rescate.NotificarRecogida();
+
+        // Si estaba en el borde del agujero sigue en la capa de caída: vuelve a la suya al cogerla.
+        HoleHandler.RestaurarCapa(objetoSostenido.gameObject);
 
         // Al cogerla vuelve a su tamaño real y ninguna máquina ni animación la sigue escalando.
         EscalaPiedra escala = objetoSostenido.GetComponent<EscalaPiedra>();
