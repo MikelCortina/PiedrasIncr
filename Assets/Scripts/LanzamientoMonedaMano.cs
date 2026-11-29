@@ -33,14 +33,20 @@ public class LanzamientoMonedaMano : MonoBehaviour
     public float tiempoInmunidad = 1.5f;
 
     [Header("Moneda en la mano (como un arma)")]
-    [Tooltip("Posición respecto a la cámara (X derecha, Y arriba, Z delante).")]
-    public Vector3 posicionEnMano = new Vector3(0.3f, -0.26f, 0.6f);
+    [Tooltip("Pone la moneda justo donde se ve el modelo del Fusil de monedas (si existe), en vez de usar 'Posicion En Mano'.")]
+    public bool usarPosicionDelFusil = false;
+    [Tooltip("Ajuste fino sobre la posición del fusil (X derecha, Y arriba, Z delante).")]
+    public Vector3 ajusteSobreFusil = Vector3.zero;
+    [Tooltip("Posición respecto a la cámara (X derecha, Y arriba, Z delante). Se usa si 'Usar Posicion Del Fusil' está apagado o no hay fusil.")]
+    public Vector3 posicionEnMano = new Vector3(4.93f, -2.67f, 7.98f);
     [Tooltip("Tamaño de la moneda en la mano, en metros (lo más ancho). No depende de la escala del prefab ni del padre.")]
-    public float tamanoEnMano = 0.2f;
-    [Tooltip("Inclinación de la moneda (grados). Con 0,0,0 se ve de frente, con la cara hacia la cámara.")]
-    public Vector3 inclinacionEnMano = new Vector3(12f, -28f, 10f);
+    public float tamanoEnMano = 0.43f;
+    [Tooltip("Inclinación de la moneda (grados). Con 0,0,0 se ve de frente, con la cara hacia la cámara. X+ = la tumba hacia atrás, Y+ = gira la cara hacia el centro de la pantalla.")]
+    public Vector3 inclinacionEnMano = new Vector3(152.9f, 9.9f, -10f);
+    [Tooltip("Brillo de la moneda en la mano respecto al material original (1 = igual; menos = más oscura). Se puede ajustar en Play.")]
+    [Range(0f, 2f)] public float brilloEnMano = 0.75f;
     [Tooltip("Cuánto se balancea al mover la vista (se queda un poco atrás y vuelve).")]
-    public float balanceoMirada = 0.02f;
+    public float balanceoMirada = 32.83f;
     [Tooltip("Respiración: subida y bajada suave en reposo (metros).")]
     public float respiracion = 0.008f;
     [Tooltip("Segundos que tarda en subir la siguiente moneda a la mano después de lanzar.")]
@@ -112,6 +118,8 @@ public class LanzamientoMonedaMano : MonoBehaviour
                            + Vector3.forward * empujon * 0.12f;
         visual.transform.localPosition = posicion;
         visual.transform.localRotation = Quaternion.Euler(inclinacionEnMano + new Vector3(-balanceo.y * 300f, balanceo.x * 300f, 0f));
+        visual.transform.localScale = Vector3.one * (tamanoEnMano * escalaPorMetro);
+        IluminarComoEnElSuelo();
 
         // Un leve vaivén de la moneda sobre sí misma para que brille y se note que es 3D.
         if (modeloVisual != null)
@@ -119,6 +127,7 @@ public class LanzamientoMonedaMano : MonoBehaviour
     }
 
     private Quaternion rotacionBaseModelo = Quaternion.identity;
+    private float escalaPorMetro = 1f;
 
     private void Lanzar()
     {
@@ -171,6 +180,9 @@ public class LanzamientoMonedaMano : MonoBehaviour
         BuscarReferencias();
         if (visual != null || prefabMoneda == null || camara == null) return;
 
+        if (usarPosicionDelFusil && PosicionDelFusil(out Vector3 posFusil))
+            posicionEnMano = posFusil + ajusteSobreFusil;
+
         visual = new GameObject("MonedaEnMano");
         visual.transform.SetParent(camara.transform, false);
         visual.transform.localPosition = posicionEnMano;
@@ -205,7 +217,7 @@ public class LanzamientoMonedaMano : MonoBehaviour
             pieza.transform.localScale = mf.transform.lossyScale;
             pieza.AddComponent<MeshFilter>().sharedMesh = mf.sharedMesh;
             MeshRenderer copia = pieza.AddComponent<MeshRenderer>();
-            copia.sharedMaterials = mr.sharedMaterials;
+            copia.sharedMaterials = MaterialesParaMano(mr.sharedMaterials);
             copia.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
         }
 
@@ -213,7 +225,7 @@ public class LanzamientoMonedaMano : MonoBehaviour
         if (hayLimites)
         {
             Vector3 s = limitesLocales.size;
-            Vector3 ejeFino = s.x <= s.y && s.x <= s.z ? Vector3.right : (s.y <= s.z ? Vector3.up : Vector3.forward);
+            ejeFino = s.x <= s.y && s.x <= s.z ? Vector3.right : (s.y <= s.z ? Vector3.up : Vector3.forward);
             rotacionBaseModelo = Quaternion.FromToRotation(ejeFino, Vector3.back);
             modeloVisual.localRotation = rotacionBaseModelo;
             foreach (Transform pieza in modeloVisual)
@@ -225,6 +237,38 @@ public class LanzamientoMonedaMano : MonoBehaviour
         visual.SetActive(equipada);
     }
 
+    // Centro de las mallas del modelo del fusil, en el espacio de la cámara: ahí es donde el arma se ve bien en pantalla.
+    // Se calcula con las mallas (no con Renderer.bounds) porque el modelo está apagado mientras no llevas el fusil.
+    private bool PosicionDelFusil(out Vector3 posicion)
+    {
+        posicion = Vector3.zero;
+        if (fusil == null || fusil.modeloArma == null || camara == null) return false;
+
+        Transform cam = camara.transform;
+        Bounds limites = new Bounds();
+        bool hay = false;
+        foreach (MeshFilter mf in fusil.modeloArma.GetComponentsInChildren<MeshFilter>(true))
+        {
+            if (mf.sharedMesh == null) continue;
+            Vector3 centro = cam.InverseTransformPoint(mf.transform.TransformPoint(mf.sharedMesh.bounds.center));
+            if (!hay) { limites = new Bounds(centro, Vector3.zero); hay = true; }
+            else limites.Encapsulate(centro);
+        }
+        foreach (SkinnedMeshRenderer smr in fusil.modeloArma.GetComponentsInChildren<SkinnedMeshRenderer>(true))
+        {
+            if (smr.sharedMesh == null) continue;
+            Vector3 centro = cam.InverseTransformPoint(smr.transform.TransformPoint(smr.sharedMesh.bounds.center));
+            if (!hay) { limites = new Bounds(centro, Vector3.zero); hay = true; }
+            else limites.Encapsulate(centro);
+        }
+        if (!hay) return false;
+
+        posicion = limites.center;
+        // Que no quede pegada a la cámara (se recortaría con el plano cercano).
+        posicion.z = Mathf.Max(posicion.z, camara.nearClipPlane + 0.15f);
+        return true;
+    }
+
     // Escala la moneda de la mano para que mida 'tamanoEnMano' metros (el proyectil nace pequeño y crece al lanzarse).
     private void AjustarTamano()
     {
@@ -233,11 +277,99 @@ public class LanzamientoMonedaMano : MonoBehaviour
         Bounds limites = piezas[0].bounds;
         foreach (Renderer r in piezas) limites.Encapsulate(r.bounds);
         float mayor = Mathf.Max(limites.size.x, limites.size.y, limites.size.z);
-        if (mayor > 0.0001f) visual.transform.localScale *= tamanoEnMano / mayor;
+        escalaPorMetro = mayor > 0.0001f ? visual.transform.localScale.x / mayor : 1f;
+        visual.transform.localScale = Vector3.one * (tamanoEnMano * escalaPorMetro);
     }
 
     private void OnDisable()
     {
         if (visual != null) visual.SetActive(false);
+    }
+
+    // Copias de los materiales solo para la moneda de la mano (los del prefab no se tocan).
+    private readonly System.Collections.Generic.Dictionary<Material, Material> materialesMano =
+        new System.Collections.Generic.Dictionary<Material, Material>();
+
+    private static readonly string[] PropiedadesColor = { "_BaseColor", "_ColorDim", "_ColorDimSteps", "_ColorDimCurve", "_ColorDimExtra" };
+    private readonly System.Collections.Generic.Dictionary<Material, Color[]> coloresOriginales =
+        new System.Collections.Generic.Dictionary<Material, Color[]>();
+    private Vector3 ejeFino = Vector3.up; // eje de la cara de la moneda, en el espacio del prefab
+    private Light sol;
+
+    // Copia exacta del material de la moneda (mismos colores, degradado y contorno). Lo único que cambia
+    // es que la dirección de la luz la marcamos nosotros cada frame (ver IluminarComoEnElSuelo).
+    private Material[] MaterialesParaMano(Material[] originales)
+    {
+        Material[] resultado = new Material[originales.Length];
+        for (int i = 0; i < originales.Length; i++)
+        {
+            Material original = originales[i];
+            if (original == null) continue;
+            if (!materialesMano.TryGetValue(original, out Material copia))
+            {
+                copia = new Material(original) { name = original.name + " (mano)" };
+                materialesMano[original] = copia;
+                Color[] colores = new Color[PropiedadesColor.Length];
+                for (int c = 0; c < colores.Length; c++)
+                    colores[c] = copia.HasProperty(PropiedadesColor[c]) ? copia.GetColor(PropiedadesColor[c]) : Color.white;
+                coloresOriginales[copia] = colores;
+            }
+            resultado[i] = copia;
+        }
+        return resultado;
+    }
+
+    // El material es un toon de FlatKit: la cara que mira al sol sale dorada y la que no, morada.
+    // En el suelo la cara mira arriba y le da el sol; en la mano mira a la cámara y quedaría "en sombra".
+    // Por eso giramos la luz con la moneda: le llega igual que a una moneda tumbada en el suelo,
+    // y se ve con los mismos colores que la que se lanza.
+    private void IluminarComoEnElSuelo()
+    {
+        if (materialesMano.Count == 0 || modeloVisual == null) return;
+        // El sol es el que usa URP: el de Lighting > Sun o, si no hay, la luz direccional más intensa.
+        if (sol == null || !sol.isActiveAndEnabled)
+        {
+            sol = RenderSettings.sun;
+            if (sol == null || !sol.isActiveAndEnabled)
+            {
+                sol = null;
+                foreach (Light l in FindObjectsByType<Light>(FindObjectsSortMode.None))
+                    if (l.type == LightType.Directional && l.isActiveAndEnabled && (sol == null || l.intensity > sol.intensity))
+                        sol = l;
+            }
+        }
+        if (sol == null) return;
+
+        // Cara de la moneda de la mano que se ve (la que mira a la cámara).
+        Vector3 cara = modeloVisual.TransformDirection(ejeFino).normalized;
+        if (Vector3.Dot(cara, camara.transform.position - modeloVisual.position) < 0f) cara = -cara;
+
+        // Luz del sol (hacia el sol), girada como si esa cara fuera la de arriba de una moneda en el suelo.
+        Vector3 haciaElSol = -sol.transform.forward;
+        Vector3 luz = Quaternion.FromToRotation(Vector3.up, cara) * haciaElSol;
+
+        foreach (Material m in materialesMano.Values)
+        {
+            if (m == null) continue;
+            if (m.HasProperty("_OverrideLightmapDir")) m.SetFloat("_OverrideLightmapDir", 1f);
+            if (m.HasProperty("_LightmapDirection")) m.SetVector("_LightmapDirection", luz);
+
+            // Brillo: oscurece/aclara los colores del material original sin cambiar el tono ni los aros.
+            if (coloresOriginales.TryGetValue(m, out Color[] originales))
+                for (int i = 0; i < PropiedadesColor.Length; i++)
+                    if (m.HasProperty(PropiedadesColor[i]))
+                    {
+                        Color c = originales[i] * brilloEnMano;
+                        c.a = originales[i].a;
+                        m.SetColor(PropiedadesColor[i], c);
+                    }
+        }
+    }
+
+    private void OnDestroy()
+    {
+        foreach (Material m in materialesMano.Values)
+            if (m != null) Destroy(m);
+        materialesMano.Clear();
     }
 }
