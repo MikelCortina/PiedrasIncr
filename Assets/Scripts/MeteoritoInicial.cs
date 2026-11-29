@@ -5,7 +5,10 @@ public class MeteoritoInicial : MonoBehaviour
 {
     [Header("Referencias")]
     public LluviaMeteoritos lluviaMeteoritos;
+    [Tooltip("Se usa si la lluvia no tiene prefab. Su RescateVacioPiedra sirve de plantilla para la piedra inicial.")]
     public GameObject prefabMeteorito;
+    [Tooltip("Configuración del rescate del vacío que se añade a la piedra al impactar. Vacío = la de 'Prefab Meteorito'.")]
+    public RescateVacioPiedra plantillaRescate;
     public Transform puntoSalidaLuna;
     [Tooltip("Solo se usa si 'Impactar Delante De Nave' está desactivado (o no se encuentra la nave).")]
     public Transform puntoImpacto;
@@ -126,6 +129,7 @@ public class MeteoritoInicial : MonoBehaviour
 
     private void CrearMeteorito()
     {
+        // El de la lluvia trae los VFX de la caída; el rescate del vacío se le añade al impactar.
         GameObject prefab = lluviaMeteoritos != null && lluviaMeteoritos.prefabPiedra != null
             ? lluviaMeteoritos.prefabPiedra
             : prefabMeteorito;
@@ -259,6 +263,8 @@ public class MeteoritoInicial : MonoBehaviour
         // Nació en la Luna: el rescate del vacío tomó esa altura como suelo. Se le da la del suelo real
         // para que, si rueda por un borde, vuelva arriba como las demás piedras.
         RescateVacioPiedra rescate = rb.GetComponent<RescateVacioPiedra>();
+        if (rescate == null)
+            rescate = AnadirRescate(rb.gameObject);
         if (rescate != null)
         {
             Collider colision = rb.GetComponent<Collider>();
@@ -273,6 +279,26 @@ public class MeteoritoInicial : MonoBehaviour
         }
 
         Debug.Log("[METEORITO INICIAL] Llegada al suelo: " + destino);
+    }
+
+    // El prefab de la caída (el de los VFX) no lleva rescate del vacío: se le añade uno con la
+    // misma configuración que el de 'Prefab Meteorito' (o 'Plantilla Rescate'), como las demás piedras.
+    private RescateVacioPiedra AnadirRescate(GameObject piedra)
+    {
+        RescateVacioPiedra plantilla = plantillaRescate;
+        if (plantilla == null && prefabMeteorito != null)
+            plantilla = prefabMeteorito.GetComponent<RescateVacioPiedra>();
+
+        if (plantilla == null)
+        {
+            Debug.LogWarning("[METEORITO INICIAL] Sin plantilla de RescateVacioPiedra: la piedra inicial no volverá si cae al vacío. " +
+                             "Asigna 'Plantilla Rescate' o un 'Prefab Meteorito' que lo lleve.", this);
+            return null;
+        }
+
+        RescateVacioPiedra rescate = piedra.AddComponent<RescateVacioPiedra>();
+        JsonUtility.FromJsonOverwrite(JsonUtility.ToJson(plantilla), rescate);
+        return rescate;
     }
 
     // Delante de donde se para la nave; si no se puede calcular, el 'Punto Impacto' de la escena.
