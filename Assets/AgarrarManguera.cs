@@ -23,6 +23,9 @@ public class AgarrarManguera : MonoBehaviour
     public float radioApuntado = 0.5f;
 
     [Header("Recogida al soltar")]
+    [Tooltip("Sitio donde se para la boquilla al recogerse (vacío = donde estaba al empezar). " +
+             "En Play, clic derecho en el componente > 'Guardar posición actual como sitio de recogida'.")]
+    public Transform sitioRecogida;
     [Tooltip("Metros por segundo a los que la boquilla vuelve a su sitio inicial al soltarla.")]
     [Min(0.1f)] public float velocidadRecogida = 2.5f;
     [Tooltip("Altura máxima del arco que hace al volver (para no arrastrarse por el suelo).")]
@@ -41,6 +44,12 @@ public class AgarrarManguera : MonoBehaviour
     public bool seguirRecorridoCable = true;
     [Tooltip("Metros por detrás de la boquilla del punto del tubo hacia el que tira el cable.")]
     [Min(0.2f)] public float distanciaGuiaCable = 0.8f;
+    [Tooltip("Tope: al recogerse la boquilla no sube más de estos metros por encima de su sitio inicial.")]
+    [Min(0f)] public float alturaMaximaRecogida = 0.1f;
+    [Tooltip("Al llegar no se coloca perfecta: el cable deja de tirar y se queda como caiga, con física.")]
+    public bool llegadaNatural = true;
+    [Tooltip("Segundos en los que el tirón se va apagando al llegar.")]
+    [Min(0.05f)] public float tiempoAsentarse = 0.8f;
 
     [Header("Movimiento fisico")]
     public float fuerzaSeguimiento = 350f;
@@ -299,13 +308,55 @@ public class AgarrarManguera : MonoBehaviour
 
     Vector3 PosicionInicialMundo()
     {
+        if (sitioRecogida != null) return sitioRecogida.position;
         return transform.parent != null ? transform.parent.TransformPoint(posicionInicial) : posicionInicial;
     }
 
     Quaternion RotacionInicialMundo()
     {
+        if (sitioRecogida != null) return sitioRecogida.rotation;
         return transform.parent != null ? transform.parent.rotation * rotacionInicial : rotacionInicial;
     }
+
+#if UNITY_EDITOR
+    // En Play no se guarda nada en la escena, así que se apunta la pose y se crea el sitio al salir de Play
+    // (lo hace GuardarSitioRecogidaManguera, en Assets/Editor).
+    [ContextMenu("Guardar posición actual como sitio de recogida")]
+    void GuardarSitioRecogidaActual()
+    {
+        if (Application.isPlaying)
+        {
+            UnityEditor.SessionState.SetString("AgarrarManguera.SitioPendiente",
+                JsonUtility.ToJson(new PoseSitioRecogida { nombre = name, posicion = transform.position, rotacion = transform.rotation }));
+            Debug.Log("[Manguera] Sitio de recogida apuntado: se creará al salir de Play.", this);
+        }
+        else
+        {
+            CrearSitioRecogida(transform.position, transform.rotation);
+        }
+    }
+
+    [System.Serializable]
+    public class PoseSitioRecogida { public string nombre; public Vector3 posicion; public Quaternion rotacion; }
+
+    public void CrearSitioRecogida(Vector3 posicion, Quaternion rotacion)
+    {
+        if (sitioRecogida == null)
+        {
+            GameObject sitio = new GameObject("SitioRecogidaManguera");
+            UnityEditor.Undo.RegisterCreatedObjectUndo(sitio, "Sitio de recogida");
+            sitio.transform.SetParent(transform.parent, false);
+            UnityEditor.Undo.RecordObject(this, "Sitio de recogida");
+            sitioRecogida = sitio.transform;
+        }
+        UnityEditor.Undo.RecordObject(sitioRecogida, "Sitio de recogida");
+        sitioRecogida.SetPositionAndRotation(posicion, rotacion);
+        UnityEditor.EditorUtility.SetDirty(this);
+        UnityEditor.EditorUtility.SetDirty(sitioRecogida);
+        UnityEditor.SceneManagement.EditorSceneManager.MarkSceneDirty(gameObject.scene);
+        Debug.Log("[Manguera] Sitio de recogida guardado en " + posicion, sitioRecogida);
+    }
+#endif
 
     void EmpezarRecogida()
     {
@@ -376,6 +427,22 @@ public class AgarrarManguera : MonoBehaviour
             // recorrido del tubo y es lo último en llegar, como la punta de un cable al enrollarse.
             Vector3 dir = DireccionPorElCable(aDestino / distancia, distancia);
 
+            // Tope de altura: cerca o por encima del tope el cable ya no la sube más (solo la arrastra
+            // en horizontal) y se le quita la velocidad hacia arriba que traiga.
+            float tope = PosicionInicialMundo().y + alturaMaximaRecogida;
+            float margenTope = tope - rb.position.y;
+            if (margenTope < 0.3f && dir.y > 0f)
+            {
+                dir.y *= Mathf.Clamp01(margenTope / 0.3f);
+                dir = dir.sqrMagnitude > 0.0001f ? dir.normalized : aDestino / distancia;
+            }
+            if (margenTope < 0f && rb.linearVelocity.y > 0f)
+            {
+                Vector3 v = rb.linearVelocity;
+                v.y = 0f;
+                rb.linearVelocity = v;
+            }
+
             // El carrete arranca suave y luego tira a velocidad constante.
             float velocidadObjetivo = velocidadRecogida * Mathf.Clamp01(tiempo / tiempoArranqueRecogida);
             // Frena un poco al llegar, como el carrete al terminar de enrollar.
@@ -401,7 +468,34 @@ public class AgarrarManguera : MonoBehaviour
             yield return new WaitForFixedUpdate();
         }
 
+        // Llegada natural: ya cerca, el cable deja de tirar poco a poco y la boquilla se queda
+        // como caiga (colgando o tirada), sin colocarse perfecta ni girar a su rotación inicial.
+        if (llegadaNatural && Vector3.Distance(rb.position, PosicionInicialMundo()) <= distanciaEncaje * 2f)
+        {
+            for (float t = 0f; t < tiempoAsentarse; t += Time.fixedDeltaTime)
+            {
+                float k = 1f - t / tiempoAsentarse; // el tirón se apaga
+                Vector3 aDestino = PosicionInicialMundo() - rb.position;
+                if (aDestino.y > 0f) aDestino.y *= 0.3f; // casi no la sube: que cuelgue
+                rb.AddForce(aDestino * rigidezTiron * 0.5f * k * k, ForceMode.Acceleration);
+                rb.AddForce(-rb.linearVelocity * amortiguacionLateralRecogida * k, ForceMode.Acceleration);
+
+                if (rb.position.y > PosicionInicialMundo().y + alturaMaximaRecogida && rb.linearVelocity.y > 0f)
+                {
+                    Vector3 v = rb.linearVelocity;
+                    v.y = 0f;
+                    rb.linearVelocity = v;
+                }
+                yield return new WaitForFixedUpdate();
+            }
+
+            volviendo = false;
+            rutinaRecogida = null;
+            yield break;
+        }
+
         // Fase 2: encaje final en su sitio (corto y suave, conservando la inercia que traía).
+        // Solo si se ha atascado lejos (o la llegada natural está apagada).
         Vector3 velocidadLlegada = rb.linearVelocity;
         rb.isKinematic = true;
 
@@ -419,13 +513,16 @@ public class AgarrarManguera : MonoBehaviour
             Vector3 inercia = velocidadLlegada * duracion * (u - 2f * u * u + u * u * u);
             Vector3 punto = Vector3.Lerp(desde, PosicionInicialMundo(), k) + inercia
                             + Vector3.up * Mathf.Sin(k * Mathf.PI) * arco;
+            // Mismo tope en el encaje final (sin bajarla si ya venía de más arriba).
+            float topeEncaje = Mathf.Max(PosicionInicialMundo().y + alturaMaximaRecogida, Mathf.Lerp(desde.y, PosicionInicialMundo().y, k));
+            punto.y = Mathf.Min(punto.y, topeEncaje);
             rb.MovePosition(punto);
-            rb.MoveRotation(Quaternion.Slerp(rotacionDesde, RotacionInicialMundo(), k));
+            if (!llegadaNatural) rb.MoveRotation(Quaternion.Slerp(rotacionDesde, RotacionInicialMundo(), k));
             yield return new WaitForFixedUpdate();
         }
 
         rb.position = PosicionInicialMundo();
-        rb.rotation = RotacionInicialMundo();
+        if (!llegadaNatural) rb.rotation = RotacionInicialMundo();
         rb.isKinematic = eraCinematicoAntesDeRecoger;
         rb.linearVelocity = Vector3.zero;
         rb.angularVelocity = Vector3.zero;
