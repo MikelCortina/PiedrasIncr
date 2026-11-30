@@ -67,6 +67,12 @@ public class AgarrarManguera : MonoBehaviour
     [Header("Conexion con la nave")]
     public Transform puntoConexionNave;
     public float distanciaConexion = 1.5f;
+    [Tooltip("Válvula que hay que abrir antes de poder enchufar la manguera. Vacío = la RuletaInteractivaGasoil más cercana a la toma.")]
+    public RuletaInteractivaGasoil valvulaRequerida;
+    [Tooltip("Si está marcado, la manguera no se enchufa hasta que la válvula esté abierta.")]
+    public bool exigirValvulaAbierta = true;
+    [Tooltip("Aviso que sale al acercar la boquilla a la toma con la válvula cerrada.")]
+    public string textoValvulaCerrada = "ABRE LA VÁLVULA PRIMERO";
 
     [Header("Cambio al conectar")]
     [Tooltip("Objeto que se activa al conectar la manguera (ej: una manguera estática ya enchufada)")]
@@ -125,6 +131,7 @@ public class AgarrarManguera : MonoBehaviour
     private float tiempoEnTope;
     private bool avisoVisible;
     private float alfaAviso;
+    private float alfaValvula;
     private GUIStyle estiloAviso;
 
     void Awake()
@@ -154,8 +161,7 @@ public class AgarrarManguera : MonoBehaviour
             // Al soltar el clic: si estamos junto a la toma de combustible se enchufa; si no, se suelta.
             if (!Input.GetMouseButton(botonAgarrar))
             {
-                if (puntoConexionNave != null &&
-                    Vector3.Distance(transform.position, puntoConexionNave.position) <= distanciaConexion)
+                if (JuntoALaToma() && ValvulaAbierta())
                     ConectarANave();
                 else
                     Soltar();
@@ -197,17 +203,76 @@ public class AgarrarManguera : MonoBehaviour
             Agarrar();
     }
 
+    bool JuntoALaToma()
+    {
+        return puntoConexionNave != null &&
+               Vector3.Distance(transform.position, puntoConexionNave.position) <= distanciaConexion;
+    }
+
+    /// <summary>La válvula de la toma ya está abierta (o no hace falta).</summary>
+    public bool ValvulaAbierta()
+    {
+        if (!exigirValvulaAbierta) return true;
+        if (valvulaRequerida == null) valvulaRequerida = BuscarValvulaMasCercana();
+        return valvulaRequerida == null || valvulaRequerida.Abierta;
+    }
+
+    RuletaInteractivaGasoil BuscarValvulaMasCercana()
+    {
+        if (puntoConexionNave == null) return null;
+        RuletaInteractivaGasoil mejor = null;
+        float mejorDistancia = float.MaxValue;
+        foreach (RuletaInteractivaGasoil r in FindObjectsByType<RuletaInteractivaGasoil>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+        {
+            float d = (r.transform.position - puntoConexionNave.position).sqrMagnitude;
+            if (d < mejorDistancia) { mejorDistancia = d; mejor = r; }
+        }
+        return mejor;
+    }
+
     // El aviso se apaga solo cada frame si no se vuelve a ver la boquilla.
     void LateUpdate()
     {
         float objetivo = avisoVisible && mostrarAvisoRaton ? 1f : 0f;
         alfaAviso = Mathf.MoveTowards(alfaAviso, objetivo, Time.unscaledDeltaTime / fundidoAviso);
         avisoVisible = false;
+
+        bool bloqueada = agarrada && !conectada && JuntoALaToma() && !ValvulaAbierta();
+        alfaValvula = Mathf.MoveTowards(alfaValvula, bloqueada ? 1f : 0f, Time.unscaledDeltaTime / fundidoAviso);
+    }
+
+    // Aviso junto a la mira: con la válvula cerrada la boquilla no encaja en la toma.
+    void DibujarAvisoValvula()
+    {
+        if (alfaValvula <= 0.001f || string.IsNullOrEmpty(textoValvulaCerrada)) return;
+
+        TemaUINeon tema = TemaUINeon.Actual;
+        Color aviso = tema != null ? tema.colorNeonBajo : new Color(1f, 0.3f, 0.34f);
+        Color placa = tema != null ? tema.colorPlaca : new Color(0.035f, 0.025f, 0.09f, 0.88f);
+
+        float e = Screen.height / 1080f;
+        float a = alfaValvula * alfaValvula * (3f - 2f * alfaValvula);
+        float parpadeo = Mathf.Repeat(Time.unscaledTime * 2.5f, 1f) < 0.6f ? 1f : 0.55f;
+
+        if (estiloAviso == null) estiloAviso = new GUIStyle(GUI.skin.label) { wordWrap = false, clipping = TextClipping.Overflow };
+        Font fuente = tema != null ? TemaUINeon.FuenteHUD() : null;
+        if (fuente != null) estiloAviso.font = fuente;
+        estiloAviso.fontSize = Mathf.Max(8, Mathf.RoundToInt(18f * e));
+        float ancho = estiloAviso.CalcSize(new GUIContent(textoValvulaCerrada)).x + 32f * e;
+
+        Rect r = new Rect(Screen.width * 0.5f - ancho * 0.5f, Screen.height * 0.5f + 48f * e, ancho, 36f * e);
+        EstiloNeonIMGUI.Rectangulo(r, EstiloNeonIMGUI.ConAlfa(placa, placa.a * a), 4f * e);
+        EstiloNeonIMGUI.BordeNeon(r, EstiloNeonIMGUI.ConAlfa(aviso, 0.8f * a * parpadeo), e, 4f * e);
+        EstiloNeonIMGUI.TextoNeon(estiloAviso, r, textoValvulaCerrada, 18f * e, TextAnchor.MiddleCenter,
+                                  EstiloNeonIMGUI.ConAlfa(aviso, a * parpadeo), 1f);
     }
 
     // Iconito de ratón con el botón de agarrar pulsándose, junto a la mira.
     void OnGUI()
     {
+        if (Event.current.type == EventType.Repaint)
+            DibujarAvisoValvula();
+
         if (Event.current.type != EventType.Repaint || alfaAviso <= 0.001f || conectada || agarrada)
             return;
 
