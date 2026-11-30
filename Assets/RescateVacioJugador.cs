@@ -2,8 +2,7 @@ using UnityEngine;
 
 /// <summary>
 /// Rescate progresivo: el jugador asciende visiblemente desde el vacío,
-/// se coloca junto al borde y permanece levitando hasta pulsar la tecla
-/// de aterrizaje sobre una superficie transitable.
+/// vuelve sobre el último suelo seguro y aterriza automáticamente.
 /// </summary>
 [RequireComponent(typeof(CharacterController))]
 [RequireComponent(typeof(MovimientoPersonaje))]
@@ -17,22 +16,15 @@ public class RescateVacioJugador : MonoBehaviour
     [Tooltip("Velocidad vertical aproximada en metros por segundo.")]
     [Min(0.1f)] public float velocidadAscenso = 8f;
 
-    [Tooltip("Velocidad para acercarse al borde, después de subir.")]
+    [Tooltip("Velocidad para volver sobre el suelo, después de subir.")]
     [Min(0.1f)] public float velocidadHorizontalRescate = 6f;
 
-    [Tooltip("Altura de los pies sobre la altura del último suelo seguro.")]
+    [Tooltip("Altura de los pies sobre el suelo seguro antes de dejarse caer.")]
     [Min(0.2f)] public float alturaLevitacion = 0.8f;
 
-    [Header("Encontrar un lugar junto al borde")]
-    [Min(0.5f)] public float distanciaMaximaBusqueda = 5f;
-    [Min(0.1f)] public float pasoBusqueda = 0.35f;
-
-    [Header("Volver al suelo voluntariamente")]
-    [Tooltip("NO aterriza solo: pulsa esta tecla sobre terreno transitable.")]
-    public KeyCode teclaAterrizar = KeyCode.G;
-
-    [Tooltip("Distancia máxima entre los pies y el suelo cuando pulsas aterrizar.")]
-    [Min(0.2f)] public float distanciaMaximaAterrizaje = 3f;
+    [Header("Punto de aterrizaje")]
+    [Tooltip("Cuánto se aleja del borde (hacia dentro) al volver al suelo seguro.")]
+    [Min(0f)] public float margenBorde = 0.75f;
 
     [Header("Superficies válidas")]
     [Tooltip("Selecciona SOLO terreno/plataformas. Excluye Player, piedras y triggers.")]
@@ -43,7 +35,7 @@ public class RescateVacioJugador : MonoBehaviour
     public bool mostrarGizmos = true;
     public bool mostrarMensajes = true;
 
-    private enum Estado { Normal, Ascendiendo, VolviendoAlBorde, Levitando }
+    private enum Estado { Normal, Ascendiendo, VolviendoAlSuelo }
     private Estado estado = Estado.Normal;
 
     private CharacterController controller;
@@ -61,7 +53,6 @@ public class RescateVacioJugador : MonoBehaviour
     private float progresoTramo;
     private float duracionTramo;
 
-    public bool EstaLevitando => estado == Estado.Levitando;
     public bool RescateActivo => estado != Estado.Normal;
 
     private void Awake()
@@ -72,15 +63,8 @@ public class RescateVacioJugador : MonoBehaviour
 
     private void Update()
     {
-        if (estado == Estado.Ascendiendo || estado == Estado.VolviendoAlBorde)
-        {
+        if (estado != Estado.Normal)
             AvanzarAnimacion();
-        }
-        // Aterriza solo si el jugador lo solicita. Nunca automáticamente.
-        else if (estado == Estado.Levitando && Input.GetKeyDown(teclaAterrizar))
-        {
-            IntentarAterrizar();
-        }
     }
 
     // Tras MovimientoPersonaje.Update, ya conocemos el apoyo real del fotograma.
@@ -170,19 +154,12 @@ public class RescateVacioJugador : MonoBehaviour
         direccion.y = 0f;
         direccion.Normalize();
 
-        // Busca un punto en el vacío justo al lado del borde por donde cayó.
-        // Si no hay borde cercano, utiliza la última posición segura.
+        // Vuelve a la última posición segura, algo separada del borde
+        // por donde cayó, si hay suelo ahí.
         Vector3 puntoHorizontal = ultimaPosicionSegura;
-        for (float d = Mathf.Max(0.1f, controller.radius);
-             d <= distanciaMaximaBusqueda; d += pasoBusqueda)
-        {
-            Vector3 candidato = ultimaPosicionSegura + direccion * d;
-            if (!TieneSueloALaAlturaSegura(candidato))
-            {
-                puntoHorizontal = candidato;
-                break;
-            }
-        }
+        Vector3 haciaDentro = ultimaPosicionSegura - direccion * margenBorde;
+        if (margenBorde > 0f && TieneSueloALaAlturaSegura(haciaDentro))
+            puntoHorizontal = haciaDentro;
 
         float escalaY = Mathf.Abs(transform.lossyScale.y);
         float desplazamientoRaizSobrePies =
@@ -237,25 +214,29 @@ public class RescateVacioJugador : MonoBehaviour
 
         if (estado == Estado.Ascendiendo)
         {
-            estado = Estado.VolviendoAlBorde;
-            // Moverse horizontalmente hasta la zona del borde.
-            // Si está ya cerca, esta etapa acabará casi inmediatamente.
-            IniciarTramo(new Vector3(destinoRescate.x, transform.position.y,
-                destinoRescate.z), velocidadHorizontalRescate);
+            estado = Estado.VolviendoAlSuelo;
+            // Moverse horizontalmente hasta encima del suelo seguro.
+            IniciarTramo(destinoRescate, velocidadHorizontalRescate);
         }
-        else if (estado == Estado.VolviendoAlBorde)
+        else if (estado == Estado.VolviendoAlSuelo)
         {
-            // Restauramos colisiones antes de permitir el movimiento normal de vuelo.
-            if (controller != null)
-                controller.enabled = true;
-
-            movimiento.ComenzarLevitacionRescate();
-            estado = Estado.Levitando;
-
-            if (mostrarMensajes)
-                Debug.Log("Rescate: flotando. Vuelve sobre el terreno y pulsa " +
-                    teclaAterrizar + " para aterrizar.", this);
+            Aterrizar();
         }
+    }
+
+    private void Aterrizar()
+    {
+        // Restauramos colisiones y gravedad: caída natural desde la
+        // altura de levitación sobre el suelo seguro.
+        if (controller != null)
+            controller.enabled = true;
+
+        movimiento.TerminarLevitacionRescate();
+        estado = Estado.Normal;
+        estabaEnSuelo = false;
+
+        if (mostrarMensajes)
+            Debug.Log("Rescate: de vuelta en suelo seguro.", this);
     }
 
     private bool TieneSueloALaAlturaSegura(Vector3 candidato)
@@ -265,43 +246,6 @@ public class RescateVacioJugador : MonoBehaviour
 
         if (!Physics.Raycast(origen, Vector3.down, out RaycastHit hit,
                 2f, capasSuelo, QueryTriggerInteraction.Ignore))
-            return false;
-
-        return EsPendienteValida(hit.normal);
-    }
-
-    private void IntentarAterrizar()
-    {
-        if (!HayTerrenoDebajo())
-        {
-            if (mostrarMensajes)
-                Debug.Log("No hay suelo seguro cerca. Acércate al mapa y pulsa " +
-                    teclaAterrizar + " otra vez.", this);
-            return;
-        }
-
-        // La siguiente actualización de MovimientoPersonaje vuelve a aplicar
-        // la gravedad: caída natural desde la altura de levitación.
-        movimiento.TerminarLevitacionRescate();
-        estado = Estado.Normal;
-        estabaEnSuelo = false;
-
-        if (mostrarMensajes)
-            Debug.Log("Rescate: aterrizaje solicitado; gravedad restaurada.", this);
-    }
-
-    private bool HayTerrenoDebajo()
-    {
-        float escalaY = Mathf.Abs(transform.lossyScale.y);
-        float piesY = transform.position.y +
-            (controller.center.y - controller.height * 0.5f) * escalaY;
-
-        Vector3 origen = new Vector3(transform.position.x, piesY + 0.1f,
-            transform.position.z);
-
-        if (!Physics.Raycast(origen, Vector3.down, out RaycastHit hit,
-                distanciaMaximaAterrizaje + 0.1f, capasSuelo,
-                QueryTriggerInteraction.Ignore))
             return false;
 
         if (hit.collider.transform == transform ||
