@@ -98,8 +98,33 @@ MonoBehaviour:
       esInstruccion: 0
       retraso: 0
       duracion: 0
-      enfocar: 
-    repetirInstruccionCada: 0
+      enfocar:
+    - texto: Acercate a la moneda y haz clic sobre ella para recogerla.
+      esInstruccion: 1
+      retraso: 0
+      duracion: 0
+      enfocar:
+    repetirInstruccionCada: 20
+  - id: intro_ReconstruirGenerador
+    activo: 1
+    cuando: PasoIntro
+    paso: ReconstruirGenerador
+    compra:
+    numero: 0
+    retraso: 0
+    soloUnaVez: 1
+    frases:
+    - texto: Bien! Ahora pulsa 3 para sacar la moneda en la mano.
+      esInstruccion: 0
+      retraso: 0
+      duracion: 0
+      enfocar:
+    - texto: Pulsa 3 para sacar la moneda, apunta al generador y haz clic para lanzarla.
+      esInstruccion: 1
+      retraso: 0
+      duracion: 0
+      enfocar: Generador
+    repetirInstruccionCada: 20
   - id: intro_GeneradorReconstruido
     activo: 1
     cuando: PasoIntro
