@@ -61,6 +61,18 @@ public class AgarrarManguera : MonoBehaviour
     [Tooltip("Desactiva también esta boquilla al conectar, aunque no esté en la lista de objetos a desactivar")]
     public bool desactivarBoquillaAlConectar = true;
 
+    [Header("Aviso del raton (al mirar la boquilla)")]
+    [Tooltip("Muestra un iconito de ratón con el botón de agarrar pulsándose cuando se mira la boquilla.")]
+    public bool mostrarAvisoRaton = true;
+    [Tooltip("Texto junto al icono (vacío = solo el icono).")]
+    public string textoAviso = "AGARRAR";
+    [Tooltip("Desplazamiento desde el centro de la pantalla (píxeles a 1080p).")]
+    public Vector2 desplazamientoAviso = new Vector2(34f, 18f);
+    [Tooltip("Tamaño del icono (1 = 22 x 34 px a 1080p).")]
+    [Min(0.3f)] public float escalaAviso = 1f;
+    [Tooltip("Segundos que tarda en aparecer / desaparecer.")]
+    [Min(0.01f)] public float fundidoAviso = 0.15f;
+
     /// <summary>Se lanza al enchufar la manguera a la nave.</summary>
     public static event System.Action OnMangueraConectada;
 
@@ -92,6 +104,9 @@ public class AgarrarManguera : MonoBehaviour
     private Vector3 posicionInicial;
     private Quaternion rotacionInicial;
     private GestorEquipamiento gestorEquipamiento;
+    private bool avisoVisible;
+    private float alfaAviso;
+    private GUIStyle estiloAviso;
 
     void Awake()
     {
@@ -129,7 +144,8 @@ public class AgarrarManguera : MonoBehaviour
             return;
         }
 
-        if (!Input.GetMouseButtonDown(botonAgarrar) || camaraJugador == null || puntoAgarre == null)
+        bool pulsado = Input.GetMouseButtonDown(botonAgarrar);
+        if ((!pulsado && !mostrarAvisoRaton) || camaraJugador == null || puntoAgarre == null)
             return;
 
         // Igual que las piedras: con una herramienta en la mano no se agarra.
@@ -141,8 +157,87 @@ public class AgarrarManguera : MonoBehaviour
             ? cam.ScreenPointToRay(new Vector3(Screen.width * 0.5f, Screen.height * 0.5f, 0f))
             : new Ray(camaraJugador.position, camaraJugador.forward);
 
-        if (EstaApuntada(rayo))
+        bool apuntada = EstaApuntada(rayo);
+        avisoVisible = apuntada && Time.timeScale > 0f;
+
+        if (pulsado && apuntada)
             Agarrar();
+    }
+
+    // El aviso se apaga solo cada frame si no se vuelve a ver la boquilla.
+    void LateUpdate()
+    {
+        float objetivo = avisoVisible && mostrarAvisoRaton ? 1f : 0f;
+        alfaAviso = Mathf.MoveTowards(alfaAviso, objetivo, Time.unscaledDeltaTime / fundidoAviso);
+        avisoVisible = false;
+    }
+
+    // Iconito de ratón con el botón de agarrar pulsándose, junto a la mira.
+    void OnGUI()
+    {
+        if (Event.current.type != EventType.Repaint || alfaAviso <= 0.001f || conectada || agarrada)
+            return;
+
+        TemaUINeon tema = TemaUINeon.Actual;
+        Color neon = tema != null ? tema.colorNeon : Color.white;
+        Color acento = tema != null ? tema.colorNeonAlto : new Color(0.91f, 0.62f, 1f);
+        Color placa = tema != null ? tema.colorPlaca : new Color(0.035f, 0.025f, 0.09f, 0.88f);
+
+        float e = Screen.height / 1080f;
+        float a = alfaAviso * alfaAviso * (3f - 2f * alfaAviso);
+        float s = e * escalaAviso;
+
+        // "Clic" cada 1,1 s: el botón se hunde un pelo y se enciende.
+        float ciclo = Mathf.Repeat(Time.unscaledTime, 1.1f);
+        float pulsado = ciclo < 0.45f ? 1f - Mathf.Abs(ciclo / 0.45f * 2f - 1f) * 0.35f : 0f;
+
+        float ancho = 22f * s, alto = 34f * s, radio = ancho * 0.5f;
+        float x = Screen.width * 0.5f + desplazamientoAviso.x * e;
+        float y = Screen.height * 0.5f + desplazamientoAviso.y * e - alto * 0.5f;
+        Rect cuerpo = new Rect(x, y, ancho, alto);
+        float altoBotones = alto * 0.42f;
+        float grosor = Mathf.Max(1f, 1.6f * s);
+
+        // Cuerpo: relleno oscuro y borde de neón.
+        EstiloNeonIMGUI.Rectangulo(cuerpo, EstiloNeonIMGUI.ConAlfa(placa, placa.a * a), radio);
+
+        // Botón que hay que pulsar (0 izquierdo, 1 derecho, 2 rueda).
+        Color relleno = EstiloNeonIMGUI.ConAlfa(acento, Mathf.Lerp(0.35f, 0.95f, pulsado) * a);
+        float hundido = pulsado * 1.2f * s;
+        if (botonAgarrar == 2)
+        {
+            Rect rueda = new Rect(x + ancho * 0.5f - 2.5f * s, y + altoBotones * 0.25f + hundido, 5f * s, altoBotones * 0.5f);
+            EstiloNeonIMGUI.Rectangulo(rueda, relleno, 2.5f * s);
+        }
+        else
+        {
+            bool derecho = botonAgarrar != 0;
+            Rect boton = new Rect(derecho ? x + ancho * 0.5f : x, y + hundido, ancho * 0.5f, altoBotones - hundido);
+            Vector4 radios = derecho ? new Vector4(0f, radio, 0f, 0f) : new Vector4(radio, 0f, 0f, 0f);
+            GUI.DrawTexture(boton, Texture2D.whiteTexture, ScaleMode.StretchToFill, true, 0f, relleno, Vector4.zero, radios);
+            // Halo al hacer clic.
+            if (pulsado > 0f)
+            {
+                Rect halo = new Rect(boton.x - 2f * s, boton.y - 2f * s, boton.width + 4f * s, boton.height + 4f * s);
+                GUI.DrawTexture(halo, Texture2D.whiteTexture, ScaleMode.StretchToFill, true, 0f,
+                                EstiloNeonIMGUI.ConAlfa(acento, 0.2f * pulsado * a), Vector4.zero, radios + Vector4.one * 2f * s);
+            }
+        }
+
+        // Separaciones de los botones y contorno.
+        Color linea = EstiloNeonIMGUI.ConAlfa(neon, 0.85f * a);
+        EstiloNeonIMGUI.Rectangulo(new Rect(x + ancho * 0.5f - grosor * 0.5f, y, grosor, altoBotones), linea, 0f);
+        EstiloNeonIMGUI.Rectangulo(new Rect(x + grosor, y + altoBotones - grosor * 0.5f, ancho - grosor * 2f, grosor), linea, 0f);
+        EstiloNeonIMGUI.BordeNeon(cuerpo, linea, s, radio);
+
+        if (!string.IsNullOrEmpty(textoAviso))
+        {
+            if (estiloAviso == null) estiloAviso = new GUIStyle(GUI.skin.label) { wordWrap = false, clipping = TextClipping.Overflow };
+            Font fuente = tema != null ? TemaUINeon.FuenteHUD() : null;
+            if (fuente != null) estiloAviso.font = fuente;
+            Rect r = new Rect(x + ancho + 8f * s, y, 300f * s, alto);
+            EstiloNeonIMGUI.TextoNeon(estiloAviso, r, textoAviso, 17f * s, TextAnchor.MiddleLeft, EstiloNeonIMGUI.ConAlfa(neon, a), 1f);
+        }
     }
 
     // La cámara mira a la boquilla y está a distancia de agarre.
