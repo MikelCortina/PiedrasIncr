@@ -9,6 +9,9 @@ public class LimiteBoquillaManguera : MonoBehaviour
     private Rigidbody rb;
     private ConfigurableJoint union;
 
+    /// <summary>Largo máximo de la manguera desde su punto fijo (0 si aún no se ha calculado).</summary>
+    public float LongitudMaxima { get; private set; }
+
     void Start()
     {
         if (manguera == null || manguera.puntoFijo == null)
@@ -31,6 +34,7 @@ public class LimiteBoquillaManguera : MonoBehaviour
         );
 
         float longitudMaxima = distanciaInicial * manguera.holgura;
+        LongitudMaxima = longitudMaxima;
 
         union = gameObject.AddComponent<ConfigurableJoint>();
 

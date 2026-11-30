@@ -22,6 +22,14 @@ public class AgarrarManguera : MonoBehaviour
     [Tooltip("Margen al apuntar: no hace falta acertar justo en la boquilla.")]
     public float radioApuntado = 0.5f;
 
+    [Header("Tope de la manguera")]
+    [Tooltip("Si se tira de la manguera más allá de su largo, se suelta sola y se recoge.")]
+    public bool soltarAlLlegarAlTope = true;
+    [Tooltip("Metros que hay que tirar más allá del largo de la manguera para que se suelte.")]
+    [Min(0f)] public float margenTironTope = 0.6f;
+    [Tooltip("Segundos tirando en el tope antes de soltarse (evita sueltas por un tirón de un frame).")]
+    [Min(0f)] public float tiempoAntesDeSoltarEnTope = 0.15f;
+
     [Header("Recogida al soltar")]
     [Tooltip("Sitio donde se para la boquilla al recogerse (vacío = donde estaba al empezar). " +
              "En Play, clic derecho en el componente > 'Guardar posición actual como sitio de recogida'.")]
@@ -113,6 +121,8 @@ public class AgarrarManguera : MonoBehaviour
     private Vector3 posicionInicial;
     private Quaternion rotacionInicial;
     private GestorEquipamiento gestorEquipamiento;
+    private LimiteBoquillaManguera limite;
+    private float tiempoEnTope;
     private bool avisoVisible;
     private float alfaAviso;
     private GUIStyle estiloAviso;
@@ -149,6 +159,20 @@ public class AgarrarManguera : MonoBehaviour
                     ConectarANave();
                 else
                     Soltar();
+                return;
+            }
+
+            // Tope de la manguera: si el jugador tira más allá de lo que da de sí, se le escapa
+            // de la mano y se recoge sola (hay que volver a hacer clic para cogerla).
+            if (soltarAlLlegarAlTope && LlegaAlTope())
+            {
+                tiempoEnTope += Time.deltaTime;
+                if (tiempoEnTope >= tiempoAntesDeSoltarEnTope)
+                    Soltar();
+            }
+            else
+            {
+                tiempoEnTope = 0f;
             }
             return;
         }
@@ -292,8 +316,24 @@ public class AgarrarManguera : MonoBehaviour
         rb.AddForce(fuerza, ForceMode.Force);
     }
 
+    // La manguera está estirada del todo y el jugador sigue tirando más allá.
+    bool LlegaAlTope()
+    {
+        if (limite == null) limite = GetComponent<LimiteBoquillaManguera>();
+        if (limite == null || limite.LongitudMaxima <= 0f || limite.manguera == null ||
+            limite.manguera.puntoFijo == null || puntoAgarre == null)
+            return false;
+
+        Vector3 fijo = limite.manguera.puntoFijo.position;
+        float largo = limite.LongitudMaxima;
+        bool estirada = Vector3.Distance(fijo, rb.position) >= largo * 0.97f;
+        bool tirandoMas = Vector3.Distance(fijo, puntoAgarre.position) >= largo + margenTironTope;
+        return estirada && tirandoMas;
+    }
+
     void Agarrar()
     {
+        tiempoEnTope = 0f;
         // Si se estaba recogiendo, se corta y vuelve a ser física.
         PararRecogida();
         agarrada = true;
