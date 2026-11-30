@@ -50802,6 +50802,10 @@ MonoBehaviour:
   botonAgarrar: 1
   distanciaMaximaAgarrar: 8
   radioApuntado: 0.5
+  soltarAlLlegarAlTope: 1
+  margenTironTope: 0.6
+  tiempoAntesDeSoltarEnTope: 0.15
+  sitioRecogida: {fileID: 1194866604}
   velocidadRecogida: 2.5
   alturaArcoRecogida: 1
   caidaMaximaPermitida: 3
@@ -50811,16 +50815,27 @@ MonoBehaviour:
   distanciaEncaje: 0.6
   seguirRecorridoCable: 1
   distanciaGuiaCable: 0.8
+  alturaMaximaRecogida: 0
+  llegadaNatural: 1
+  tiempoAsentarse: 0.8
   fuerzaSeguimiento: 350
   amortiguacionSeguimiento: 45
   fuerzaMaxima: 500
   puntoConexionNave: {fileID: 107981031}
   distanciaConexion: 1.5
+  valvulaRequerida: {fileID: 0}
+  exigirValvulaAbierta: 1
+  textoValvulaCerrada: "ABRE LA V\xC1LVULA PRIMERO"
   objetoActivarAlConectar: {fileID: 394757538}
   objetosDesactivarAlConectar:
   - {fileID: 465561821}
   retrasoCambioAlConectar: 0
   desactivarBoquillaAlConectar: 1
+  mostrarAvisoRaton: 1
+  textoAviso: AGARRAR
+  desplazamientoAviso: {x: 34, y: 18}
+  escalaAviso: 1
+  fundidoAviso: 0.15
 --- !u!23 &499339421
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -68267,6 +68282,7 @@ Transform:
   - {fileID: 31446383}
   - {fileID: 499339415}
   - {fileID: 465561822}
+  - {fileID: 1194866604}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!120 &675267884
@@ -130872,6 +130888,37 @@ Transform:
   m_CorrespondingSourceObject: {fileID: 2812148250496405602, guid: 5dfef9ff15c0f4b4b9a97e3fc1bf37c4, type: 3}
   m_PrefabInstance: {fileID: 841310764}
   m_PrefabAsset: {fileID: 0}
+--- !u!1 &1194866603
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1194866604}
+  m_Layer: 0
+  m_Name: SitioRecogidaManguera
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1194866604
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1194866603}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0.3022494, y: -0.13725515, z: 0.12776522, w: 0.93460286}
+  m_LocalPosition: {x: -1.7980957, y: 0.55392456, z: -7.448044}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 675267883}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1001 &1195890701
 PrefabInstance:
   m_ObjectHideFlags: 0
