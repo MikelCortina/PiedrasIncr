@@ -48,28 +48,30 @@ public class HitosIntermedio : MonoBehaviour
         RescateVacioPiedra.OnPiedraCaida -= AlCaerPiedra;
     }
 
-    // Solo la primera piedra que se cae: Botro avisa y el rombo marca dónde ha quedado hasta que alguien la recoge.
+    // Cada piedra que se cae queda marcada hasta que alguien la recoge. Botro solo lo explica la primera vez.
     private void AlCaerPiedra(RescateVacioPiedra piedra)
     {
-        if (piedra == null || !dichos.Add("piedra_caida")) return;
+        if (piedra == null) return;
 
-        BotroHabla.Lanzar(GuionBotro.Cuando.PiedraCaida);
+        if (dichos.Add("piedra_caida"))
+            BotroHabla.Lanzar(GuionBotro.Cuando.PiedraCaida);
         StartCoroutine(SenalarPiedraCaida(piedra));
     }
 
     // Marcador propio con icono de piedra (no el rombo del tutorial: durante el tutorial el rombo señala el paso
     // actual y la piedra caída no se veía marcada).
+    // El marcador va en la propia piedra: así puede haber varias caídas marcadas a la vez.
     private IEnumerator SenalarPiedraCaida(RescateVacioPiedra piedra)
     {
-        MarcadorPiedraCaida marcador = GetComponent<MarcadorPiedraCaida>();
-        if (marcador == null) marcador = gameObject.AddComponent<MarcadorPiedraCaida>();
+        MarcadorPiedraCaida marcador = piedra.GetComponent<MarcadorPiedraCaida>();
+        if (marcador == null) marcador = piedra.gameObject.AddComponent<MarcadorPiedraCaida>();
         marcador.Marcar(piedra.transform);
 
         // Mientras sube, vuelve al borde o flota esperando; al recogerla (jugador, bot o máquina) el rescate termina.
         while (piedra != null && piedra.isActiveAndEnabled && piedra.ProtegidaContraGolpes)
             yield return null;
 
-        marcador.Quitar();
+        if (marcador != null) marcador.Quitar();
     }
 
     private void Update()

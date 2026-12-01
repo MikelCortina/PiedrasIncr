@@ -4,7 +4,7 @@ using UnityEngine;
 /// Marca en pantalla una piedra concreta con un icono de piedra y la distancia (estilo neón del HUD).
 /// Va aparte del rombo del tutorial: se ve aunque el tutorial esté señalando otra cosa.
 /// Si la piedra no se ve, el icono se queda en el borde de la pantalla con una flecha hacia ella.
-/// Lo usa HitosIntermedio para la primera piedra que se cae al vacío.
+/// Lo usa HitosIntermedio: se pone en cada piedra que se cae al vacío hasta que alguien la recoge.
 /// </summary>
 public class MarcadorPiedraCaida : MonoBehaviour
 {
