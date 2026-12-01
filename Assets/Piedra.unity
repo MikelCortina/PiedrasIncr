@@ -58327,29 +58327,16 @@ MonoBehaviour:
   camara: {fileID: 0}
   materialCielo: {fileID: 2100000, guid: 26ac5d7708b06034992d66d006bbe081, type: 2}
   materialBrillo: {fileID: 2100000, guid: 9ca26ead9c548144d93c1090d9c55ac5, type: 2}
-  radioCielo: 450
-  fugaces: 1
-  esperaFugaces: {x: 8, y: 25}
-  probabilidadLluvia: 0.12
-  colorCabezaFugaz: {r: 3, g: 2.8, b: 2.4, a: 1}
-  colorEstelaFugaz: {r: 0.6, g: 0.9, b: 2.2, a: 1}
+  estrellasFugaces: 1
+  segundosEntreFugaces: {x: 18, y: 45}
+  colorFugaz: {r: 1.3, g: 1.3, b: 1.25, a: 1}
   duracionFugaz: {x: 0.7, y: 1.3}
-  naves: 1
-  modeloNave: {fileID: 0}
-  rotacionModeloNave: {x: 0, y: 0, z: 0}
-  tamanoNave: 0.035
-  esperaNaves: {x: 45, y: 100}
-  duracionCruce: {x: 25, y: 40}
-  probabilidadConvoy: 0.3
-  colorLuzIzquierda: {r: 4, g: 0.4, b: 0.4, a: 1}
-  colorLuzDerecha: {r: 0.4, g: 4, b: 0.6, a: 1}
-  colorMotor: {r: 0.6, g: 1.6, b: 4, a: 1}
-  carguero: 1
-  probabilidadCarguero: 0.15
-  modeloCarguero: {fileID: 0}
-  tamanoCarguero: 0.12
-  duracionCarguero: {x: 90, y: 130}
-  colorLucesCarguero: {r: 4, g: 2.6, b: 0.8, a: 1}
+  distanciaFugaces: 400
+  premioMirarCielo: 1
+  anguloMirarArriba: 25
+  segundosParaEmpezar: 3
+  segundosEntreFugacesMirando: {x: 2.5, y: 6}
+  probabilidadPareja: 0.25
 --- !u!4 &559903774
 Transform:
   m_ObjectHideFlags: 0
