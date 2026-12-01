@@ -108,6 +108,12 @@ public class RescateVacioPiedra : MonoBehaviour
     public bool EstaRescatandose => estado == Estado.Frenando ||
                                    estado == Estado.TrayectoriaCurva;
 
+    /// <summary>Una piedra se ha caído al vacío y empieza a volver al borde (HitosIntermedio avisa con Botro).</summary>
+    public static event System.Action<RescateVacioPiedra> OnPiedraCaida;
+
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+    private static void ReiniciarEventos() { OnPiedraCaida = null; }
+
     private enum Estado { Normal, Frenando, TrayectoriaCurva, Flotando }
     private Estado estado = Estado.Normal;
 
@@ -523,6 +529,7 @@ public class RescateVacioPiedra : MonoBehaviour
         rb.interpolation = RigidbodyInterpolation.Interpolate;
         rb.detectCollisions = false;
         estado = Estado.Frenando;
+        OnPiedraCaida?.Invoke(this);
 
         if (mensajesDebug)
             Debug.Log(name + ": frenada progresiva; despues comenzara la trayectoria gravitatoria curva.");

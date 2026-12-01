@@ -36,6 +36,7 @@ public class HitosIntermedio : MonoBehaviour
         EventosEconomia.OnCompraRealizada += AlComprar;
         AgujeroSimple.OnPiedraTragada += AlTragar;
         SecuenciaIntro.OnTutorialTerminado += AlTerminarTutorial;
+        RescateVacioPiedra.OnPiedraCaida += AlCaerPiedra;
     }
 
     private void OnDisable()
@@ -44,6 +45,32 @@ public class HitosIntermedio : MonoBehaviour
         EventosEconomia.OnCompraRealizada -= AlComprar;
         AgujeroSimple.OnPiedraTragada -= AlTragar;
         SecuenciaIntro.OnTutorialTerminado -= AlTerminarTutorial;
+        RescateVacioPiedra.OnPiedraCaida -= AlCaerPiedra;
+    }
+
+    // Solo la primera piedra que se cae: Botro avisa y el rombo marca dónde ha quedado hasta que alguien la recoge.
+    private void AlCaerPiedra(RescateVacioPiedra piedra)
+    {
+        if (piedra == null || !dichos.Add("piedra_caida")) return;
+
+        BotroHabla.Lanzar(GuionBotro.Cuando.PiedraCaida);
+        StartCoroutine(SenalarPiedraCaida(piedra));
+    }
+
+    private IEnumerator SenalarPiedraCaida(RescateVacioPiedra piedra)
+    {
+        Transform objetivoAnterior = SecuenciaIntro.ObjetivoExtra;
+        Transform marcada = piedra.transform;
+        SecuenciaIntro.SenalarObjetivo(marcada);
+
+        // Mientras sube, vuelve al borde o flota esperando; al recogerla (jugador, bot o máquina) el rescate termina.
+        while (piedra != null && piedra.isActiveAndEnabled && piedra.ProtegidaContraGolpes)
+            yield return null;
+
+        SecuenciaIntro.QuitarObjetivo(marcada);
+        // Si antes se señalaba otra cosa (p. ej. la tienda) y nadie lo ha cambiado, se vuelve a señalar.
+        if (SecuenciaIntro.ObjetivoExtra == null && objetivoAnterior != null)
+            SecuenciaIntro.SenalarObjetivo(objetivoAnterior);
     }
 
     private void Update()

@@ -194,3 +194,31 @@ MonoBehaviour:
       duracion: 0
       enfocar:
     repetirInstruccionCada: 0
+  - id: primera_piedra_caida
+    activo: 1
+    cuando: PiedraCaida
+    paso:
+    compra:
+    numero: 0
+    retraso: 0.5
+    soloUnaVez: 1
+    frases:
+    - texto: Cuidado! Casi pierdes esa piedra. Menos mal que aqui la gravedad funciona
+        diferente.
+      esInstruccion: 0
+      retraso: 0
+      duracion: 0
+      enfocar:
+    - texto: Las piedras de este planeta estan cargadas de mineral y el nucleo las
+        atrae de vuelta al borde. Te marco donde se ha quedado.
+      esInstruccion: 0
+      retraso: 0
+      duracion: 0
+      enfocar:
+    - texto: Las monedas no llevan ese mineral, asi que si se te cae alguna por
+        el borde... esa no vuelve.
+      esInstruccion: 0
+      retraso: 0
+      duracion: 0
+      enfocar:
+    repetirInstruccionCada: 0

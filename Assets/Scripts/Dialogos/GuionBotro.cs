@@ -18,7 +18,7 @@ public class GuionBotro : ScriptableObject
     public enum Cuando
     {
         PasoIntro, TutorialTerminado, EsferaPerfecta, Compra, PiedraMetida, QuedanPocasPiedras, MinutoDePartida,
-        TiendaAbierta, DianaRecargando
+        TiendaAbierta, DianaRecargando, PiedraCaida
     }
 
     // Qué enfoca la cámara mientras Botro dice una frase (solo en la intro). Se guarda por NOMBRE.
@@ -144,6 +144,7 @@ public class GuionBotro : ScriptableObject
             case Cuando.MinutoDePartida: return "En el minuto… de partida";
             case Cuando.TiendaAbierta: return "Al abrirse la tienda (piedras metidas: MesaTrabajo)";
             case Cuando.DianaRecargando: return "Al golpear la diana varias veces mientras recarga";
+            case Cuando.PiedraCaida: return "Al caerse una piedra al vacío (se marca dónde ha quedado)";
             default: return c.ToString();
         }
     }
