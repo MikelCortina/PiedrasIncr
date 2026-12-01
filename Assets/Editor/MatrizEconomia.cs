@@ -11,6 +11,8 @@ using UnityEngine;
 ///  · EconomiaDemo (el "Excel", Resources/EconomiaDemo.asset): armas, herramientas, cintas, paredes, botas...
 ///  · Componentes de la escena: Generador de Arañas, Fisionador, Tienda de Edificios, Procesadora, artículos del inventario...
 ///  · Agujeros (AgujeroSimple): tramos de pureza → monedas.
+/// Solo se enseña lo que se puede comprar en la demo actual (Martillo, Imán, alcance/movilidad sueltos del
+/// Torbellino, objetos desactivados... se ocultan); el botón "Fuera de la demo" los vuelve a enseñar en gris.
 /// Se puede deshacer con Ctrl+Z. Los cambios de escena hay que guardarlos (Ctrl+S).
 /// </summary>
 public class MatrizEconomia : EditorWindow
@@ -35,6 +37,7 @@ public class MatrizEconomia : EditorWindow
         public Func<int, string> vinculo;         // != null → la casilla viene de otra fila (texto del aviso)
         public Action<int> cambiarNiveles;        // null = número de niveles fijo
         public PrecioMejora excel;                // fila de EconomiaDemo (controles de fórmula)
+        public string fueraDemo;                  // != null → no se puede comprar en la demo actual (motivo)
     }
 
     private readonly List<Fila> filas = new List<Fila>();
@@ -45,6 +48,7 @@ public class MatrizEconomia : EditorWindow
     private string busqueda = "";
     private bool mapaCalor = true;
     private bool verFormulas = true;
+    private bool verFueraDemo;
     private Vector2 scroll;
     private int maxColumnas = 1;
     private int maxPrecio = 1;
@@ -118,6 +122,8 @@ public class MatrizEconomia : EditorWindow
                     if (art != null && !(inv.usarEconomiaDemo && InventarioEdificios.IdEconomia(art.tipo) != null && economia != null && economia.Tiene(InventarioEdificios.IdEconomia(art.tipo))))
                         filas.Add(FilaArticulo(inv, art));
 
+        MarcarFueraDeDemo();
+
         agujeros.AddRange(Buscar<AgujeroSimple>());
         if (agujeros.Count == 0)
         {
@@ -130,6 +136,60 @@ public class MatrizEconomia : EditorWindow
         }
         Repaint();
     }
+
+    // ---------- Qué se puede comprar en la demo actual ----------
+
+    /// <summary>
+    /// Marca las filas que no se pueden comprar en la demo tal y como está ahora (se ocultan salvo con
+    /// "Fuera de la demo"). Se calcula con la escena abierta, así que se actualiza sola si cambia la demo.
+    /// </summary>
+    private void MarcarFueraDeDemo()
+    {
+        foreach (Fila f in filas)
+        {
+            if (f.excel != null)
+            {
+                f.fueraDemo = MotivoFueraDeDemo(f.excel.id);
+                if (f.excel.id == EconomiaDemo.Ids.Cinta) f.nota = Unir(f.nota, "= Rampa en la Tienda de Edificios");
+                if (f.excel.id == EconomiaDemo.Ids.Pared) f.nota = Unir(f.nota, "= Pared en la Tienda de Edificios");
+            }
+            else if (f.objeto is Component c && c != null && !c.gameObject.activeInHierarchy)
+            {
+                f.fueraDemo = "Desactivado en la escena";
+            }
+        }
+    }
+
+    private static string MotivoFueraDeDemo(string id)
+    {
+        switch (id)
+        {
+            case EconomiaDemo.Ids.Martillo:
+                return "Ya no se compra: el martillo está disponible desde el principio";
+
+            case EconomiaDemo.Ids.Iman:
+            case EconomiaDemo.Ids.ImanAlcance:
+                foreach (TiendaHolografica t in Buscar<TiendaHolografica>())
+                    if (t.mostrarIman && t.gameObject.activeInHierarchy) return null;
+                return "La tienda no enseña el Imán (TiendaHolografica.mostrarIman)";
+
+            case EconomiaDemo.Ids.TorbellinoAlcance:
+            case EconomiaDemo.Ids.TorbellinoMovilidad:
+                foreach (HerramientaTorbellino h in Buscar<HerramientaTorbellino>())
+                    if (!h.nivelesUnificados) return null;
+                return "El Torbellino usa nivel unificado: se mejora con su propia fila";
+
+            case EconomiaDemo.Ids.Bot:
+                foreach (GeneradorAranas g in Buscar<GeneradorAranas>())
+                    if (g.gameObject.activeInHierarchy) return null;
+                return "No hay Generador de Arañas activo en la escena";
+
+            default:
+                return null;
+        }
+    }
+
+    private static string Unir(string a, string b) => string.IsNullOrEmpty(a) ? b : a + " · " + b;
 
     private static List<T> Buscar<T>() where T : Component
     {
@@ -343,6 +403,11 @@ public class MatrizEconomia : EditorWindow
             busqueda = GUILayout.TextField(busqueda, EditorStyles.toolbarSearchField, GUILayout.Width(220f));
             mapaCalor = GUILayout.Toggle(mapaCalor, "Mapa de calor", EditorStyles.toolbarButton, GUILayout.Width(95f));
             verFormulas = GUILayout.Toggle(verFormulas, "Fórmulas del Excel", EditorStyles.toolbarButton, GUILayout.Width(120f));
+            int ocultas = 0;
+            foreach (Fila f in filas) if (f.fueraDemo != null) ocultas++;
+            verFueraDemo = GUILayout.Toggle(verFueraDemo,
+                new GUIContent("Fuera de la demo (" + ocultas + ")", "Enseña también lo que hoy no se puede comprar en la demo (en gris)."),
+                EditorStyles.toolbarButton, GUILayout.Width(130f));
             GUILayout.FlexibleSpace();
             if (economia != null && GUILayout.Button("Seleccionar EconomiaDemo", EditorStyles.toolbarButton)) Selection.activeObject = economia;
         }
@@ -351,8 +416,10 @@ public class MatrizEconomia : EditorWindow
         maxColumnas = 1; maxPrecio = 1;
         foreach (Fila f in filas)
         {
+            if (f.fueraDemo != null && !verFueraDemo) continue;
             int n = f.niveles();
             maxColumnas = Mathf.Max(maxColumnas, n);
+            if (f.fueraDemo != null) continue; // no estira el mapa de calor
             if (!f.esferas) for (int i = 1; i <= n; i++) maxPrecio = Mathf.Max(maxPrecio, f.leer(i));
         }
 
@@ -364,6 +431,7 @@ public class MatrizEconomia : EditorWindow
         string grupoActual = null;
         foreach (Fila f in filas)
         {
+            if (f.fueraDemo != null && !verFueraDemo) continue;
             if (!string.IsNullOrEmpty(busqueda) && f.nombre.IndexOf(busqueda, StringComparison.OrdinalIgnoreCase) < 0) continue;
             if (f.grupo != grupoActual)
             {
@@ -458,8 +526,13 @@ public class MatrizEconomia : EditorWindow
 
         // Segunda línea: fórmula del Excel (base × mult^(N-1)) o precios fijos.
         if (conFormula) DibujarFormula(f.excel, new Rect(r.x + 4f, r.y + AltoFila - 2f, r.width, 18f));
-        if (!string.IsNullOrEmpty(f.nota))
-            GUI.Label(new Rect(x + 72f, fila.y, 200f, AltoFila), f.nota, EditorStyles.centeredGreyMiniLabel);
+        string nota = f.fueraDemo != null ? "FUERA DE LA DEMO: " + f.fueraDemo : f.nota;
+        if (!string.IsNullOrEmpty(nota))
+            GUI.Label(new Rect(x + 72f, fila.y, 420f, AltoFila), nota, f.fueraDemo != null ? EditorStyles.miniLabel : EditorStyles.centeredGreyMiniLabel);
+
+        // Lo que no está en la demo se ve apagado (se puede seguir editando).
+        if (f.fueraDemo != null && Event.current.type == EventType.Repaint)
+            EditorGUI.DrawRect(new Rect(r.x, r.y, x + 70f - r.x, r.height), new Color(0.13f, 0.13f, 0.15f, 0.6f));
     }
 
     private void DibujarCelda(Fila f, int nivel, int valor, Rect celda)
@@ -527,6 +600,7 @@ public class MatrizEconomia : EditorWindow
         int principal = 0, extra = 0, escena = 0, esferas = 0;
         foreach (Fila f in filas)
         {
+            if (f.fueraDemo != null) continue; // el resumen es solo de la demo
             int t = 0;
             for (int i = 1; i <= f.niveles(); i++) t += f.leer(i);
             if (f.esferas) { esferas += t; continue; }
