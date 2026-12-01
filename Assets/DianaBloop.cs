@@ -47,8 +47,16 @@ public class DianaBloop : MonoBehaviour
     public int cantidadBurstImpacto = 100;
     public ParticleSystem psBurst;
 
+    [Header("Aviso de Botro si se golpea mientras recarga")]
+    [Tooltip("Golpes seguidos durante la recarga para que Botro avise de que hay que esperar.")]
+    [Min(1)] public int golpesRecargandoParaAvisar = 3;
+    [Tooltip("Segundos mínimos entre un aviso y el siguiente.")]
+    [Min(0f)] public float separacionEntreAvisos = 20f;
+
     private bool enCooldown = false;
     private Coroutine corrutinaOscilacion;
+    private int golpesDuranteRecarga;
+    private static float ultimoAvisoRecarga = -999f;
 
     [Header("Lanzamiento de la Piedra")]
     public GameObject prefabPiedra;
@@ -164,11 +172,13 @@ public class DianaBloop : MonoBehaviour
     public static event System.Action<DianaBloop> OnActivada;
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-    private static void ReiniciarEventoActivada() { OnActivada = null; }
+    private static void ReiniciarEventoActivada() { OnActivada = null; ultimoAvisoRecarga = -999f; }
 
     public void RecibirImpacto(Vector3 puntoExactoImpacto, Vector3 normalSuperficie = default)
     {
         InicializarTardio();
+
+        if (enCooldown) ContarGolpeDuranteRecarga();
 
         if (prefabVFXImpacto != null)
         {
@@ -216,6 +226,18 @@ public class DianaBloop : MonoBehaviour
         }
 
         StartCoroutine(RutinaSecuenciaExpulsion());
+    }
+
+    // El jugador insiste en golpearla mientras recarga: tras varios golpes seguidos, Botro le dice que espere.
+    private void ContarGolpeDuranteRecarga()
+    {
+        golpesDuranteRecarga++;
+        if (golpesDuranteRecarga < golpesRecargandoParaAvisar) return;
+        if (Time.time - ultimoAvisoRecarga < separacionEntreAvisos) return;
+
+        ultimoAvisoRecarga = Time.time;
+        golpesDuranteRecarga = 0;
+        BotroHabla.Lanzar(GuionBotro.Cuando.DianaRecargando);
     }
 
     private void ReproducirSonidoBloop()
@@ -325,6 +347,7 @@ public class DianaBloop : MonoBehaviour
         }
 
         enCooldown = false;
+        golpesDuranteRecarga = 0;
 
         if (psCargando != null)
         {

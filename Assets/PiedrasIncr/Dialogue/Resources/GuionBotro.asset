@@ -178,3 +178,19 @@ MonoBehaviour:
       duracion: 0
       enfocar:
     repetirInstruccionCada: 0
+  - id: diana_recargando
+    activo: 1
+    cuando: DianaRecargando
+    paso:
+    compra:
+    numero: 0
+    retraso: 0
+    soloUnaVez: 0
+    frases:
+    - texto: Eh, tranquilo! La diana tiene que recargarse. Espera a que vuelva a
+        brillar y entonces golpeala.
+      esInstruccion: 0
+      retraso: 0
+      duracion: 0
+      enfocar:
+    repetirInstruccionCada: 0
