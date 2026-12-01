@@ -231,6 +231,10 @@ public class HerramientaTorbellino : MonoBehaviour
     private Vector3 posicionAnteriorTorbellino;
     private Vector3 velocidadTraslacionTornado;
     private HashSet<Rigidbody> piedrasAtrapadas = new HashSet<Rigidbody>();
+    // Modo de colisión que tenía cada piedra antes de entrar al torbellino (se le pone continuo para que no
+    // atraviese paredes a la velocidad a la que gira, y se le devuelve el suyo al soltarla).
+    private readonly Dictionary<Rigidbody, CollisionDetectionMode> modoColisionOriginal = new Dictionary<Rigidbody, CollisionDetectionMode>();
+    private readonly List<Rigidbody> piedrasBloqueadas = new List<Rigidbody>();
     // Búfer reutilizado para la detección (OverlapSphere creaba un array nuevo en cada paso físico).
     private Collider[] bufferDeteccion = new Collider[256];
     private static readonly System.Predicate<Rigidbody> piedraNoValida = rb => rb == null || !rb.gameObject.activeInHierarchy;
@@ -362,7 +366,8 @@ public class HerramientaTorbellino : MonoBehaviour
             ManejarNeones();
         }
 
-        if (equipada && Input.GetMouseButton(0))
+        // Golpear la diana tiene prioridad: ese clic no activa el torbellino.
+        if (equipada && Input.GetMouseButton(0) && !GolpeadorCentroPantalla.ClicReservadoParaDiana)
         {
             Ray ray = camaraPrincipal.ScreenPointToRay(new Vector3(Screen.width / 2f, Screen.height / 2f, 0f));
 
@@ -592,6 +597,7 @@ public class HerramientaTorbellino : MonoBehaviour
             }
         }
 
+        RestaurarTodosLosModosColision();
         torbellinoActivo = false;
         piedrasAtrapadas.Clear();
         velocidadTraslacionTornado = Vector3.zero;
@@ -653,9 +659,11 @@ public class HerramientaTorbellino : MonoBehaviour
             if (col.CompareTag(tagPiedra))
             {
                 Rigidbody rb = col.GetComponent<Rigidbody>();
-                if (rb != null && !piedrasAtrapadas.Contains(rb) && piedrasAtrapadas.Count < MaximoPiedras)
+                if (rb != null && !piedrasAtrapadas.Contains(rb) && piedrasAtrapadas.Count < MaximoPiedras &&
+                    !HayParedEnMedio(rb, centroTorbellino))
                 {
                     piedrasAtrapadas.Add(rb);
+                    ActivarColisionContinua(rb);
 
                     DeformacionPiedra deformacion = rb.GetComponent<DeformacionPiedra>();
                     if (deformacion != null)
@@ -668,6 +676,8 @@ public class HerramientaTorbellino : MonoBehaviour
         }
 
         piedrasAtrapadas.RemoveWhere(piedraNoValida);
+        LimpiarModosColisionHuerfanos();
+        piedrasBloqueadas.Clear();
 
         Vector3 velTornadoPlana = new Vector3(velocidadTraslacionTornado.x, 0f, velocidadTraslacionTornado.z);
 
@@ -687,8 +697,20 @@ public class HerramientaTorbellino : MonoBehaviour
 
             if (distancia > radioAtraccion)
             {
+                // Se ha quedado fuera del radio: se la acerca de golpe, pero SOLO si no hay nada en medio.
+                // Antes se teletransportaba y, con una pared entre la piedra y el torbellino, la atravesaba.
                 Vector3 posCorregida = centroPlano - (direccionAlCentro * radioAtraccion);
-                rb.MovePosition(new Vector3(posCorregida.x, rb.position.y, posCorregida.z));
+                Vector3 destino = new Vector3(posCorregida.x, rb.position.y, posCorregida.z);
+                Vector3 salto = destino - rb.position;
+                if (salto.sqrMagnitude > 0.000001f &&
+                    rb.SweepTest(salto.normalized, out RaycastHit choque, salto.magnitude, QueryTriggerInteraction.Ignore) &&
+                    EsPared(choque))
+                {
+                    // Una pared la separa del torbellino: se suelta y se queda a este lado.
+                    piedrasBloqueadas.Add(rb);
+                    continue;
+                }
+                rb.MovePosition(destino);
                 distancia = radioAtraccion;
             }
 
@@ -703,7 +725,93 @@ public class HerramientaTorbellino : MonoBehaviour
 
             rb.linearVelocity = new Vector3(velocidadDeseada.x, rb.linearVelocity.y - 2f, velocidadDeseada.z);
         }
+
+        foreach (Rigidbody rb in piedrasBloqueadas)
+            SoltarPiedra(rb);
     }
+
+    // ---------- Que las piedras no atraviesen paredes ----------
+
+    private void ActivarColisionContinua(Rigidbody rb)
+    {
+        if (rb == null || rb.isKinematic || modoColisionOriginal.ContainsKey(rb)) return;
+        modoColisionOriginal[rb] = rb.collisionDetectionMode;
+        rb.collisionDetectionMode = CollisionDetectionMode.ContinuousDynamic;
+    }
+
+    private void RestaurarModoColision(Rigidbody rb)
+    {
+        if (rb == null || !modoColisionOriginal.TryGetValue(rb, out CollisionDetectionMode modo)) return;
+        modoColisionOriginal.Remove(rb);
+        // Un Rigidbody kinemático (lo ha cogido el jugador o una máquina) no admite ContinuousDynamic.
+        if (rb.isKinematic && modo == CollisionDetectionMode.ContinuousDynamic) modo = CollisionDetectionMode.ContinuousSpeculative;
+        rb.collisionDetectionMode = modo;
+    }
+
+    private void RestaurarTodosLosModosColision()
+    {
+        foreach (KeyValuePair<Rigidbody, CollisionDetectionMode> par in modoColisionOriginal)
+            if (par.Key != null) par.Key.collisionDetectionMode = par.Key.isKinematic && par.Value == CollisionDetectionMode.ContinuousDynamic
+                ? CollisionDetectionMode.ContinuousSpeculative : par.Value;
+        modoColisionOriginal.Clear();
+    }
+
+    // Piedras que han salido del torbellino por otro lado (destruidas, recogidas...): se les devuelve su modo.
+    private readonly List<Rigidbody> huerfanas = new List<Rigidbody>();
+    private void LimpiarModosColisionHuerfanos()
+    {
+        if (modoColisionOriginal.Count == piedrasAtrapadas.Count) return;
+        huerfanas.Clear();
+        foreach (Rigidbody rb in modoColisionOriginal.Keys)
+            if (rb == null || !piedrasAtrapadas.Contains(rb)) huerfanas.Add(rb);
+        foreach (Rigidbody rb in huerfanas)
+        {
+            if (rb != null) RestaurarModoColision(rb);
+            else modoColisionOriginal.Remove(rb);
+        }
+    }
+
+    private void SoltarPiedra(Rigidbody rb)
+    {
+        if (rb == null) return;
+        piedrasAtrapadas.Remove(rb);
+        RestaurarModoColision(rb);
+        DeformacionPiedra deformacion = rb.GetComponent<DeformacionPiedra>();
+        if (deformacion != null) deformacion.multiplicadorErosion = 1f;
+    }
+
+    // ¿Hay una pared entre la piedra y el centro del torbellino? Entonces no se la atrapa
+    // (si no, se la arrastraría contra la pared o a través de ella).
+    private bool HayParedEnMedio(Rigidbody rb, Vector3 centroTorbellino)
+    {
+        Vector3 origen = rb.worldCenterOfMass;
+        Vector3 destino = new Vector3(centroTorbellino.x, origen.y, centroTorbellino.z);
+        Vector3 recorrido = destino - origen;
+        float distancia = recorrido.magnitude;
+        if (distancia < 0.01f) return false;
+
+        foreach (RaycastHit golpe in Physics.RaycastAll(origen, recorrido / distancia, distancia,
+                                                        Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore))
+            if (golpe.collider.attachedRigidbody != rb && EsPared(golpe)) return true;
+        return false;
+    }
+
+    // Solo cuentan las cosas fijas (paredes, edificios...), no otras piedras, monedas ni el jugador.
+    private bool EsPared(RaycastHit golpe)
+    {
+        Collider c = golpe.collider;
+        if (c == null || c.isTrigger) return false;
+        Rigidbody rb = c.attachedRigidbody;
+        if (rb != null && !rb.isKinematic) return false;
+        if (c.CompareTag(tagPiedra) || c.CompareTag("Coin") || c.CompareTag("Misil") || c.CompareTag("Player")) return false;
+        if (scriptMovimiento != null && c.transform.IsChildOf(scriptMovimiento.transform.root)) return false;
+        // Suelo, rampas suaves...: no son pared (una superficie que mira hacia arriba se puede pisar).
+        if (Vector3.Angle(golpe.normal, Vector3.up) < anguloMinimoPared) return false;
+        return true;
+    }
+
+    [Tooltip("Inclinación (grados) a partir de la cual una superficie cuenta como pared para el torbellino.")]
+    [Range(10f, 90f)] public float anguloMinimoPared = 50f;
 
     public bool MejorarRadio()
     {

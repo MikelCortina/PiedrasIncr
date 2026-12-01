@@ -89,7 +89,9 @@ public class LanzamientoMonedaMano : MonoBehaviour
         bool lista = Time.time >= proximoLanzamiento && cartera != null && cartera.Monedas >= valorMoneda;
         if (visual != null) AnimarVisual(lista);
 
-        if (Input.GetKeyDown(teclaLanzar) && Time.time >= proximoLanzamiento) Lanzar();
+        // Golpear la diana tiene prioridad: ese clic no lanza la moneda.
+        if (Input.GetKeyDown(teclaLanzar) && Time.time >= proximoLanzamiento &&
+            !GolpeadorCentroPantalla.ClicReservadoParaDiana) Lanzar();
     }
 
     // La moneda va como un arma: abajo a la derecha, con balanceo al mirar y respiración.

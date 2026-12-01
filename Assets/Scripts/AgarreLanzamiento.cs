@@ -180,9 +180,10 @@ public class AgarreLanzamiento : MonoBehaviour
 
         if (destinoAgarre == null) return;
 
-        // 1. Interpolación de la Posición
-        objetoSostenido.transform.position = Vector3.Lerp(
+        // 1. Interpolación de la Posición (sin atravesar paredes: se para justo antes de lo que haya delante)
+        Vector3 posicionDeseada = Vector3.Lerp(
             objetoSostenido.transform.position, destinoAgarre.position, 15f * Time.deltaTime);
+        objetoSostenido.transform.position = LimitarContraParedes(posicionDeseada);
 
         // 2. Interpolación de la Rotación
         if (esMisil)
@@ -202,6 +203,67 @@ public class AgarreLanzamiento : MonoBehaviour
             objetoSostenido.transform.rotation = Quaternion.Lerp(
                 objetoSostenido.transform.rotation, destinoAgarre.rotation, 15f * Time.deltaTime);
         }
+    }
+
+    // La piedra sostenida no tiene colisiones (va kinemática y sin detectCollisions), así que si el punto de agarre
+    // se mete en una pared se colaba al otro lado y al soltarla caía. Barremos una esfera del tamaño de la piedra
+    // desde la cámara hasta donde iría y, si choca con algo fijo (pared, suelo, edificio), la dejamos antes.
+    private Vector3 LimitarContraParedes(Vector3 posicionDeseada)
+    {
+        Camera camara = Camera.main;
+        if (camara == null || objetoSostenido == null) return posicionDeseada;
+
+        Vector3 origen = camara.transform.position;
+        Vector3 recorrido = posicionDeseada - origen;
+        float distancia = recorrido.magnitude;
+        if (distancia < 0.001f) return posicionDeseada;
+        Vector3 direccion = recorrido / distancia;
+
+        float radio = RadioObjetoSostenido();
+        RaycastHit[] golpes = Physics.SphereCastAll(origen, radio, direccion, distancia,
+                                                    Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
+
+        float distanciaLibre = distancia;
+        foreach (RaycastHit golpe in golpes)
+        {
+            if (!EsObstaculo(golpe)) continue;
+            distanciaLibre = Mathf.Min(distanciaLibre, golpe.distance);
+        }
+
+        if (distanciaLibre >= distancia) return posicionDeseada;
+        return origen + direccion * Mathf.Max(0f, distanciaLibre - margenPared);
+    }
+
+    [Tooltip("Separación que deja la piedra sostenida con una pared al chocar con ella.")]
+    [Min(0f)] public float margenPared = 0.05f;
+
+    private bool EsObstaculo(RaycastHit golpe)
+    {
+        Collider c = golpe.collider;
+        if (c == null) return false;
+        // La esfera ya empezaba tocando algo (p. ej. la cámara pegada a la pared): no hay distancia útil.
+        if (golpe.distance <= 0f) return false;
+
+        Rigidbody rb = c.attachedRigidbody;
+        // La propia piedra y el jugador no cuentan.
+        if (rb == objetoSostenido || c.transform.IsChildOf(objetoSostenido.transform)) return false;
+        if (c.transform.IsChildOf(transform.root)) return false;
+        // Solo frenan las cosas fijas: otras piedras, monedas, bots... se apartan o no importan.
+        if (rb != null && !rb.isKinematic) return false;
+        if (c.CompareTag("Piedra") || c.CompareTag("Coin") || c.CompareTag("Misil")) return false;
+        return true;
+    }
+
+    private float RadioObjetoSostenido()
+    {
+        float radio = 0f;
+        foreach (Collider c in objetoSostenido.GetComponentsInChildren<Collider>())
+        {
+            if (c == null || !c.enabled || c.isTrigger) continue;
+            Vector3 e = c.bounds.extents;
+            radio = Mathf.Max(radio, Mathf.Min(e.x, Mathf.Min(e.y, e.z)));
+        }
+        return radio > 0f ? radio : 0.3f;
     }
 
     void LanzarObjeto()

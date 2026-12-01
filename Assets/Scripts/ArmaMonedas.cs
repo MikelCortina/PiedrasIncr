@@ -420,6 +420,9 @@ public class ArmaLanzadora : MonoBehaviour
 
     void ManejarDisparo()
     {
+        // Golpear la diana tiene prioridad: ese clic no dispara monedas.
+        if (GolpeadorCentroPantalla.ClicReservadoParaDiana) return;
+
         if (Input.GetKey(teclaDisparo) && Time.time >= tiempoProximoDisparo)
         {
             tiempoProximoDisparo = Time.time + cadenciaDisparo / FactorVelocidadNivel;
@@ -431,7 +434,7 @@ public class ArmaLanzadora : MonoBehaviour
     {
         if (objetoGiratorio == null) return;
 
-        if (Input.GetKey(teclaDisparo))
+        if (Input.GetKey(teclaDisparo) && !GolpeadorCentroPantalla.ClicReservadoParaDiana)
         {
             velocidadGiroActual = Mathf.Lerp(velocidadGiroActual, velocidadGiroZ, Time.deltaTime * aceleracionGiro);
         }
@@ -454,7 +457,8 @@ public class ArmaLanzadora : MonoBehaviour
     {
         if (neonesArma == null || neonesArma.Length == 0) return;
 
-        bool disparando = Input.GetKey(teclaDisparo) || Input.GetKey(teclaAspirar);
+        bool disparando = (Input.GetKey(teclaDisparo) && !GolpeadorCentroPantalla.ClicReservadoParaDiana) ||
+                          Input.GetKey(teclaAspirar);
         float transicionObjetivo = disparando ? 1f : 0f;
 
         transicionNeonActual = Mathf.Lerp(transicionNeonActual, transicionObjetivo, Time.deltaTime * velocidadTransicionNeon);
