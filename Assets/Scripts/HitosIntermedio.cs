@@ -57,20 +57,19 @@ public class HitosIntermedio : MonoBehaviour
         StartCoroutine(SenalarPiedraCaida(piedra));
     }
 
+    // Marcador propio con icono de piedra (no el rombo del tutorial: durante el tutorial el rombo señala el paso
+    // actual y la piedra caída no se veía marcada).
     private IEnumerator SenalarPiedraCaida(RescateVacioPiedra piedra)
     {
-        Transform objetivoAnterior = SecuenciaIntro.ObjetivoExtra;
-        Transform marcada = piedra.transform;
-        SecuenciaIntro.SenalarObjetivo(marcada);
+        MarcadorPiedraCaida marcador = GetComponent<MarcadorPiedraCaida>();
+        if (marcador == null) marcador = gameObject.AddComponent<MarcadorPiedraCaida>();
+        marcador.Marcar(piedra.transform);
 
         // Mientras sube, vuelve al borde o flota esperando; al recogerla (jugador, bot o máquina) el rescate termina.
         while (piedra != null && piedra.isActiveAndEnabled && piedra.ProtegidaContraGolpes)
             yield return null;
 
-        SecuenciaIntro.QuitarObjetivo(marcada);
-        // Si antes se señalaba otra cosa (p. ej. la tienda) y nadie lo ha cambiado, se vuelve a señalar.
-        if (SecuenciaIntro.ObjetivoExtra == null && objetivoAnterior != null)
-            SecuenciaIntro.SenalarObjetivo(objetivoAnterior);
+        marcador.Quitar();
     }
 
     private void Update()
