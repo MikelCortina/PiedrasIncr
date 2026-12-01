@@ -1005,47 +1005,9 @@ public class TiendaTrabajo : MonoBehaviour
     // MARTILLO
     // =====================================================
 
+    // El martillo ya no se compra: está disponible desde el principio (GestorEquipamiento.MartilloDesbloqueado).
     public void ComprarMartillo()
     {
-        if (cartera == null ||
-            gestorEquipamiento == null)
-        {
-            return;
-        }
-
-
-        if (gestorEquipamiento
-            .MartilloDesbloqueado())
-        {
-            return;
-        }
-
-
-        if (!cartera.GastarMonedas(
-                Ep_precioMartillo))
-        {
-            Debug.Log(
-                "No tienes monedas suficientes " +
-                "para comprar el Martillo."
-            );
-
-            return;
-        }
-
-
-        gestorEquipamiento
-            .DesbloquearMartillo();
-
-
-        EventosEconomia.NotificarCompra(EconomiaDemo.Ids.Martillo, 1, Ep_precioMartillo);
-
-
-        Debug.Log(
-            "¡Martillo comprado!"
-        );
-
-
-        ActualizarTienda();
     }
 
 

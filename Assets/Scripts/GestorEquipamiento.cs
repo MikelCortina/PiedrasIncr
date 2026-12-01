@@ -14,7 +14,7 @@ public class GestorEquipamiento : MonoBehaviour
     [Header("Desbloqueos")]
     [SerializeField] private bool armaLanzadoraDesbloqueada = false;
     [SerializeField] private bool torbellinoDesbloqueado = false;
-    [SerializeField] private bool martilloDesbloqueado = false;
+    // El martillo (modo construcción) ya no se desbloquea: está disponible desde el principio.
 
     [Header("Estado")]
     [SerializeField]
@@ -88,14 +88,7 @@ public class GestorEquipamiento : MonoBehaviour
         // MARTILLO / CONSTRUCCIÓN
         if (Input.GetKeyDown(teclaConstruccion))
         {
-            if (martilloDesbloqueado)
-            {
-                AlternarEquipamiento(TipoEquipamiento.Construccion);
-            }
-            else
-            {
-                Debug.Log("El Martillo todavía no está desbloqueado.");
-            }
+            AlternarEquipamiento(TipoEquipamiento.Construccion);
         }
     }
 
@@ -180,27 +173,22 @@ public class GestorEquipamiento : MonoBehaviour
         return torbellinoDesbloqueado;
     }
 
-    public void DesbloquearMartillo()
-    {
-        martilloDesbloqueado = true;
-        Debug.Log("¡Martillo y modo construcción desbloqueados!");
-    }
-
+    /// <summary>El martillo ya no se desbloquea: siempre está disponible (se mantiene para la tienda, el guardado y los diálogos).</summary>
     public bool MartilloDesbloqueado()
     {
-        return martilloDesbloqueado;
+        return true;
     }
 
     /// <summary>
-    /// Uso exclusivo del sistema de carga: restituye los tres desbloqueos
+    /// Uso exclusivo del sistema de carga: restituye los desbloqueos
     /// SIN volver a comprarlos, SIN gastar monedas y SIN reproducir mensajes
     /// ni recompensas de desbloqueo. El jugador reaparece con manos vacias.
+    /// (El martillo no se guarda: siempre está disponible.)
     /// </summary>
-    public void RestaurarDesbloqueos(bool arma, bool torbellino, bool martillo)
+    public void RestaurarDesbloqueos(bool arma, bool torbellino)
     {
         armaLanzadoraDesbloqueada = arma;
         torbellinoDesbloqueado = torbellino;
-        martilloDesbloqueado = martillo;
 
         // No guardamos herramienta equipada (estado temporal). Tras cargar,
         // ninguna herramienta debe quedar activa involuntariamente.

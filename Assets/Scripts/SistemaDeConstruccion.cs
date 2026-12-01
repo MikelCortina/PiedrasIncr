@@ -53,29 +53,11 @@ public class SistemaConstruccion : MonoBehaviour
     private int indiceEdificioActual = 0;
     private int indiceVarianteActual = 0;
 
-    [Header("Demo (recorte de alcance)")]
-    [Tooltip("En modo demo solo se pueden seleccionar, comprar y colocar los tipos de la lista. " +
-             "No se borran valores del enum: el guardado los usa.")]
-    public bool modoDemo = true;
-    public List<TipoEdificio> tiposPermitidosEnDemo =
-        new List<TipoEdificio> { TipoEdificio.Rampa, TipoEdificio.Pared };
-
-    public bool EsTipoPermitido(TipoEdificio tipo)
-    {
-        return !modoDemo ||
-               (tiposPermitidosEnDemo != null && tiposPermitidosEnDemo.Contains(tipo));
-    }
-
-    // Primer índice del catálogo (empezando en 'desde', circular) cuyo tipo está permitido; -1 si ninguno.
-    int BuscarIndicePermitido(int desde)
+    // Índice del catálogo 'desde' llevado al rango (circular); -1 si el catálogo está vacío.
+    int IndiceCircular(int desde)
     {
         if (edificios == null || edificios.Length == 0) return -1;
-        for (int i = 0; i < edificios.Length; i++)
-        {
-            int indice = ((desde + i) % edificios.Length + edificios.Length) % edificios.Length;
-            if (EsTipoPermitido(edificios[indice].tipo)) return indice;
-        }
-        return -1;
+        return (desde % edificios.Length + edificios.Length) % edificios.Length;
     }
 
     [Header("Referencias")]
@@ -270,7 +252,7 @@ public class SistemaConstruccion : MonoBehaviour
 
     void CambiarEdificioActual()
     {
-        int siguiente = BuscarIndicePermitido(indiceEdificioActual + 1);
+        int siguiente = IndiceCircular(indiceEdificioActual + 1);
         if (siguiente < 0) return;
         indiceEdificioActual = siguiente;
         DestruirHolograma();
@@ -283,10 +265,9 @@ public class SistemaConstruccion : MonoBehaviour
     {
         if (!conservarRotacion) rotacionManualOffset = 0f;
 
-        // Si el índice actual apunta a un tipo recortado, saltamos al primero permitido.
-        int permitido = BuscarIndicePermitido(indiceEdificioActual);
-        if (permitido < 0) return;
-        indiceEdificioActual = permitido;
+        int indice = IndiceCircular(indiceEdificioActual);
+        if (indice < 0) return;
+        indiceEdificioActual = indice;
 
         InfoEdificio edificioActual = edificios[indiceEdificioActual];
 
@@ -831,9 +812,6 @@ public class SistemaConstruccion : MonoBehaviour
     bool PuedeColocarActual()
     {
         if (inventarioEdificios == null || edificios == null || edificios.Length == 0)
-            return false;
-
-        if (!EsTipoPermitido(edificios[indiceEdificioActual].tipo))
             return false;
 
         // Una estructura solo puede colocarse si antes se ha comprado.

@@ -30,9 +30,9 @@ public static class EquipmentUnlocksSaveAdapter
                 "El guardado es anterior a los desbloqueos de equipo; no se modificara el jugador.");
 
         EquipmentUnlocksSaveData snapshot = save.equipmentUnlocks;
+        // martilloDesbloqueado sigue en el archivo por compatibilidad, pero ya no se usa (el martillo siempre está).
         equipment.RestaurarDesbloqueos(
             snapshot.armaLanzadoraDesbloqueada,
-            snapshot.torbellinoDesbloqueado,
-            snapshot.martilloDesbloqueado);
+            snapshot.torbellinoDesbloqueado);
     }
 }

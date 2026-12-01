@@ -78,9 +78,9 @@ public static class PiedrasIncrRollbackTests
                     ? r.cartera.Monedas + 1
                     : r.cartera.Monedas - 1;
 
-            guardada.equipmentUnlocks.martilloDesbloqueado =
+            guardada.equipmentUnlocks.torbellinoDesbloqueado =
                 !original.equipmentUnlocks
-                    .martilloDesbloqueado;
+                    .torbellinoDesbloqueado;
 
             guardada.toolUpgrades.nivelRadioTorbellino =
                 original.toolUpgrades.nivelRadioTorbellino == 1
@@ -187,9 +187,9 @@ public static class PiedrasIncrRollbackTests
                     );
 
                     Comprobar(
-                        r.equipamiento.MartilloDesbloqueado() ==
+                        r.equipamiento.TorbellinoDesbloqueado() ==
                             guardada.equipmentUnlocks
-                                .martilloDesbloqueado,
+                                .torbellinoDesbloqueado,
                         "No se aplicaron los desbloqueos."
                     );
 

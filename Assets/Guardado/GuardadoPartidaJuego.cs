@@ -268,7 +268,7 @@ public class GuardadoPartidaJuego : MonoBehaviour
             );
 
             referencias.equipamiento.RestaurarDesbloqueos(
-                false, false, false
+                false, false
             );
 
             QuitarAyudasDePrueba();

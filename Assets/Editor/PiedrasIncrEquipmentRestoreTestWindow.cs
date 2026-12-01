@@ -86,7 +86,6 @@ public sealed class PiedrasIncrEquipmentRestoreTestWindow : EditorWindow
         EditorGUILayout.LabelField("Monedas actuales", cartera.Monedas.ToString());
         EditorGUILayout.LabelField("Arma", SiNo(equipo.ArmaLanzadoraDesbloqueada()));
         EditorGUILayout.LabelField("Torbellino", SiNo(equipo.TorbellinoDesbloqueado()));
-        EditorGUILayout.LabelField("Martillo", SiNo(equipo.MartilloDesbloqueado()));
 
         EditorGUILayout.Space();
         if (GUILayout.Button("COMPROBAR RESTAURACION (simulacion controlada)"))
@@ -138,7 +137,6 @@ public sealed class PiedrasIncrEquipmentRestoreTestWindow : EditorWindow
 
             bool armaOriginal = equipo.ArmaLanzadoraDesbloqueada();
             bool torbellinoOriginal = equipo.TorbellinoDesbloqueado();
-            bool martilloOriginal = equipo.MartilloDesbloqueado();
             int saldoOriginal = cartera.Monedas;
             int eventosMonedas = 0;
             Action<int> contarEventos = _ => eventosMonedas++;
@@ -151,8 +149,7 @@ public sealed class PiedrasIncrEquipmentRestoreTestWindow : EditorWindow
                 // que Restore realmente aplica el contenido del archivo.
                 equipo.RestaurarDesbloqueos(
                     !e.armaLanzadoraDesbloqueada,
-                    !e.torbellinoDesbloqueado,
-                    !e.martilloDesbloqueado);
+                    !e.torbellinoDesbloqueado);
 
                 if (Coincide(equipo, e))
                     throw new InvalidOperationException("La simulacion no ha cambiado los desbloqueos.");
@@ -169,7 +166,6 @@ public sealed class PiedrasIncrEquipmentRestoreTestWindow : EditorWindow
                 resultado = "RESTAURACION EQUIPO SUPERADA TEST " + ranura +
                             ": arma=" + SiNo(e.armaLanzadoraDesbloqueada) +
                             ", torbellino=" + SiNo(e.torbellinoDesbloqueado) +
-                            ", martillo=" + SiNo(e.martilloDesbloqueado) +
                             ", monedas intactas=" + saldoOriginal +
                             (desdeRespaldo ? " (desde respaldo)." : ".");
             }
@@ -178,7 +174,7 @@ public sealed class PiedrasIncrEquipmentRestoreTestWindow : EditorWindow
                 // La ventana nunca deja el Player con desbloqueos cambiados.
                 try
                 {
-                    equipo.RestaurarDesbloqueos(armaOriginal, torbellinoOriginal, martilloOriginal);
+                    equipo.RestaurarDesbloqueos(armaOriginal, torbellinoOriginal);
                 }
                 finally
                 {
@@ -188,8 +184,7 @@ public sealed class PiedrasIncrEquipmentRestoreTestWindow : EditorWindow
 
             if (cartera.Monedas != saldoOriginal || eventosMonedas != 0 ||
                 equipo.ArmaLanzadoraDesbloqueada() != armaOriginal ||
-                equipo.TorbellinoDesbloqueado() != torbellinoOriginal ||
-                equipo.MartilloDesbloqueado() != martilloOriginal)
+                equipo.TorbellinoDesbloqueado() != torbellinoOriginal)
                 throw new InvalidOperationException("No se ha restaurado el estado original tras la prueba.");
 
             Debug.Log("[GUARDADO] " + resultado);
@@ -204,8 +199,7 @@ public sealed class PiedrasIncrEquipmentRestoreTestWindow : EditorWindow
     private static bool Coincide(GestorEquipamiento actual, EquipmentUnlocksSaveData guardado)
     {
         return actual.ArmaLanzadoraDesbloqueada() == guardado.armaLanzadoraDesbloqueada &&
-               actual.TorbellinoDesbloqueado() == guardado.torbellinoDesbloqueado &&
-               actual.MartilloDesbloqueado() == guardado.martilloDesbloqueado;
+               actual.TorbellinoDesbloqueado() == guardado.torbellinoDesbloqueado;
     }
 
     private static string SiNo(bool valor) => valor ? "SI" : "NO";
