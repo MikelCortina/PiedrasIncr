@@ -220,28 +220,55 @@ public static class CrearAmbienteSuelo
     // CIELO VIVO
     // ==========================================
 
+    private const string RutaMaterialCielo = CarpetaMateriales + "/CieloEspacial.mat";
+
     [MenuItem("Herramientas/Ambiente/Crear cielo vivo (estrellas, fugaces y naves)")]
     private static void CrearCieloVivo()
     {
+        Texture2D textura = ObtenerTexturaParticula();
+        Material brillo = ObtenerMaterialParticula(RutaMaterialDestellos, textura, true);
+        Material cielo = ObtenerMaterialCielo();
+
         CieloVivo existente = Object.FindAnyObjectByType<CieloVivo>(FindObjectsInactive.Include);
         if (existente != null)
         {
+            // Ya estaba (p. ej. de la versión anterior): se le ponen los materiales que le falten.
+            Undo.RecordObject(existente, "Actualizar cielo vivo");
+            if (existente.materialBrillo == null) existente.materialBrillo = brillo;
+            if (existente.materialCielo == null) existente.materialCielo = cielo;
             Selection.activeGameObject = existente.gameObject;
-            Debug.Log("Ya hay un cielo vivo en la escena: se ha seleccionado el objeto.");
+            EditorSceneManager.MarkSceneDirty(existente.gameObject.scene);
+            Debug.Log("Ya había un cielo vivo en la escena: se ha seleccionado y se le han puesto los materiales que le faltaban. Guarda la escena.");
             return;
         }
 
-        Texture2D textura = ObtenerTexturaParticula();
-        Material brillo = ObtenerMaterialParticula(RutaMaterialDestellos, textura, true);
-
         GameObject objeto = new GameObject("Cielo Vivo");
         Undo.RegisterCreatedObjectUndo(objeto, "Crear cielo vivo");
-        CieloVivo cielo = objeto.AddComponent<CieloVivo>();
-        cielo.materialBrillo = brillo;
+        CieloVivo cieloVivo = objeto.AddComponent<CieloVivo>();
+        cieloVivo.materialBrillo = brillo;
+        cieloVivo.materialCielo = cielo;
 
         Selection.activeGameObject = objeto;
         EditorSceneManager.MarkSceneDirty(objeto.scene);
-        Debug.Log("Cielo vivo creado. Guarda la escena. Para usar un modelo de nave, arrástralo a 'Modelo Nave'.");
+        Debug.Log("Cielo vivo creado. Guarda la escena. El cielo se ajusta en " + RutaMaterialCielo +
+                  "; para usar un modelo de nave, arrástralo a 'Modelo Nave'.");
+    }
+
+    private static Material ObtenerMaterialCielo()
+    {
+        Material existente = AssetDatabase.LoadAssetAtPath<Material>(RutaMaterialCielo);
+        if (existente != null) return existente;
+
+        Shader shader = Shader.Find("PiedrasIncr/CieloEspacial");
+        if (shader == null)
+        {
+            Debug.LogError("No se encuentra el shader PiedrasIncr/CieloEspacial (Assets/Shader/CieloEspacial.shader). ¿Ha compilado bien?");
+            return null;
+        }
+        Material mat = new Material(shader);
+        CrearCarpeta(CarpetaMateriales);
+        AssetDatabase.CreateAsset(mat, RutaMaterialCielo);
+        return mat;
     }
 
     // Círculo blanco con borde muy suave.
