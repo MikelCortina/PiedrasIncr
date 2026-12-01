@@ -216,6 +216,34 @@ public static class CrearAmbienteSuelo
         EditorSceneManager.MarkSceneDirty(objeto.scene);
     }
 
+    // ==========================================
+    // CIELO VIVO
+    // ==========================================
+
+    [MenuItem("Herramientas/Ambiente/Crear cielo vivo (estrellas, fugaces y naves)")]
+    private static void CrearCieloVivo()
+    {
+        CieloVivo existente = Object.FindAnyObjectByType<CieloVivo>(FindObjectsInactive.Include);
+        if (existente != null)
+        {
+            Selection.activeGameObject = existente.gameObject;
+            Debug.Log("Ya hay un cielo vivo en la escena: se ha seleccionado el objeto.");
+            return;
+        }
+
+        Texture2D textura = ObtenerTexturaParticula();
+        Material brillo = ObtenerMaterialParticula(RutaMaterialDestellos, textura, true);
+
+        GameObject objeto = new GameObject("Cielo Vivo");
+        Undo.RegisterCreatedObjectUndo(objeto, "Crear cielo vivo");
+        CieloVivo cielo = objeto.AddComponent<CieloVivo>();
+        cielo.materialBrillo = brillo;
+
+        Selection.activeGameObject = objeto;
+        EditorSceneManager.MarkSceneDirty(objeto.scene);
+        Debug.Log("Cielo vivo creado. Guarda la escena. Para usar un modelo de nave, arrástralo a 'Modelo Nave'.");
+    }
+
     // Círculo blanco con borde muy suave.
     private static Texture2D ObtenerTexturaParticula()
     {
