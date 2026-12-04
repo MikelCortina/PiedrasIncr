@@ -245024,7 +245024,7 @@ PrefabInstance:
       objectReference: {fileID: 2100000, guid: 6aa00f6831697754292759a89773574b, type: 2}
     - target: {fileID: 4688991039484542888, guid: dadb5d8481fd28c49ab5e83b940d6491, type: 3}
       propertyPath: m_LocalPosition.y
-      value: -13.24
+      value: -6.37
       objectReference: {fileID: 0}
     - target: {fileID: 5501430723983525210, guid: dadb5d8481fd28c49ab5e83b940d6491, type: 3}
       propertyPath: m_Mesh
