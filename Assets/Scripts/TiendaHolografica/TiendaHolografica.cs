@@ -28,6 +28,14 @@ public class TiendaHolografica : MonoBehaviour
     public MesaTrabajo mesa;
     public TiendaTrabajo tienda;
 
+    [Header("Panel en la escena (para editarlo a mano)")]
+    [Tooltip(
+        "El panel de la tienda ya creado en la escena. Se crea con " +
+        "Tools > PiedrasIncr > Crear tienda holográfica en la escena, y luego se puede mover, " +
+        "cambiar de tamaño, de color, de fuente... como cualquier menú. " +
+        "Vacío = el panel se crea solo al darle a Play.")]
+    public Canvas interfaz;
+
     [Header("Artículos")]
     [Tooltip("Desactivado: el Imán no sale en la tienda (su compra sigue en TiendaTrabajo por si se recupera).")]
     public bool mostrarIman = false;
@@ -134,9 +142,12 @@ public class TiendaHolografica : MonoBehaviour
         public string[] nombresExtras;
 
         public RectTransform raiz;
+        public Vector2 posicionBase;
         public TextMeshProUGUI etiquetaNombre;
         public Image fondo;
+        public Color colorFondoBase;
         public Image[] marco;
+        public Color[] coloresMarco;
         public TextMeshProUGUI precio;
         public TextMeshProUGUI etiquetaBoton;
         public Image fondoBoton;
@@ -166,6 +177,11 @@ public class TiendaHolografica : MonoBehaviour
     private TextMeshProUGUI etiquetaTitulo;
     private TextMeshProUGUI etiquetaCerrar;
     private AudioSource audioSource;
+
+    // Cómo lo dejó arte en la escena: las animaciones vuelven siempre a esto.
+    private Vector2 panelPosicionBase;
+    private Vector3 panelEscalaBase = Vector3.one;
+    private Color colorVeloBase;
 
     private Material materialHolo;
     private Camera camaraEstudio;
@@ -243,6 +259,9 @@ public class TiendaHolografica : MonoBehaviour
 
         DefinirTarjetas();
         if (crearProyector) CrearProyector();
+
+        // Si el panel de la escena se quedó encendido al editarlo, que no tape el juego al empezar.
+        if (interfaz != null) interfaz.gameObject.SetActive(false);
     }
 
     private void OnDestroy()
@@ -283,7 +302,8 @@ public class TiendaHolografica : MonoBehaviour
     public void Mostrar()
     {
         if (tienda != null) tienda.Iniciar();
-        if (lienzo == null) ConstruirUI();
+        if (lienzo == null) EnlazarUI(interfaz != null ? interfaz : ConstruirUI());
+        if (lienzo == null) return;
         if (estudio == null) ConstruirEstudio();
 
         lienzo.gameObject.SetActive(true);
@@ -365,30 +385,76 @@ public class TiendaHolografica : MonoBehaviour
         return (plantillaPrecio ?? "").Replace("{precio}", monedas.ToString()).Replace("{moneda}", nombreMoneda);
     }
 
-#if UNITY_EDITOR
-    // Si cambias un texto en el Inspector mientras juegas, la tienda abierta se actualiza al momento.
-    // Sin Play no hace nada: la tienda se crea al empezar la partida.
-    private void OnValidate()
+    private string NombreArticulo(TiendaTrabajo.Articulo a)
     {
-        if (!Application.isPlaying) return;
-        UnityEditor.EditorApplication.delayCall -= AplicarTextosEnJuego;
-        UnityEditor.EditorApplication.delayCall += AplicarTextosEnJuego;
+        switch (a)
+        {
+            case TiendaTrabajo.Articulo.Fusil: return nombreFusil;
+            case TiendaTrabajo.Articulo.Torbellino: return nombreTorbellino;
+            case TiendaTrabajo.Articulo.Iman: return nombreIman;
+            case TiendaTrabajo.Articulo.Martillo: return nombreMartillo;
+            case TiendaTrabajo.Articulo.Botas: return nombreBotas;
+            case TiendaTrabajo.Articulo.Jetpack: return nombreJetpack;
+            default: return a.ToString();
+        }
     }
 
-    private void AplicarTextosEnJuego()
-    {
-        if (this == null || !Application.isPlaying || lienzo == null) return;
-        if (etiquetaTitulo != null) etiquetaTitulo.text = titulo;
-        if (etiquetaAyuda != null) etiquetaAyuda.text = textoAyuda;
-        if (etiquetaCerrar != null) etiquetaCerrar.text = textoBotonCerrar;
+    // Nombre del objeto de cada tarjeta en la jerarquía. Así la encuentra el script: no lo cambiéis.
+    private static string NombreTarjeta(TiendaTrabajo.Articulo a) => "Tarjeta_" + a;
 
-        string[] nombres = { nombreFusil, nombreTorbellino, nombreIman, nombreMartillo, nombreBotas, nombreJetpack };
-        TiendaTrabajo.Articulo[] articulos = { TiendaTrabajo.Articulo.Fusil, TiendaTrabajo.Articulo.Torbellino, TiendaTrabajo.Articulo.Iman, TiendaTrabajo.Articulo.Martillo, TiendaTrabajo.Articulo.Botas, TiendaTrabajo.Articulo.Jetpack };
+    // Pone los textos fijos del Inspector (título, ayuda, X y nombres de las tarjetas) en el panel.
+    // Solo toca lo que ha cambiado (así no se ensucia la escena sin motivo).
+    private void AplicarTextosFijos(Transform raiz)
+    {
+        if (raiz == null) return;
+        PonerTexto(Buscar<TextMeshProUGUI>(raiz, "Titulo"), titulo);
+        PonerTexto(Buscar<TextMeshProUGUI>(raiz, "Ayuda"), textoAyuda);
+        Button cerrar = Buscar<Button>(raiz, "Cerrar");
+        if (cerrar != null) PonerTexto(cerrar.GetComponentInChildren<TextMeshProUGUI>(true), textoBotonCerrar);
+
+        foreach (TiendaTrabajo.Articulo a in System.Enum.GetValues(typeof(TiendaTrabajo.Articulo)))
+        {
+            Transform tarjeta = BuscarTransform(raiz, NombreTarjeta(a));
+            if (tarjeta != null) PonerTexto(Buscar<TextMeshProUGUI>(tarjeta, "Nombre"), (NombreArticulo(a) ?? "").ToUpperInvariant());
+        }
+    }
+
+    private static void PonerTexto(TMP_Text destino, string texto)
+    {
+        if (destino == null) return;
+        texto = texto ?? "";
+        if (destino.text == texto) return;
+#if UNITY_EDITOR
+        if (!Application.isPlaying) UnityEditor.Undo.RecordObject(destino, "Cambiar texto de la tienda");
+#endif
+        destino.text = texto;
+    }
+
+#if UNITY_EDITOR
+    // Al cambiar un texto en el Inspector:
+    // - sin Play, se ve al momento en el panel de la escena (si lo habéis creado con Tools);
+    // - jugando, la tienda abierta se actualiza al momento.
+    private void OnValidate()
+    {
+        UnityEditor.EditorApplication.delayCall -= AplicarTextosDesdeInspector;
+        UnityEditor.EditorApplication.delayCall += AplicarTextosDesdeInspector;
+    }
+
+    private void AplicarTextosDesdeInspector()
+    {
+        if (this == null || UnityEditor.EditorUtility.IsPersistent(this)) return;
+
+        if (!Application.isPlaying)
+        {
+            if (interfaz != null) AplicarTextosFijos(interfaz.transform);
+            return;
+        }
+
+        if (lienzo == null) return;
+        AplicarTextosFijos(lienzo.transform);
         foreach (Tarjeta t in tarjetas)
         {
-            for (int i = 0; i < articulos.Length; i++)
-                if (t.principal == articulos[i]) t.nombre = nombres[i];
-            if (t.etiquetaNombre != null) t.etiquetaNombre.text = (t.nombre ?? "").ToUpperInvariant();
+            t.nombre = NombreArticulo(t.principal);
             if (t.nombresExtras != null && t.nombresExtras.Length == 2)
             {
                 t.nombresExtras[0] = nombreMejoraAlcance;
@@ -419,6 +485,7 @@ public class TiendaHolografica : MonoBehaviour
             // Pips de nivel.
             for (int i = 0; i < t.pips.Length; i++)
             {
+                if (t.pips[i] == null) continue;
                 bool visible = i < maximo && maximo > 1;
                 t.pips[i].gameObject.SetActive(visible);
                 if (visible) t.pips[i].color = i < nivel ? colorHolograma : ConAlfa(colorHolograma, 0.18f);
@@ -453,12 +520,19 @@ public class TiendaHolografica : MonoBehaviour
                 activo = true;
             }
 
-            t.precio.text = precio;
-            t.precio.color = todoComprado ? colorListo : colorTexto;
-            t.etiquetaBoton.text = boton;
-            t.etiquetaBoton.color = activo && !sinFondos ? colorFondoOpaco : colorBoton;
-            t.fondoBoton.color = activo && !sinFondos ? ConAlfa(colorBoton, 0.85f) : ConAlfa(colorBoton, 0.12f);
-            t.boton.interactable = activo;
+            if (t.precio != null)
+            {
+                t.precio.text = precio;
+                t.precio.color = todoComprado ? colorListo : colorTexto;
+            }
+            if (t.etiquetaBoton != null)
+            {
+                t.etiquetaBoton.text = boton;
+                t.etiquetaBoton.color = activo && !sinFondos ? colorFondoOpaco : colorBoton;
+            }
+            if (t.fondoBoton != null)
+                t.fondoBoton.color = activo && !sinFondos ? ConAlfa(colorBoton, 0.85f) : ConAlfa(colorBoton, 0.12f);
+            if (t.boton != null) t.boton.interactable = activo;
 
             // Botones pequeños (Torbellino).
             if (t.extras != null)
@@ -477,9 +551,12 @@ public class TiendaHolografica : MonoBehaviour
                         puede = true;
                         if (x.precio > monedas) c = colorAviso;
                     }
-                    t.etiquetasExtra[i].text = texto;
-                    t.etiquetasExtra[i].color = c;
-                    t.fondosExtra[i].color = ConAlfa(c, puede ? 0.16f : 0.07f);
+                    if (t.etiquetasExtra[i] != null)
+                    {
+                        t.etiquetasExtra[i].text = texto;
+                        t.etiquetasExtra[i].color = c;
+                    }
+                    if (t.fondosExtra[i] != null) t.fondosExtra[i].color = ConAlfa(c, puede ? 0.16f : 0.07f);
                     t.botonesExtra[i].interactable = puede;
                 }
             }
@@ -551,14 +628,15 @@ public class TiendaHolografica : MonoBehaviour
         // Sale del proyector (su punto en pantalla) y crece hasta el centro.
         Vector2 origen = PuntoProyectorEnLienzo();
         float salida = EaseOutBack(k);
-        panel.anchoredPosition = Vector2.LerpUnclamped(origen, Vector2.zero, Mathf.Clamp01(k * 1.15f));
-        panel.localScale = new Vector3(Mathf.Lerp(0.04f, 1f, salida), Mathf.Lerp(0.01f, 1f, Mathf.Clamp01(k * 1.6f)) * Mathf.Lerp(0.04f, 1f, salida), 1f);
+        panel.anchoredPosition = Vector2.LerpUnclamped(origen, panelPosicionBase, Mathf.Clamp01(k * 1.15f));
+        panel.localScale = Vector3.Scale(panelEscalaBase,
+            new Vector3(Mathf.Lerp(0.04f, 1f, salida), Mathf.Lerp(0.01f, 1f, Mathf.Clamp01(k * 1.6f)) * Mathf.Lerp(0.04f, 1f, salida), 1f));
 
         // Parpadeo de holograma al encenderse/apagarse y un leve temblor de señal.
         float parpadeo = k < 1f ? (Mathf.PerlinNoise(Time.unscaledTime * 40f, 0f) > 0.35f ? 1f : 0.35f) : 1f;
         float senal = 0.96f + 0.04f * Mathf.Sin(Time.unscaledTime * 31f) * Mathf.Sin(Time.unscaledTime * 7.7f);
         grupoPanel.alpha = Mathf.Clamp01(k * 1.4f) * parpadeo * senal;
-        if (velo != null) velo.color = new Color(0f, 0.02f, 0.04f, 0.45f * k);
+        if (velo != null) velo.color = ConAlfa(colorVeloBase, colorVeloBase.a * k);
         grupoPanel.interactable = estado == Estado.Abierta;
         grupoPanel.blocksRaycasts = estado != Estado.Cerrando;
     }
@@ -581,13 +659,18 @@ public class TiendaHolografica : MonoBehaviour
             {
                 t.temblor = Mathf.MoveTowards(t.temblor, 0f, dt * 3f);
                 float desplazamiento = Mathf.Sin(Time.unscaledTime * 60f) * 10f * t.temblor;
-                t.raiz.anchoredPosition = PosicionTarjeta(i) + new Vector2(desplazamiento, 0f);
+                t.raiz.anchoredPosition = t.posicionBase + new Vector2(desplazamiento, 0f);
             }
 
+            // Destello al comprar: parte del color que tenga en la escena y vuelve a él.
             t.destello = Mathf.MoveTowards(t.destello, 0f, dt * 2f);
-            Color marco = Color.Lerp(colorHolograma, t.colorDestello, t.destello);
-            foreach (Image borde in t.marco) borde.color = ConAlfa(marco, 0.85f);
-            t.fondo.color = Color.Lerp(ConAlfa(colorFondo, 0.55f), ConAlfa(t.colorDestello, 0.35f), t.destello * 0.6f);
+            for (int j = 0; j < t.marco.Length; j++)
+            {
+                Color baseMarco = t.coloresMarco[j];
+                t.marco[j].color = Color.Lerp(baseMarco, ConAlfa(t.colorDestello, baseMarco.a), t.destello);
+            }
+            if (t.fondo != null)
+                t.fondo.color = Color.Lerp(t.colorFondoBase, ConAlfa(t.colorDestello, 0.35f), t.destello * 0.6f);
         }
     }
 
@@ -614,70 +697,71 @@ public class TiendaHolografica : MonoBehaviour
     // CONSTRUCCIÓN DE LA INTERFAZ
     // =====================================================
 
-    private void ConstruirUI()
+    // Crea todo el panel, sin conectar los botones (eso lo hace EnlazarUI).
+    // Se usa al darle a Play si no hay panel en la escena, y desde
+    // Tools > PiedrasIncr > Crear tienda holográfica en la escena.
+    private Canvas ConstruirUI()
     {
         GameObject go = new GameObject("TiendaHolograficaUI", typeof(RectTransform));
-        lienzo = go.AddComponent<Canvas>();
-        lienzo.renderMode = RenderMode.ScreenSpaceOverlay;
-        lienzo.sortingOrder = 500;
+        Canvas c = go.AddComponent<Canvas>();
+        c.renderMode = RenderMode.ScreenSpaceOverlay;
+        c.sortingOrder = 500;
         CanvasScaler escalador = go.AddComponent<CanvasScaler>();
         escalador.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
         escalador.referenceResolution = new Vector2(1920f, 1080f);
         escalador.matchWidthOrHeight = 0.5f;
         go.AddComponent<GraphicRaycaster>();
 
-        if (FindAnyObjectByType<EventSystem>() == null)
-            new GameObject("EventSystem", typeof(EventSystem), typeof(StandaloneInputModule));
-
         // Velo oscuro detrás.
-        velo = Crear<Image>("Velo", go.transform);
-        Estirar(velo.rectTransform);
-        velo.color = new Color(0f, 0.02f, 0.04f, 0.45f);
-        velo.raycastTarget = true;
+        Image veloNuevo = Crear<Image>("Velo", go.transform);
+        Estirar(veloNuevo.rectTransform);
+        veloNuevo.color = new Color(0f, 0.02f, 0.04f, 0.45f);
+        veloNuevo.raycastTarget = true;
 
         // Panel.
-        panel = Crear<RectTransform>("Panel", go.transform);
-        panel.sizeDelta = TamPanel;
-        grupoPanel = panel.gameObject.AddComponent<CanvasGroup>();
+        RectTransform panelNuevo = Crear<RectTransform>("Panel", go.transform);
+        panelNuevo.sizeDelta = TamPanel;
+        panelNuevo.gameObject.AddComponent<CanvasGroup>();
 
-        Image fondo = Crear<Image>("Fondo", panel);
+        Image fondo = Crear<Image>("Fondo", panelNuevo);
         Estirar(fondo.rectTransform);
         fondo.color = colorFondo;
 
-        barrido = Crear<RawImage>("LineasBarrido", panel);
-        Estirar(barrido.rectTransform);
-        barrido.texture = TexturaLineas();
-        barrido.uvRect = new Rect(0f, 0f, 1f, TamPanel.y / 4f);
-        barrido.color = ConAlfa(colorHolograma, 0.07f);
-        barrido.raycastTarget = false;
+        // Las líneas se dibujan con una textura que se crea al darle a Play
+        // (si arte pone otra textura en la escena, se usa esa).
+        RawImage lineas = Crear<RawImage>("LineasBarrido", panelNuevo);
+        Estirar(lineas.rectTransform);
+        if (Application.isPlaying) lineas.texture = TexturaLineas();
+        lineas.uvRect = new Rect(0f, 0f, 1f, TamPanel.y / 4f);
+        lineas.color = ConAlfa(colorHolograma, 0.07f);
+        lineas.raycastTarget = false;
 
-        Marco(panel, TamPanel, 3f, ConAlfa(colorHolograma, 0.9f));
-        Marco(panel, TamPanel + new Vector2(18f, 18f), 9f, ConAlfa(colorHolograma, 0.08f)); // halo
-        Esquinas(panel, TamPanel, 34f, 5f, colorHolograma, 12f);
+        Marco(panelNuevo, TamPanel, 3f, ConAlfa(colorHolograma, 0.9f));
+        Marco(panelNuevo, TamPanel + new Vector2(18f, 18f), 9f, ConAlfa(colorHolograma, 0.08f)); // halo
+        Esquinas(panelNuevo, TamPanel, 34f, 5f, colorHolograma, 12f);
 
         // Cabecera.
-        TextMeshProUGUI tituloTexto = etiquetaTitulo = Texto("Titulo", panel, titulo, 46f, colorHolograma, TextAlignmentOptions.Left, FontStyles.Bold);
+        TextMeshProUGUI tituloTexto = Texto("Titulo", panelNuevo, titulo, 46f, colorHolograma, TextAlignmentOptions.Left, FontStyles.Bold);
         Colocar(tituloTexto.rectTransform, new Vector2(-TamPanel.x * 0.5f + 60f, TamPanel.y * 0.5f - 60f), new Vector2(900f, 70f), new Vector2(0f, 0.5f));
         tituloTexto.characterSpacing = 6f;
 
-        textoMonedas = Texto("Monedas", panel, "", 36f, colorTexto, TextAlignmentOptions.Right, FontStyles.Bold);
-        Colocar(textoMonedas.rectTransform, new Vector2(TamPanel.x * 0.5f - 140f, TamPanel.y * 0.5f - 60f), new Vector2(600f, 60f), new Vector2(1f, 0.5f));
+        TextMeshProUGUI monedas = Texto("Monedas", panelNuevo, "", 36f, colorTexto, TextAlignmentOptions.Right, FontStyles.Bold);
+        Colocar(monedas.rectTransform, new Vector2(TamPanel.x * 0.5f - 140f, TamPanel.y * 0.5f - 60f), new Vector2(600f, 60f), new Vector2(1f, 0.5f));
 
-        Button cerrar = Boton("Cerrar", panel, new Vector2(TamPanel.x * 0.5f - 70f, TamPanel.y * 0.5f - 60f), new Vector2(64f, 64f), textoBotonCerrar, 38f, out Image fondoCerrar, out etiquetaCerrar);
+        Boton("Cerrar", panelNuevo, new Vector2(TamPanel.x * 0.5f - 70f, TamPanel.y * 0.5f - 60f), new Vector2(64f, 64f), textoBotonCerrar, 38f, out Image fondoCerrar, out TextMeshProUGUI _);
         fondoCerrar.color = ConAlfa(colorHolograma, 0.85f);
-        cerrar.onClick.AddListener(Cerrar);
 
-        Image linea = Crear<Image>("LineaCabecera", panel);
+        Image linea = Crear<Image>("LineaCabecera", panelNuevo);
         Colocar(linea.rectTransform, new Vector2(0f, TamPanel.y * 0.5f - 108f), new Vector2(TamPanel.x - 120f, 2f), new Vector2(0.5f, 0.5f));
         linea.color = ConAlfa(colorHolograma, 0.6f);
 
-        etiquetaAyuda = Texto("Ayuda", panel, textoAyuda, 18f, ConAlfa(colorHolograma, 0.6f), TextAlignmentOptions.Center, FontStyles.Normal);
-        Colocar(etiquetaAyuda.rectTransform, new Vector2(0f, -TamPanel.y * 0.5f + 26f), new Vector2(600f, 30f), new Vector2(0.5f, 0.5f));
-        etiquetaAyuda.characterSpacing = 4f;
+        TextMeshProUGUI ayuda = Texto("Ayuda", panelNuevo, textoAyuda, 18f, ConAlfa(colorHolograma, 0.6f), TextAlignmentOptions.Center, FontStyles.Normal);
+        Colocar(ayuda.rectTransform, new Vector2(0f, -TamPanel.y * 0.5f + 26f), new Vector2(600f, 30f), new Vector2(0.5f, 0.5f));
+        ayuda.characterSpacing = 4f;
 
-        for (int i = 0; i < tarjetas.Count; i++) ConstruirTarjeta(tarjetas[i], i);
+        for (int i = 0; i < tarjetas.Count; i++) ConstruirTarjeta(tarjetas[i], i, panelNuevo);
 
-        go.SetActive(false);
+        return c;
     }
 
     private Vector2 PosicionTarjeta(int indice)
@@ -687,62 +771,263 @@ public class TiendaHolografica : MonoBehaviour
         return new Vector2((col - (Columnas - 1) * 0.5f) * separacionX, -40f - (fila - (Filas - 1) * 0.5f) * separacionY);
     }
 
-    private void ConstruirTarjeta(Tarjeta t, int indice)
+    private void ConstruirTarjeta(Tarjeta t, int indice, RectTransform padre)
     {
-        t.raiz = Crear<RectTransform>("Tarjeta_" + t.nombre, panel);
-        Colocar(t.raiz, PosicionTarjeta(indice), TamTarjeta, new Vector2(0.5f, 0.5f));
+        RectTransform raiz = Crear<RectTransform>(NombreTarjeta(t.principal), padre);
+        Colocar(raiz, PosicionTarjeta(indice), TamTarjeta, new Vector2(0.5f, 0.5f));
 
-        t.fondo = Crear<Image>("Fondo", t.raiz);
-        Estirar(t.fondo.rectTransform);
-        t.fondo.color = ConAlfa(colorFondo, 0.55f);
-        t.marco = Marco(t.raiz, TamTarjeta, 2f, ConAlfa(colorHolograma, 0.85f));
-        t.colorDestello = colorListo;
+        Image fondo = Crear<Image>("Fondo", raiz);
+        Estirar(fondo.rectTransform);
+        fondo.color = ConAlfa(colorFondo, 0.55f);
+        Marco(raiz, TamTarjeta, 2f, ConAlfa(colorHolograma, 0.85f));
 
         float arriba = TamTarjeta.y * 0.5f;
-        TextMeshProUGUI nombre = t.etiquetaNombre = Texto("Nombre", t.raiz, t.nombre.ToUpperInvariant(), 26f, colorTexto, TextAlignmentOptions.Center, FontStyles.Bold);
+        TextMeshProUGUI nombre = Texto("Nombre", raiz, (t.nombre ?? "").ToUpperInvariant(), 26f, colorTexto, TextAlignmentOptions.Center, FontStyles.Bold);
         Colocar(nombre.rectTransform, new Vector2(0f, arriba - 26f), new Vector2(TamTarjeta.x - 20f, 40f), new Vector2(0.5f, 0.5f));
         nombre.characterSpacing = 3f;
 
-        // Vista 3D (celda de la textura del estudio).
-        t.vista = Crear<RawImage>("Vista", t.raiz);
-        Colocar(t.vista.rectTransform, new Vector2(0f, arriba - 128f), new Vector2(260f, 150f), new Vector2(0.5f, 0.5f));
-        t.vista.raycastTarget = false;
-        Esquinas(t.vista.rectTransform, new Vector2(260f, 150f), 14f, 2f, ConAlfa(colorHolograma, 0.6f), 4f);
+        // Vista 3D (celda de la textura del estudio, se pone al darle a Play).
+        RawImage vista = Crear<RawImage>("Vista", raiz);
+        Colocar(vista.rectTransform, new Vector2(0f, arriba - 128f), new Vector2(260f, 150f), new Vector2(0.5f, 0.5f));
+        vista.raycastTarget = false;
+        vista.color = Application.isPlaying ? Color.white : ConAlfa(colorHolograma, 0.08f);
+        Esquinas(vista.rectTransform, new Vector2(260f, 150f), 14f, 2f, ConAlfa(colorHolograma, 0.6f), 4f);
 
         // Pips de nivel.
-        t.pips = new Image[5];
-        for (int i = 0; i < t.pips.Length; i++)
+        for (int i = 0; i < 5; i++)
         {
-            t.pips[i] = Crear<Image>("Nivel" + (i + 1), t.raiz);
-            Colocar(t.pips[i].rectTransform, new Vector2((i - 2f) * 30f, arriba - 214f), new Vector2(24f, 6f), new Vector2(0.5f, 0.5f));
+            Image pip = Crear<Image>("Nivel" + (i + 1), raiz);
+            Colocar(pip.rectTransform, new Vector2((i - 2f) * 30f, arriba - 214f), new Vector2(24f, 6f), new Vector2(0.5f, 0.5f));
+            pip.color = i == 0 ? colorHolograma : ConAlfa(colorHolograma, 0.18f);
         }
 
-        t.precio = Texto("Precio", t.raiz, "", 26f, colorTexto, TextAlignmentOptions.Center, FontStyles.Bold);
-        Colocar(t.precio.rectTransform, new Vector2(0f, arriba - 244f), new Vector2(TamTarjeta.x - 20f, 36f), new Vector2(0.5f, 0.5f));
+        // Precio y botón: el texto de ejemplo cambia solo al darle a Play.
+        TextMeshProUGUI precio = Texto("Precio", raiz, Precio(100), 26f, colorTexto, TextAlignmentOptions.Center, FontStyles.Bold);
+        Colocar(precio.rectTransform, new Vector2(0f, arriba - 244f), new Vector2(TamTarjeta.x - 20f, 36f), new Vector2(0.5f, 0.5f));
 
         float yBoton = -TamTarjeta.y * 0.5f + 36f;
-        TiendaTrabajo.Articulo[] extras = t.extras;
-        if (extras == null)
+        if (t.extras == null)
         {
-            t.boton = Boton("Comprar", t.raiz, new Vector2(0f, yBoton), new Vector2(300f, 50f), "", 22f, out t.fondoBoton, out t.etiquetaBoton);
-            t.boton.onClick.AddListener(() => AlPulsar(t, ArticuloActual(t)));
+            Boton("Comprar", raiz, new Vector2(0f, yBoton), new Vector2(300f, 50f), textoBotonComprar, 22f, out Image _, out TextMeshProUGUI _);
         }
         else
         {
-            t.boton = Boton("Comprar", t.raiz, new Vector2(-110f, yBoton), new Vector2(190f, 50f), "", 22f, out t.fondoBoton, out t.etiquetaBoton);
-            t.boton.onClick.AddListener(() => AlPulsar(t, ArticuloActual(t)));
-
-            t.botonesExtra = new Button[extras.Length];
-            t.etiquetasExtra = new TextMeshProUGUI[extras.Length];
-            t.fondosExtra = new Image[extras.Length];
-            for (int i = 0; i < extras.Length; i++)
+            Boton("Comprar", raiz, new Vector2(-110f, yBoton), new Vector2(190f, 50f), textoBotonComprar, 22f, out Image _, out TextMeshProUGUI _);
+            for (int i = 0; i < t.extras.Length; i++)
             {
-                TiendaTrabajo.Articulo articulo = extras[i];
-                t.botonesExtra[i] = Boton("Extra" + i, t.raiz, new Vector2(52f + i * 116f, yBoton), new Vector2(108f, 50f), "", 13f, out t.fondosExtra[i], out t.etiquetasExtra[i]);
-                t.botonesExtra[i].onClick.AddListener(() => AlPulsar(t, articulo));
+                string ejemplo = (t.nombresExtras != null && i < t.nombresExtras.Length ? t.nombresExtras[i] : "") + " 2/3\n" + Precio(100);
+                Boton("Extra" + i, raiz, new Vector2(52f + i * 116f, yBoton), new Vector2(108f, 50f), ejemplo, 13f, out Image fondoExtra, out TextMeshProUGUI etiquetaExtra);
+                fondoExtra.color = ConAlfa(colorHolograma, 0.16f);
+                etiquetaExtra.color = colorHolograma;
             }
         }
     }
+
+    // =====================================================
+    // ENLAZAR EL PANEL (el de la escena o el recién creado)
+    // Busca cada pieza por su nombre en la jerarquía y conecta los botones.
+    // Arte puede mover, cambiar de tamaño o de color lo que quiera;
+    // lo único que no hay que cambiar son los NOMBRES de los objetos.
+    // =====================================================
+
+    private void EnlazarUI(Canvas c)
+    {
+        if (c == null) return;
+
+        Transform raiz = c.transform;
+        RectTransform panelEncontrado = Buscar<RectTransform>(raiz, "Panel");
+        if (panelEncontrado == null)
+        {
+            Debug.LogWarning("TiendaHolografica: el panel de la escena no tiene un objeto llamado 'Panel'. Uso el panel por defecto.", c);
+            if (c != interfaz) return;
+            interfaz = null;
+            EnlazarUI(ConstruirUI());
+            return;
+        }
+
+        lienzo = c;
+        panel = panelEncontrado;
+        velo = Buscar<Image>(raiz, "Velo");
+        grupoPanel = panel.GetComponent<CanvasGroup>();
+        if (grupoPanel == null) grupoPanel = panel.gameObject.AddComponent<CanvasGroup>();
+
+        barrido = Buscar<RawImage>(panel, "LineasBarrido");
+        if (barrido != null && barrido.texture == null) barrido.texture = TexturaLineas();
+
+        etiquetaTitulo = Buscar<TextMeshProUGUI>(panel, "Titulo");
+        textoMonedas = Buscar<TextMeshProUGUI>(panel, "Monedas");
+        etiquetaAyuda = Buscar<TextMeshProUGUI>(panel, "Ayuda");
+        etiquetaCerrar = null;
+        Button cerrar = Buscar<Button>(panel, "Cerrar");
+        if (cerrar != null)
+        {
+            cerrar.onClick.AddListener(Cerrar);
+            etiquetaCerrar = cerrar.GetComponentInChildren<TextMeshProUGUI>(true);
+        }
+
+        panelPosicionBase = panel.anchoredPosition;
+        panelEscalaBase = panel.localScale;
+        colorVeloBase = velo != null ? velo.color : Color.clear;
+
+        // Tarjetas: las que no estén en el panel no salen; las que sobren se esconden.
+        for (int i = tarjetas.Count - 1; i >= 0; i--)
+        {
+            if (!EnlazarTarjeta(tarjetas[i]))
+            {
+                Debug.LogWarning("TiendaHolografica: no encuentro '" + NombreTarjeta(tarjetas[i].principal) + "' en el panel; esa tarjeta no saldrá.", c);
+                tarjetas.RemoveAt(i);
+            }
+        }
+        foreach (TiendaTrabajo.Articulo a in System.Enum.GetValues(typeof(TiendaTrabajo.Articulo)))
+        {
+            if (tarjetas.Exists(t => t.principal == a)) continue;
+            Transform sobrante = BuscarTransform(panel, NombreTarjeta(a));
+            if (sobrante != null) sobrante.gameObject.SetActive(false);
+        }
+
+        AplicarTextosFijos(raiz);
+        AplicarBrilloTexto(raiz);
+
+        if (FindAnyObjectByType<EventSystem>() == null)
+            new GameObject("EventSystem", typeof(EventSystem), typeof(StandaloneInputModule));
+
+        c.gameObject.SetActive(false);
+    }
+
+    private bool EnlazarTarjeta(Tarjeta t)
+    {
+        t.raiz = Buscar<RectTransform>(panel, NombreTarjeta(t.principal));
+        if (t.raiz == null) return false;
+
+        t.posicionBase = t.raiz.anchoredPosition;
+        t.colorDestello = colorListo;
+
+        t.fondo = Buscar<Image>(t.raiz, "Fondo");
+        t.colorFondoBase = t.fondo != null ? t.fondo.color : Color.clear;
+
+        // Marco = los "Borde" que cuelgan directamente de la tarjeta.
+        List<Image> bordes = new List<Image>();
+        foreach (Transform hijo in t.raiz)
+        {
+            Image img = hijo.name == "Borde" ? hijo.GetComponent<Image>() : null;
+            if (img != null) bordes.Add(img);
+        }
+        t.marco = bordes.ToArray();
+        t.coloresMarco = new Color[t.marco.Length];
+        for (int i = 0; i < t.marco.Length; i++) t.coloresMarco[i] = t.marco[i].color;
+
+        t.etiquetaNombre = Buscar<TextMeshProUGUI>(t.raiz, "Nombre");
+        t.vista = Buscar<RawImage>(t.raiz, "Vista");
+        if (t.vista != null) t.vista.color = Color.white;
+
+        t.pips = new Image[5];
+        for (int i = 0; i < t.pips.Length; i++) t.pips[i] = Buscar<Image>(t.raiz, "Nivel" + (i + 1));
+
+        t.precio = Buscar<TextMeshProUGUI>(t.raiz, "Precio");
+
+        t.boton = Buscar<Button>(t.raiz, "Comprar");
+        t.fondoBoton = t.boton != null ? t.boton.GetComponent<Image>() : null;
+        t.etiquetaBoton = t.boton != null ? t.boton.GetComponentInChildren<TextMeshProUGUI>(true) : null;
+        if (t.boton != null) t.boton.onClick.AddListener(() => AlPulsar(t, ArticuloActual(t)));
+
+        // Botones pequeños (Torbellino). Si falta alguno en el panel, no se usan.
+        Button[] extrasEncontrados = new Button[2];
+        for (int i = 0; i < extrasEncontrados.Length; i++) extrasEncontrados[i] = Buscar<Button>(t.raiz, "Extra" + i);
+
+        bool extrasCompletos = t.extras != null;
+        if (t.extras != null)
+            for (int i = 0; i < t.extras.Length; i++)
+                if (i >= extrasEncontrados.Length || extrasEncontrados[i] == null) extrasCompletos = false;
+
+        if (!extrasCompletos)
+        {
+            t.extras = null;
+            t.nombresExtras = null;
+            foreach (Button b in extrasEncontrados) if (b != null) b.gameObject.SetActive(false);
+            return true;
+        }
+
+        t.botonesExtra = new Button[t.extras.Length];
+        t.etiquetasExtra = new TextMeshProUGUI[t.extras.Length];
+        t.fondosExtra = new Image[t.extras.Length];
+        for (int i = 0; i < t.extras.Length; i++)
+        {
+            TiendaTrabajo.Articulo articulo = t.extras[i];
+            t.botonesExtra[i] = extrasEncontrados[i];
+            t.fondosExtra[i] = extrasEncontrados[i].GetComponent<Image>();
+            t.etiquetasExtra[i] = extrasEncontrados[i].GetComponentInChildren<TextMeshProUGUI>(true);
+            t.botonesExtra[i].gameObject.SetActive(true);
+            t.botonesExtra[i].onClick.AddListener(() => AlPulsar(t, articulo));
+        }
+        return true;
+    }
+
+    // El brillo neón de los textos es un material que se crea al jugar (no se puede guardar en la
+    // escena). Se pone solo a los textos que siguen con el material normal de su fuente.
+    private void AplicarBrilloTexto(Transform raiz)
+    {
+        if (!usarTemaUINeon) return;
+        Material brillo = TemaUINeon.Actual.MaterialTexto;
+        if (brillo == null) return;
+
+        foreach (TextMeshProUGUI texto in raiz.GetComponentsInChildren<TextMeshProUGUI>(true))
+        {
+            if (texto.font == TemaUINeon.Actual.fuenteTMP && texto.fontSharedMaterial == texto.font.material)
+                texto.fontSharedMaterial = brillo;
+        }
+    }
+
+    // Busca por nombre en toda la jerarquía (primero lo más cercano a la raíz).
+    private static Transform BuscarTransform(Transform raiz, string nombre)
+    {
+        if (raiz == null) return null;
+        Queue<Transform> pendientes = new Queue<Transform>();
+        pendientes.Enqueue(raiz);
+        while (pendientes.Count > 0)
+        {
+            Transform actual = pendientes.Dequeue();
+            foreach (Transform hijo in actual)
+            {
+                if (hijo.name == nombre) return hijo;
+                pendientes.Enqueue(hijo);
+            }
+        }
+        return null;
+    }
+
+    private static T Buscar<T>(Transform raiz, string nombre) where T : Component
+    {
+        Transform encontrado = BuscarTransform(raiz, nombre);
+        return encontrado != null ? encontrado.GetComponent<T>() : null;
+    }
+
+#if UNITY_EDITOR
+    /// <summary>
+    /// Lo usa Tools > PiedrasIncr > Crear tienda holográfica en la escena: crea el panel
+    /// como objetos normales de la escena para poder editarlo a mano (sin darle a Play).
+    /// </summary>
+    public Canvas CrearInterfazEnEditor()
+    {
+        // Los colores del tema se usan para crear el panel, sin cambiar los del Inspector.
+        Color[] guardados = { colorHolograma, colorTexto, colorFondo, colorListo, colorAviso };
+        TiendaTrabajo tiendaGuardada = tienda;
+        AplicarTema();
+        if (tienda == null) tienda = FindAnyObjectByType<TiendaTrabajo>(FindObjectsInactive.Include);
+        DefinirTarjetas();
+
+        Canvas c = ConstruirUI();
+
+        tienda = tiendaGuardada;
+
+        colorHolograma = guardados[0];
+        colorTexto = guardados[1];
+        colorFondo = guardados[2];
+        colorListo = guardados[3];
+        colorAviso = guardados[4];
+        tarjetas.Clear();
+        return c;
+    }
+#endif
 
     // ----- utilidades de UI -----
 
@@ -789,7 +1074,8 @@ public class TiendaHolografica : MonoBehaviour
         {
             TemaUINeon tema = TemaUINeon.Actual;
             if (tema.fuenteTMP != null) t.font = tema.fuenteTMP;
-            if (tema.MaterialTexto != null) t.fontSharedMaterial = tema.MaterialTexto;
+            // El brillo es un material que solo existe jugando: no se guarda en la escena.
+            if (Application.isPlaying && tema.MaterialTexto != null) t.fontSharedMaterial = tema.MaterialTexto;
         }
         t.text = texto;
         t.fontSize = tamano;
