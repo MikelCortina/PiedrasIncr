@@ -35,8 +35,53 @@ public class TiendaHolografica : MonoBehaviour
     public bool mostrarMartillo = false;
 
     [Header("Textos")]
+    [Tooltip("Título grande arriba a la izquierda.")]
     public string titulo = "TIENDA HOLOGRÁFICA";
+    [Tooltip("Nombre de la moneda (se usa en {moneda}).")]
     public string nombreMoneda = "MONEDAS";
+    [Tooltip("Contador de arriba a la derecha. {moneda} = nombre de la moneda, {monedas} = las que tienes.")]
+    public string plantillaMonedas = "{moneda}: {monedas}";
+    [Tooltip("Ayuda de abajo del todo.")]
+    public string textoAyuda = "E / ESC  ·  CERRAR";
+    [Tooltip("Texto del botón de cerrar (arriba a la derecha).")]
+    public string textoBotonCerrar = "X";
+
+    [Header("Textos - Nombres de los objetos")]
+    public string nombreFusil = "Fusil de monedas";
+    public string nombreTorbellino = "Torbellino";
+    public string nombreIman = "Imán";
+    public string nombreMartillo = "Martillo";
+    public string nombreBotas = "Botas";
+    public string nombreJetpack = "Jetpack";
+    [Tooltip("Botones pequeños del Torbellino (solo salen si sus mejoras van por separado).")]
+    public string nombreMejoraAlcance = "ALCANCE";
+    public string nombreMejoraMovilidad = "MOVILIDAD";
+
+    [Header("Textos - Precio y botón de cada objeto")]
+    [Tooltip("Precio. {precio} = número de monedas, {moneda} = nombre de la moneda.")]
+    public string plantillaPrecio = "{precio} {moneda}";
+    [Tooltip("Precio cuando el siguiente nivel no cuesta nada.")]
+    public string textoGratis = "GRATIS";
+    [Tooltip("Botón para comprar algo que aún no tienes.")]
+    public string textoBotonComprar = "COMPRAR";
+    [Tooltip("Botón para subir de nivel algo que ya tienes.")]
+    public string textoBotonMejorar = "MEJORAR";
+    [Tooltip("Botón para mejorar el alcance del Imán.")]
+    public string textoBotonMejorarAlcance = "MEJORAR ALCANCE";
+    [Tooltip("Botón cuando no tienes monedas suficientes.")]
+    public string textoBotonSinFondos = "SIN FONDOS";
+    [Tooltip("Precio y botón de algo que solo tiene un nivel y ya está comprado.")]
+    public string textoComprado = "COMPRADO";
+    [Tooltip("Precio cuando ya está todo mejorado.")]
+    public string textoNivelMaximo = "NIVEL MÁXIMO";
+    [Tooltip("Botón cuando ya está todo mejorado.")]
+    public string textoBotonMaximo = "MÁX";
+    [Tooltip("Precio y botón cuando antes hay que comprar otra cosa.")]
+    public string textoBloqueado = "BLOQUEADO";
+    [Tooltip("Precio cuando el objeto no está en esta partida.")]
+    public string textoNoDisponible = "NO DISPONIBLE";
+    [Tooltip("Botón cuando el objeto no está en esta partida.")]
+    public string textoBotonNoDisponible = "—";
 
     [Header("Modelos (vacío = el del juego o una forma provisional)")]
     public GameObject modeloFusil;
@@ -89,6 +134,7 @@ public class TiendaHolografica : MonoBehaviour
         public string[] nombresExtras;
 
         public RectTransform raiz;
+        public TextMeshProUGUI etiquetaNombre;
         public Image fondo;
         public Image[] marco;
         public TextMeshProUGUI precio;
@@ -116,7 +162,9 @@ public class TiendaHolografica : MonoBehaviour
     private RawImage barrido;
     private Image velo;
     private TextMeshProUGUI textoMonedas;
-    private TextMeshProUGUI textoAyuda;
+    private TextMeshProUGUI etiquetaAyuda;
+    private TextMeshProUGUI etiquetaTitulo;
+    private TextMeshProUGUI etiquetaCerrar;
     private AudioSource audioSource;
 
     private Material materialHolo;
@@ -272,22 +320,22 @@ public class TiendaHolografica : MonoBehaviour
     private void DefinirTarjetas()
     {
         tarjetas.Clear();
-        tarjetas.Add(new Tarjeta { nombre = "Fusil de monedas", principal = TiendaTrabajo.Articulo.Fusil });
+        tarjetas.Add(new Tarjeta { nombre = nombreFusil, principal = TiendaTrabajo.Articulo.Fusil });
         // Con el nivel unificado del Torbellino no hay botones sueltos de alcance y movilidad.
         bool torbellinoUnificado = tienda != null && tienda.herramientaTorbellino != null && tienda.herramientaTorbellino.nivelesUnificados;
         tarjetas.Add(new Tarjeta
         {
-            nombre = "Torbellino",
+            nombre = nombreTorbellino,
             principal = TiendaTrabajo.Articulo.Torbellino,
             extras = torbellinoUnificado ? null : new[] { TiendaTrabajo.Articulo.TorbellinoAlcance, TiendaTrabajo.Articulo.TorbellinoMovilidad },
-            nombresExtras = torbellinoUnificado ? null : new[] { "ALCANCE", "MOVILIDAD" }
+            nombresExtras = torbellinoUnificado ? null : new[] { nombreMejoraAlcance, nombreMejoraMovilidad }
         });
         if (mostrarIman)
-            tarjetas.Add(new Tarjeta { nombre = "Imán", principal = TiendaTrabajo.Articulo.Iman, siguiente = TiendaTrabajo.Articulo.ImanAlcance });
+            tarjetas.Add(new Tarjeta { nombre = nombreIman, principal = TiendaTrabajo.Articulo.Iman, siguiente = TiendaTrabajo.Articulo.ImanAlcance });
         if (mostrarMartillo)
-            tarjetas.Add(new Tarjeta { nombre = "Martillo", principal = TiendaTrabajo.Articulo.Martillo });
-        tarjetas.Add(new Tarjeta { nombre = "Botas", principal = TiendaTrabajo.Articulo.Botas });
-        tarjetas.Add(new Tarjeta { nombre = "Jetpack", principal = TiendaTrabajo.Articulo.Jetpack });
+            tarjetas.Add(new Tarjeta { nombre = nombreMartillo, principal = TiendaTrabajo.Articulo.Martillo });
+        tarjetas.Add(new Tarjeta { nombre = nombreBotas, principal = TiendaTrabajo.Articulo.Botas });
+        tarjetas.Add(new Tarjeta { nombre = nombreJetpack, principal = TiendaTrabajo.Articulo.Jetpack });
     }
 
     // Artículo que compra el botón grande ahora mismo (el Imán pasa a "alcance" tras comprarlo).
@@ -312,12 +360,52 @@ public class TiendaHolografica : MonoBehaviour
         }
     }
 
+    private string Precio(int monedas)
+    {
+        return (plantillaPrecio ?? "").Replace("{precio}", monedas.ToString()).Replace("{moneda}", nombreMoneda);
+    }
+
+#if UNITY_EDITOR
+    // Si cambias un texto en el Inspector mientras juegas, la tienda abierta se actualiza al momento.
+    // Sin Play no hace nada: la tienda se crea al empezar la partida.
+    private void OnValidate()
+    {
+        if (!Application.isPlaying) return;
+        UnityEditor.EditorApplication.delayCall -= AplicarTextosEnJuego;
+        UnityEditor.EditorApplication.delayCall += AplicarTextosEnJuego;
+    }
+
+    private void AplicarTextosEnJuego()
+    {
+        if (this == null || !Application.isPlaying || lienzo == null) return;
+        if (etiquetaTitulo != null) etiquetaTitulo.text = titulo;
+        if (etiquetaAyuda != null) etiquetaAyuda.text = textoAyuda;
+        if (etiquetaCerrar != null) etiquetaCerrar.text = textoBotonCerrar;
+
+        string[] nombres = { nombreFusil, nombreTorbellino, nombreIman, nombreMartillo, nombreBotas, nombreJetpack };
+        TiendaTrabajo.Articulo[] articulos = { TiendaTrabajo.Articulo.Fusil, TiendaTrabajo.Articulo.Torbellino, TiendaTrabajo.Articulo.Iman, TiendaTrabajo.Articulo.Martillo, TiendaTrabajo.Articulo.Botas, TiendaTrabajo.Articulo.Jetpack };
+        foreach (Tarjeta t in tarjetas)
+        {
+            for (int i = 0; i < articulos.Length; i++)
+                if (t.principal == articulos[i]) t.nombre = nombres[i];
+            if (t.etiquetaNombre != null) t.etiquetaNombre.text = (t.nombre ?? "").ToUpperInvariant();
+            if (t.nombresExtras != null && t.nombresExtras.Length == 2)
+            {
+                t.nombresExtras[0] = nombreMejoraAlcance;
+                t.nombresExtras[1] = nombreMejoraMovilidad;
+            }
+        }
+        Refrescar();
+    }
+#endif
+
     private void Refrescar()
     {
         if (tienda == null || lienzo == null) return;
 
         int monedas = tienda.MonedasDisponibles;
-        if (textoMonedas != null) textoMonedas.text = nombreMoneda + ": " + monedas;
+        if (textoMonedas != null)
+            textoMonedas.text = (plantillaMonedas ?? "").Replace("{moneda}", nombreMoneda).Replace("{monedas}", monedas.ToString());
 
         foreach (Tarjeta t in tarjetas)
         {
@@ -340,35 +428,36 @@ public class TiendaHolografica : MonoBehaviour
             string boton;
             Color colorBoton;
             bool activo;
+            bool sinFondos = false;
 
             if (e.noDisponible)
             {
-                precio = "NO DISPONIBLE"; boton = "—"; colorBoton = ConAlfa(colorTexto, 0.35f); activo = false;
+                precio = textoNoDisponible; boton = textoBotonNoDisponible; colorBoton = ConAlfa(colorTexto, 0.35f); activo = false;
             }
             else if (todoComprado)
             {
-                precio = maximo > 1 ? "NIVEL MÁXIMO" : "COMPRADO";
-                boton = maximo > 1 ? "MÁX" : "COMPRADO";
+                precio = maximo > 1 ? textoNivelMaximo : textoComprado;
+                boton = maximo > 1 ? textoBotonMaximo : textoComprado;
                 colorBoton = colorListo; activo = false;
             }
             else if (e.requisitoPendiente)
             {
-                precio = "BLOQUEADO"; boton = "BLOQUEADO"; colorBoton = ConAlfa(colorTexto, 0.35f); activo = false;
+                precio = textoBloqueado; boton = textoBloqueado; colorBoton = ConAlfa(colorTexto, 0.35f); activo = false;
             }
             else
             {
-                precio = e.gratis ? "GRATIS" : e.precio + " " + nombreMoneda;
-                bool falta = e.precio > monedas;
-                if (falta) { boton = "SIN FONDOS"; colorBoton = colorAviso; }
-                else { boton = nivel == 0 ? "COMPRAR" : (actual == TiendaTrabajo.Articulo.ImanAlcance ? "MEJORAR ALCANCE" : "MEJORAR"); colorBoton = colorHolograma; }
+                precio = e.gratis ? textoGratis : Precio(e.precio);
+                sinFondos = e.precio > monedas;
+                if (sinFondos) { boton = textoBotonSinFondos; colorBoton = colorAviso; }
+                else { boton = nivel == 0 ? textoBotonComprar : (actual == TiendaTrabajo.Articulo.ImanAlcance ? textoBotonMejorarAlcance : textoBotonMejorar); colorBoton = colorHolograma; }
                 activo = true;
             }
 
             t.precio.text = precio;
             t.precio.color = todoComprado ? colorListo : colorTexto;
             t.etiquetaBoton.text = boton;
-            t.etiquetaBoton.color = activo && boton != "SIN FONDOS" ? colorFondoOpaco : colorBoton;
-            t.fondoBoton.color = activo && boton != "SIN FONDOS" ? ConAlfa(colorBoton, 0.85f) : ConAlfa(colorBoton, 0.12f);
+            t.etiquetaBoton.color = activo && !sinFondos ? colorFondoOpaco : colorBoton;
+            t.fondoBoton.color = activo && !sinFondos ? ConAlfa(colorBoton, 0.85f) : ConAlfa(colorBoton, 0.12f);
             t.boton.interactable = activo;
 
             // Botones pequeños (Torbellino).
@@ -380,11 +469,11 @@ public class TiendaHolografica : MonoBehaviour
                     string texto;
                     bool puede = false;
                     Color c = colorHolograma;
-                    if (x.requisitoPendiente || x.noDisponible) { texto = t.nombresExtras[i] + "\nBLOQUEADO"; c = ConAlfa(colorTexto, 0.35f); }
-                    else if (x.Maximo) { texto = t.nombresExtras[i] + "\nMÁX"; c = colorListo; }
+                    if (x.requisitoPendiente || x.noDisponible) { texto = t.nombresExtras[i] + "\n" + textoBloqueado; c = ConAlfa(colorTexto, 0.35f); }
+                    else if (x.Maximo) { texto = t.nombresExtras[i] + "\n" + textoBotonMaximo; c = colorListo; }
                     else
                     {
-                        texto = t.nombresExtras[i] + " " + (x.nivel + 1) + "/" + x.nivelMax + "\n" + x.precio + " " + nombreMoneda;
+                        texto = t.nombresExtras[i] + " " + (x.nivel + 1) + "/" + x.nivelMax + "\n" + Precio(x.precio);
                         puede = true;
                         if (x.precio > monedas) c = colorAviso;
                     }
@@ -567,14 +656,14 @@ public class TiendaHolografica : MonoBehaviour
         Esquinas(panel, TamPanel, 34f, 5f, colorHolograma, 12f);
 
         // Cabecera.
-        TextMeshProUGUI tituloTexto = Texto("Titulo", panel, titulo, 46f, colorHolograma, TextAlignmentOptions.Left, FontStyles.Bold);
+        TextMeshProUGUI tituloTexto = etiquetaTitulo = Texto("Titulo", panel, titulo, 46f, colorHolograma, TextAlignmentOptions.Left, FontStyles.Bold);
         Colocar(tituloTexto.rectTransform, new Vector2(-TamPanel.x * 0.5f + 60f, TamPanel.y * 0.5f - 60f), new Vector2(900f, 70f), new Vector2(0f, 0.5f));
         tituloTexto.characterSpacing = 6f;
 
         textoMonedas = Texto("Monedas", panel, "", 36f, colorTexto, TextAlignmentOptions.Right, FontStyles.Bold);
         Colocar(textoMonedas.rectTransform, new Vector2(TamPanel.x * 0.5f - 140f, TamPanel.y * 0.5f - 60f), new Vector2(600f, 60f), new Vector2(1f, 0.5f));
 
-        Button cerrar = Boton("Cerrar", panel, new Vector2(TamPanel.x * 0.5f - 70f, TamPanel.y * 0.5f - 60f), new Vector2(64f, 64f), "X", 38f, out Image fondoCerrar, out TextMeshProUGUI _);
+        Button cerrar = Boton("Cerrar", panel, new Vector2(TamPanel.x * 0.5f - 70f, TamPanel.y * 0.5f - 60f), new Vector2(64f, 64f), textoBotonCerrar, 38f, out Image fondoCerrar, out etiquetaCerrar);
         fondoCerrar.color = ConAlfa(colorHolograma, 0.85f);
         cerrar.onClick.AddListener(Cerrar);
 
@@ -582,9 +671,9 @@ public class TiendaHolografica : MonoBehaviour
         Colocar(linea.rectTransform, new Vector2(0f, TamPanel.y * 0.5f - 108f), new Vector2(TamPanel.x - 120f, 2f), new Vector2(0.5f, 0.5f));
         linea.color = ConAlfa(colorHolograma, 0.6f);
 
-        textoAyuda = Texto("Ayuda", panel, "E / ESC  ·  CERRAR", 18f, ConAlfa(colorHolograma, 0.6f), TextAlignmentOptions.Center, FontStyles.Normal);
-        Colocar(textoAyuda.rectTransform, new Vector2(0f, -TamPanel.y * 0.5f + 26f), new Vector2(600f, 30f), new Vector2(0.5f, 0.5f));
-        textoAyuda.characterSpacing = 4f;
+        etiquetaAyuda = Texto("Ayuda", panel, textoAyuda, 18f, ConAlfa(colorHolograma, 0.6f), TextAlignmentOptions.Center, FontStyles.Normal);
+        Colocar(etiquetaAyuda.rectTransform, new Vector2(0f, -TamPanel.y * 0.5f + 26f), new Vector2(600f, 30f), new Vector2(0.5f, 0.5f));
+        etiquetaAyuda.characterSpacing = 4f;
 
         for (int i = 0; i < tarjetas.Count; i++) ConstruirTarjeta(tarjetas[i], i);
 
@@ -610,7 +699,7 @@ public class TiendaHolografica : MonoBehaviour
         t.colorDestello = colorListo;
 
         float arriba = TamTarjeta.y * 0.5f;
-        TextMeshProUGUI nombre = Texto("Nombre", t.raiz, t.nombre.ToUpperInvariant(), 26f, colorTexto, TextAlignmentOptions.Center, FontStyles.Bold);
+        TextMeshProUGUI nombre = t.etiquetaNombre = Texto("Nombre", t.raiz, t.nombre.ToUpperInvariant(), 26f, colorTexto, TextAlignmentOptions.Center, FontStyles.Bold);
         Colocar(nombre.rectTransform, new Vector2(0f, arriba - 26f), new Vector2(TamTarjeta.x - 20f, 40f), new Vector2(0.5f, 0.5f));
         nombre.characterSpacing = 3f;
 

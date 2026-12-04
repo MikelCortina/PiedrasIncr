@@ -253,6 +253,33 @@ public class TiendaTrabajo : MonoBehaviour
 
 
     // =====================================================
+    // BOTS - TEXTOS DEL BOTÓN DE COMPRA (panel de arañas)
+    // =====================================================
+
+    [Header("Bots - Textos del botón de compra")]
+
+    [Tooltip("Botón cuando se puede comprar. {numero} = número del bot (01, 02...), {precio} = monedas que cuesta.")]
+    public string plantillaComprarBot = "COMPRAR BOT-{numero} - {precio} monedas";
+
+    [Tooltip("Botón cuando no llegan las monedas. {monedas} = las que tienes, {precio} = las que hacen falta. Pulsa Intro para hacer dos líneas.")]
+    [TextArea(1, 3)]
+    public string plantillaFaltanMonedas = "FALTAN MONEDAS\n{monedas} / {precio}";
+
+    [Tooltip("Botón cuando ya tienes todos los bots. {cantidad} = bots que tienes, {maximo} = máximo permitido.")]
+    public string plantillaMaximoBots = "AL MÁXIMO ({cantidad}/{maximo})";
+
+    [Tooltip("Botón cuando el generador de arañas aún está bloqueado.")]
+    public string textoGeneradorBloqueado = "GENERADOR BLOQUEADO";
+
+    [Tooltip("Botón cuando hace falta la Procesadora para comprar bots. Pulsa Intro para hacer dos líneas.")]
+    [TextArea(1, 3)]
+    public string textoRequiereProcesadora = "BLOQUEADO\nREQUIERE PROCESADORA";
+
+    [Tooltip("Botón cuando falta algo en la escena y no se puede comprar.")]
+    public string textoBotNoDisponible = "NO DISPONIBLE";
+
+
+    // =====================================================
     // START
     // =====================================================
 
@@ -1336,13 +1363,13 @@ public class TiendaTrabajo : MonoBehaviour
 
         if (GeneradorBloqueado)
         {
-            texto = "GENERADOR BLOQUEADO";
+            texto = textoGeneradorBloqueado;
             return false;
         }
 
         if (BotBloqueadoPorProcesadora)
         {
-            texto = "BLOQUEADO\nREQUIERE PROCESADORA";
+            texto = textoRequiereProcesadora;
             return false;
         }
 
@@ -1350,7 +1377,7 @@ public class TiendaTrabajo : MonoBehaviour
             gestorBots == null ||
             prefabBot == null)
         {
-            texto = "NO DISPONIBLE";
+            texto = textoBotNoDisponible;
             return false;
         }
 
@@ -1359,9 +1386,9 @@ public class TiendaTrabajo : MonoBehaviour
 
         if (cantidadActual >= maximoBots)
         {
-            texto =
-                "AL MÁXIMO (" + cantidadActual +
-                "/" + maximoBots + ")";
+            texto = (plantillaMaximoBots ?? "")
+                .Replace("{cantidad}", cantidadActual.ToString())
+                .Replace("{maximo}", maximoBots.ToString());
             return false;
         }
 
@@ -1370,16 +1397,15 @@ public class TiendaTrabajo : MonoBehaviour
 
         if (!cartera.PuedeGastar(precio))
         {
-            texto =
-                "FALTAN MONEDAS\n" +
-                cartera.Monedas + " / " + precio;
+            texto = (plantillaFaltanMonedas ?? "")
+                .Replace("{monedas}", cartera.Monedas.ToString())
+                .Replace("{precio}", precio.ToString());
             return false;
         }
 
-        texto =
-            "COMPRAR BOT-" +
-            (cantidadActual + 1).ToString("00") +
-            " - " + precio + " monedas";
+        texto = (plantillaComprarBot ?? "")
+            .Replace("{numero}", (cantidadActual + 1).ToString("00"))
+            .Replace("{precio}", precio.ToString());
         return true;
     }
 

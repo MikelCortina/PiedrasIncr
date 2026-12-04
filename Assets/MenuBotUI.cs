@@ -3,8 +3,52 @@ using UnityEngine;
 using UnityEngine.UI;
 using System.Collections.Generic;
 
+/// <summary>
+/// Menú del bot. Los textos, las opciones de las listas y los rangos de las barras
+/// se cambian desde el Inspector (sección "TEXTOS Y ASPECTO DEL MENÚ") y se ven al
+/// momento en la Scene/Game view, sin darle a Play.
+/// </summary>
 public class MenuBotUI : MonoBehaviour
 {
+    // =====================================================
+    // TEXTO EDITABLE (texto + color y tamaño opcionales)
+    // =====================================================
+
+    [System.Serializable]
+    public class TextoMenu
+    {
+        [Tooltip(
+            "Lo que pone. Si aparece {valor}, ahí se escribe el número " +
+            "o dato que cambia durante el juego."
+        )]
+        [TextArea(1, 3)]
+        public string texto;
+
+        [Tooltip("Marca la casilla para usar el color de abajo.")]
+        public bool cambiarColor;
+
+        public Color color = Color.white;
+
+        [Tooltip("Tamaño de la letra. Déjalo en 0 para no tocarlo.")]
+        [Min(0f)]
+        public float tamanoLetra;
+
+        public TextoMenu()
+        {
+        }
+
+        public TextoMenu(string textoInicial)
+        {
+            texto = textoInicial;
+        }
+
+        public string Con(string valor)
+        {
+            return (texto ?? "").Replace("{valor}", valor);
+        }
+    }
+
+
     // =====================================================
     // PANEL
     // =====================================================
@@ -138,6 +182,145 @@ public class MenuBotUI : MonoBehaviour
 
 
     // =====================================================
+    // TEXTOS Y ASPECTO DEL MENÚ (EDITABLES)
+    // =====================================================
+
+    [Header("═══ TEXTOS Y ASPECTO DEL MENÚ ═══")]
+
+    [Header("Textos de los botones")]
+
+    [Tooltip("Texto del botón que pone al bot a trabajar.")]
+    public TextoMenu textoBotonTrabajar =
+        new TextoMenu("TRABAJAR");
+
+    [Tooltip("Texto del botón que pausa al bot.")]
+    public TextoMenu textoBotonPausa =
+        new TextoMenu("PAUSA");
+
+    [Tooltip("Texto del botón que manda al bot al parking.")]
+    public TextoMenu textoBotonParking =
+        new TextoMenu("VOLVER AL PARKING");
+
+    [Tooltip("Texto del botón que cierra el menú.")]
+    public TextoMenu textoBotonCerrar =
+        new TextoMenu("CERRAR");
+
+
+    [Header("Casilla de piedras en movimiento")]
+
+    [Tooltip("Texto al lado de la casilla.")]
+    public TextoMenu textoCasillaIgnorar =
+        new TextoMenu("Ignorar piedras en movimiento");
+
+
+    [Header("Estado del bot")]
+
+    [Tooltip("Línea del estado. {valor} = el modo actual.")]
+    public TextoMenu plantillaEstado =
+        new TextoMenu("Modo: {valor}");
+
+    [Tooltip("Cómo se llama el modo Trabajar.")]
+    public string nombreModoTrabajando = "Trabajando";
+
+    [Tooltip("Cómo se llama el modo Pausa.")]
+    public string nombreModoPausa = "En pausa";
+
+    [Tooltip("Cómo se llama el modo Parking.")]
+    public string nombreModoParking = "En parking";
+
+
+    [Header("Estadísticas (textos)")]
+
+    [Tooltip("{valor} = número de piedras recogidas.")]
+    public TextoMenu plantillaPiedrasRecogidas =
+        new TextoMenu("Piedras recogidas: {valor}");
+
+    [Tooltip("{valor} = número de entregas al agujero.")]
+    public TextoMenu plantillaEntregasAgujero =
+        new TextoMenu("Entregas al agujero: {valor}");
+
+    [Tooltip("{valor} = número de piedras procesadas.")]
+    public TextoMenu plantillaPiedrasProcesadas =
+        new TextoMenu("Piedras procesadas: {valor}");
+
+    [Tooltip("{valor} = pureza media (número sin el %).")]
+    public TextoMenu plantillaPurezaMedia =
+        new TextoMenu("Pureza media: {valor}%");
+
+    [Tooltip("{valor} = tiempo trabajando (minutos:segundos).")]
+    public TextoMenu plantillaTiempoTrabajando =
+        new TextoMenu("Tiempo trabajando: {valor}");
+
+
+    [Header("Barra de velocidad")]
+
+    [Tooltip("{valor} = velocidad elegida.")]
+    public TextoMenu plantillaVelocidad =
+        new TextoMenu("Velocidad: {valor}");
+
+    [Tooltip("Velocidad más baja que se puede elegir con la barra.")]
+    public float velocidadMinima = 1f;
+
+    [Tooltip("Velocidad más alta que se puede elegir con la barra.")]
+    public float velocidadMaxima = 5f;
+
+
+    [Header("Barras de pureza")]
+
+    [Tooltip("{valor} = pureza mínima elegida (número sin el %).")]
+    public TextoMenu plantillaPurezaMin =
+        new TextoMenu("Pureza mínima: {valor}%");
+
+    [Tooltip("{valor} = pureza máxima elegida (número sin el %).")]
+    public TextoMenu plantillaPurezaMax =
+        new TextoMenu("Pureza máxima: {valor}%");
+
+    [Tooltip(
+        "{valor} = pureza a partir de la cual la piedra va directa " +
+        "al agujero (solo se ve en modo Automático)."
+    )]
+    public TextoMenu plantillaPurezaAgujero =
+        new TextoMenu("Directa al agujero desde: {valor}%");
+
+    [Tooltip("Valor más bajo de las tres barras de pureza.")]
+    public float purezaBarraMinima = 0f;
+
+    [Tooltip("Valor más alto de las tres barras de pureza.")]
+    public float purezaBarraMaxima = 100f;
+
+
+    [Header("Listas desplegables")]
+
+    [Tooltip(
+        "Opciones de la lista de prioridad. Puedes cambiar los " +
+        "nombres, pero NO el orden ni cuántas hay: " +
+        "1 Más cercana, 2 Mayor pureza, 3 Menor pureza, 4 Aleatoria."
+    )]
+    public List<string> opcionesPrioridad =
+        new List<string>
+        {
+            "Más cercana",
+            "Mayor pureza",
+            "Menor pureza",
+            "Aleatoria"
+        };
+
+    [Tooltip(
+        "Opciones de la lista de destino. Puedes cambiar los " +
+        "nombres, pero NO el orden ni cuántas hay: " +
+        "1 Agujero, 2 Procesadora, 3 Zona Piedras, 4 Automático."
+    )]
+    public List<string> opcionesDestino =
+        new List<string>
+        {
+            "Agujero",
+            "Procesadora",
+            "Zona Piedras",
+            "Automático"
+        };
+
+
+    // =====================================================
     // VARIABLES INTERNAS
     // =====================================================
 
@@ -155,21 +338,14 @@ public class MenuBotUI : MonoBehaviour
     private void Start()
     {
         // =================================================
-        // TEXTOS FIJOS
+        // TEXTOS, LISTAS Y RANGOS (desde el Inspector)
         // =================================================
 
-        ConfigurarTextosBotones();
-
-
-        if (textoToggleIgnorar != null)
-        {
-            textoToggleIgnorar.text =
-                "Ignorar piedras en movimiento";
-        }
+        AplicarConfiguracion();
 
 
         // =================================================
-        // BOTÓN TRABAJAR
+        // BOTONES
         // =================================================
 
         if (botonTrabajar != null)
@@ -180,10 +356,6 @@ public class MenuBotUI : MonoBehaviour
         }
 
 
-        // =================================================
-        // BOTÓN PAUSA
-        // =================================================
-
         if (botonPausa != null)
         {
             botonPausa.onClick.AddListener(
@@ -192,10 +364,6 @@ public class MenuBotUI : MonoBehaviour
         }
 
 
-        // =================================================
-        // BOTÓN PARKING
-        // =================================================
-
         if (botonParking != null)
         {
             botonParking.onClick.AddListener(
@@ -203,10 +371,6 @@ public class MenuBotUI : MonoBehaviour
             );
         }
 
-
-        // =================================================
-        // BOTÓN CERRAR
-        // =================================================
 
         if (botonCerrar != null)
         {
@@ -217,32 +381,16 @@ public class MenuBotUI : MonoBehaviour
 
 
         // =================================================
-        // VELOCIDAD
+        // BARRAS Y LISTAS
         // =================================================
 
         if (sliderVelocidad != null)
         {
-            sliderVelocidad.minValue =
-                1f;
-
-
-            sliderVelocidad.maxValue =
-                5f;
-
-
-            sliderVelocidad.wholeNumbers =
-                false;
-
-
             sliderVelocidad.onValueChanged.AddListener(
                 CambiarVelocidad
             );
         }
 
-
-        // =================================================
-        // IGNORAR MOVIMIENTO
-        // =================================================
 
         if (toggleIgnorarMovimiento != null)
         {
@@ -254,26 +402,8 @@ public class MenuBotUI : MonoBehaviour
         }
 
 
-        // =================================================
-        // PRIORIDAD
-        // =================================================
-
         if (dropdownPrioridad != null)
         {
-            dropdownPrioridad.ClearOptions();
-
-
-            dropdownPrioridad.AddOptions(
-                new List<string>
-                {
-                    "Más cercana",
-                    "Mayor pureza",
-                    "Menor pureza",
-                    "Aleatoria"
-                }
-            );
-
-
             dropdownPrioridad
                 .onValueChanged
                 .AddListener(
@@ -282,24 +412,8 @@ public class MenuBotUI : MonoBehaviour
         }
 
 
-        // =================================================
-        // PUREZA MÍNIMA
-        // =================================================
-
         if (sliderPurezaMin != null)
         {
-            sliderPurezaMin.minValue =
-                0f;
-
-
-            sliderPurezaMin.maxValue =
-                100f;
-
-
-            sliderPurezaMin.wholeNumbers =
-                false;
-
-
             sliderPurezaMin
                 .onValueChanged
                 .AddListener(
@@ -308,24 +422,8 @@ public class MenuBotUI : MonoBehaviour
         }
 
 
-        // =================================================
-        // PUREZA MÁXIMA
-        // =================================================
-
         if (sliderPurezaMax != null)
         {
-            sliderPurezaMax.minValue =
-                0f;
-
-
-            sliderPurezaMax.maxValue =
-                100f;
-
-
-            sliderPurezaMax.wholeNumbers =
-                false;
-
-
             sliderPurezaMax
                 .onValueChanged
                 .AddListener(
@@ -334,27 +432,8 @@ public class MenuBotUI : MonoBehaviour
         }
 
 
-        // =================================================
-        // DESTINO
-        // =================================================
-
         if (dropdownDestino != null)
         {
-            dropdownDestino.ClearOptions();
-
-
-            dropdownDestino.AddOptions(
-                new List<string>
-                {
-        "Agujero",
-        "Procesadora",
-        "Zona Piedras",
-        "Automático"
-                }
-            
-            );
-
-
             dropdownDestino
                 .onValueChanged
                 .AddListener(
@@ -363,24 +442,8 @@ public class MenuBotUI : MonoBehaviour
         }
 
 
-        // =================================================
-        // PUREZA DIRECTA AL AGUJERO
-        // =================================================
-
         if (sliderPurezaAgujero != null)
         {
-            sliderPurezaAgujero.minValue =
-                0f;
-
-
-            sliderPurezaAgujero.maxValue =
-                100f;
-
-
-            sliderPurezaAgujero.wholeNumbers =
-                false;
-
-
             sliderPurezaAgujero
                 .onValueChanged
                 .AddListener(
@@ -1013,10 +1076,6 @@ public class MenuBotUI : MonoBehaviour
             return;
 
 
-        // =================================================
-        // NOMBRE
-        // =================================================
-
         if (textoNombre != null)
         {
             textoNombre.text =
@@ -1024,63 +1083,32 @@ public class MenuBotUI : MonoBehaviour
         }
 
 
-        // =================================================
-        // VELOCIDAD
-        // =================================================
-
-        if (textoVelocidad != null)
-        {
-            textoVelocidad.text =
-                "Velocidad: " +
-                botActual
-                    .velocidadMovimiento
-                    .ToString("0.0");
-        }
+        PonerTexto(
+            textoVelocidad,
+            plantillaVelocidad,
+            botActual.velocidadMovimiento.ToString("0.0")
+        );
 
 
-        // =================================================
-        // PUREZA MÍNIMA
-        // =================================================
-
-        if (textoPurezaMin != null)
-        {
-            textoPurezaMin.text =
-                "Pureza mínima: " +
-                botActual
-                    .purezaMinima
-                    .ToString("0") +
-                "%";
-        }
+        PonerTexto(
+            textoPurezaMin,
+            plantillaPurezaMin,
+            botActual.purezaMinima.ToString("0")
+        );
 
 
-        // =================================================
-        // PUREZA MÁXIMA
-        // =================================================
-
-        if (textoPurezaMax != null)
-        {
-            textoPurezaMax.text =
-                "Pureza máxima: " +
-                botActual
-                    .purezaMaxima
-                    .ToString("0") +
-                "%";
-        }
+        PonerTexto(
+            textoPurezaMax,
+            plantillaPurezaMax,
+            botActual.purezaMaxima.ToString("0")
+        );
 
 
-        // =================================================
-        // PUREZA AUTOMÁTICA
-        // =================================================
-
-        if (textoPurezaAgujero != null)
-        {
-            textoPurezaAgujero.text =
-                "Directa al agujero desde: " +
-                botActual
-                    .purezaDirectaAgujero
-                    .ToString("0") +
-                "%";
-        }
+        PonerTexto(
+            textoPurezaAgujero,
+            plantillaPurezaAgujero,
+            botActual.purezaDirectaAgujero.ToString("0")
+        );
     }
 
 
@@ -1090,116 +1118,46 @@ public class MenuBotUI : MonoBehaviour
 
     private void ActualizarEstadisticas()
     {
-        // =================================================
-        // SIN COMPONENTE
-        // =================================================
-
         if (estadisticasActual == null)
         {
-            if (textoPiedrasRecogidas != null)
-            {
-                textoPiedrasRecogidas.text =
-                    "Piedras recogidas: 0";
-            }
-
-
-            if (textoEntregasAgujero != null)
-            {
-                textoEntregasAgujero.text =
-                    "Entregas al agujero: 0";
-            }
-
-
-            if (textoPiedrasProcesadas != null)
-            {
-                textoPiedrasProcesadas.text =
-                    "Piedras procesadas: 0";
-            }
-
-
-            if (textoPurezaMedia != null)
-            {
-                textoPurezaMedia.text =
-                    "Pureza media: 0%";
-            }
-
-
-            if (textoTiempoTrabajando != null)
-            {
-                textoTiempoTrabajando.text =
-                    "Tiempo trabajando: 00:00";
-            }
-
+            PonerEstadisticas(
+                "0",
+                "0",
+                "0",
+                "0",
+                "00:00"
+            );
 
             return;
         }
 
 
-        // =================================================
-        // PIEDRAS RECOGIDAS
-        // =================================================
-
-        if (textoPiedrasRecogidas != null)
-        {
-            textoPiedrasRecogidas.text =
-                "Piedras recogidas: " +
-                estadisticasActual
-                    .PiedrasRecogidas;
-        }
+        PonerEstadisticas(
+            estadisticasActual.PiedrasRecogidas.ToString(),
+            estadisticasActual.EntregasAgujero.ToString(),
+            estadisticasActual.PiedrasProcesadas.ToString(),
+            estadisticasActual.PurezaMedia.ToString("0.0"),
+            estadisticasActual.ObtenerTiempoFormateado()
+        );
+    }
 
 
-        // =================================================
-        // ENTREGAS AL AGUJERO
-        // =================================================
+    private void PonerEstadisticas(
+        string recogidas,
+        string entregas,
+        string procesadas,
+        string purezaMedia,
+        string tiempo)
+    {
+        PonerTexto(textoPiedrasRecogidas, plantillaPiedrasRecogidas, recogidas);
 
-        if (textoEntregasAgujero != null)
-        {
-            textoEntregasAgujero.text =
-                "Entregas al agujero: " +
-                estadisticasActual
-                    .EntregasAgujero;
-        }
+        PonerTexto(textoEntregasAgujero, plantillaEntregasAgujero, entregas);
 
+        PonerTexto(textoPiedrasProcesadas, plantillaPiedrasProcesadas, procesadas);
 
-        // =================================================
-        // PROCESADAS
-        // =================================================
+        PonerTexto(textoPurezaMedia, plantillaPurezaMedia, purezaMedia);
 
-        if (textoPiedrasProcesadas != null)
-        {
-            textoPiedrasProcesadas.text =
-                "Piedras procesadas: " +
-                estadisticasActual
-                    .PiedrasProcesadas;
-        }
-
-
-        // =================================================
-        // PUREZA MEDIA
-        // =================================================
-
-        if (textoPurezaMedia != null)
-        {
-            textoPurezaMedia.text =
-                "Pureza media: " +
-                estadisticasActual
-                    .PurezaMedia
-                    .ToString("0.0") +
-                "%";
-        }
-
-
-        // =================================================
-        // TIEMPO TRABAJANDO
-        // =================================================
-
-        if (textoTiempoTrabajando != null)
-        {
-            textoTiempoTrabajando.text =
-                "Tiempo trabajando: " +
-                estadisticasActual
-                    .ObtenerTiempoFormateado();
-        }
+        PonerTexto(textoTiempoTrabajando, plantillaTiempoTrabajando, tiempo);
     }
 
 
@@ -1221,103 +1179,323 @@ public class MenuBotUI : MonoBehaviour
 
         switch (botActual.modoActual)
         {
-            case ConfiguracionBot
-                .ModoBot.Trabajar:
-
-                modo =
-                    "Trabajando";
-
+            case ConfiguracionBot.ModoBot.Trabajar:
+                modo = nombreModoTrabajando;
                 break;
 
-
-            case ConfiguracionBot
-                .ModoBot.Pausa:
-
-                modo =
-                    "En pausa";
-
+            case ConfiguracionBot.ModoBot.Pausa:
+                modo = nombreModoPausa;
                 break;
 
-
-            case ConfiguracionBot
-                .ModoBot.Parking:
-
-                modo =
-                    "En parking";
-
+            case ConfiguracionBot.ModoBot.Parking:
+                modo = nombreModoParking;
                 break;
-
 
             default:
-
-                modo =
-                    botActual
-                        .modoActual
-                        .ToString();
-
+                modo = botActual.modoActual.ToString();
                 break;
         }
 
 
-        textoEstado.text =
-            "Modo: " +
-            modo;
+        PonerTexto(
+            textoEstado,
+            plantillaEstado,
+            modo
+        );
     }
 
 
     // =====================================================
-    // TEXTOS BOTONES
+    // APLICAR LO DEL INSPECTOR (textos fijos, listas, rangos)
+    // Se usa al empezar la partida y, en el editor, cada vez
+    // que se cambia algo en el Inspector.
     // =====================================================
 
-    private void ConfigurarTextosBotones()
+    private void AplicarConfiguracion()
     {
-        PonerTextoBoton(
-            botonTrabajar,
-            "TRABAJAR"
-        );
+        // Botones
+        PonerTexto(TextoDeBoton(botonTrabajar), textoBotonTrabajar, "");
+
+        PonerTexto(TextoDeBoton(botonPausa), textoBotonPausa, "");
+
+        PonerTexto(TextoDeBoton(botonParking), textoBotonParking, "");
+
+        PonerTexto(TextoDeBoton(botonCerrar), textoBotonCerrar, "");
 
 
-        PonerTextoBoton(
-            botonPausa,
-            "PAUSA"
-        );
+        // Casilla
+        PonerTexto(textoToggleIgnorar, textoCasillaIgnorar, "");
 
 
-        PonerTextoBoton(
-            botonParking,
-            "VOLVER AL PARKING"
-        );
+        // Listas desplegables
+        PonerOpciones(dropdownPrioridad, opcionesPrioridad);
+
+        PonerOpciones(dropdownDestino, opcionesDestino);
 
 
-        PonerTextoBoton(
-            botonCerrar,
-            "CERRAR"
-        );
+        // Rangos de las barras
+        PonerRango(sliderVelocidad, velocidadMinima, velocidadMaxima);
+
+        PonerRango(sliderPurezaMin, purezaBarraMinima, purezaBarraMaxima);
+
+        PonerRango(sliderPurezaMax, purezaBarraMinima, purezaBarraMaxima);
+
+        PonerRango(sliderPurezaAgujero, purezaBarraMinima, purezaBarraMaxima);
     }
 
 
     // =====================================================
-    // PONER TEXTO BOTÓN
+    // AYUDANTES
     // =====================================================
 
-    private void PonerTextoBoton(
-        Button boton,
-        string texto)
+    private static TMP_Text TextoDeBoton(
+        Button boton)
     {
         if (boton == null)
+            return null;
+
+
+        return boton.GetComponentInChildren<TMP_Text>(
+            true
+        );
+    }
+
+
+    private void PonerTexto(
+        TMP_Text destino,
+        TextoMenu origen,
+        string valor)
+    {
+        if (destino == null ||
+            origen == null)
+        {
+            return;
+        }
+
+
+        string texto =
+            origen.Con(valor);
+
+
+        bool cambiaTexto =
+            destino.text != texto;
+
+        bool cambiaColor =
+            origen.cambiarColor &&
+            destino.color != origen.color;
+
+        bool cambiaTamano =
+            origen.tamanoLetra > 0f &&
+            !Mathf.Approximately(destino.fontSize, origen.tamanoLetra);
+
+
+        // Si no cambia nada, no se toca (así no se ensucia la escena).
+        if (!cambiaTexto &&
+            !cambiaColor &&
+            !cambiaTamano)
+        {
+            return;
+        }
+
+
+        RegistrarCambio(destino);
+
+
+        if (cambiaTexto)
+            destino.text = texto;
+
+        if (cambiaColor)
+            destino.color = origen.color;
+
+        if (cambiaTamano)
+            destino.fontSize = origen.tamanoLetra;
+    }
+
+
+    private void PonerOpciones(
+        TMP_Dropdown lista,
+        List<string> opciones)
+    {
+        if (lista == null ||
+            opciones == null)
+        {
+            return;
+        }
+
+
+        bool iguales =
+            lista.options.Count == opciones.Count;
+
+
+        for (int i = 0; iguales && i < opciones.Count; i++)
+        {
+            iguales =
+                lista.options[i].text == opciones[i];
+        }
+
+
+        if (iguales)
             return;
 
 
-        TMP_Text textoBoton =
-            boton.GetComponentInChildren<TMP_Text>(
-                true
-            );
+        RegistrarCambio(lista);
 
 
-        if (textoBoton != null)
+        int elegido =
+            lista.value;
+
+
+        lista.ClearOptions();
+
+        lista.AddOptions(
+            new List<string>(opciones)
+        );
+
+
+        lista.SetValueWithoutNotify(
+            Mathf.Clamp(elegido, 0, Mathf.Max(0, opciones.Count - 1))
+        );
+
+        lista.RefreshShownValue();
+    }
+
+
+    private void PonerRango(
+        Slider barra,
+        float minimo,
+        float maximo)
+    {
+        if (barra == null)
+            return;
+
+
+        if (maximo < minimo)
+            maximo = minimo;
+
+
+        if (Mathf.Approximately(barra.minValue, minimo) &&
+            Mathf.Approximately(barra.maxValue, maximo) &&
+            !barra.wholeNumbers)
         {
-            textoBoton.text =
-                texto;
+            return;
+        }
+
+
+        RegistrarCambio(barra);
+
+
+        barra.wholeNumbers = false;
+
+        barra.minValue = minimo;
+
+        barra.maxValue = maximo;
+    }
+
+
+    // En el editor (sin Play) guarda el cambio para poder deshacerlo
+    // con Ctrl+Z y que la escena lo recuerde al guardar.
+    private static void RegistrarCambio(
+        Object objeto)
+    {
+#if UNITY_EDITOR
+        if (!Application.isPlaying)
+        {
+            UnityEditor.Undo.RecordObject(
+                objeto,
+                "Cambiar menú del bot"
+            );
+        }
+#endif
+    }
+
+
+    // =====================================================
+    // VISTA PREVIA EN EL EDITOR
+    // =====================================================
+
+#if UNITY_EDITOR
+
+    // Se llama cada vez que cambias algo en el Inspector.
+    // No se aplica aquí mismo (Unity no deja tocar otros objetos
+    // en ese momento): se espera un instante.
+    private void OnValidate()
+    {
+        UnityEditor.EditorApplication.delayCall -= AplicarDesdeInspector;
+
+        UnityEditor.EditorApplication.delayCall += AplicarDesdeInspector;
+    }
+
+
+    private void AplicarDesdeInspector()
+    {
+        // El objeto se ha borrado o es un prefab guardado en disco.
+        if (this == null ||
+            UnityEditor.EditorUtility.IsPersistent(this))
+        {
+            return;
+        }
+
+
+        AplicarConfiguracion();
+
+
+        if (Application.isPlaying)
+        {
+            // Jugando: refrescar con los datos reales del bot abierto.
+            ActualizarTextos();
+
+            ActualizarEstado();
+
+            ActualizarEstadisticas();
+
+            return;
+        }
+
+
+        // Sin Play: textos de ejemplo para ver cómo quedan.
+        PonerTexto(textoEstado, plantillaEstado, nombreModoTrabajando);
+
+        PonerEstadisticas("0", "0", "0", "0", "00:00");
+
+        if (sliderVelocidad != null)
+            PonerTexto(textoVelocidad, plantillaVelocidad, sliderVelocidad.value.ToString("0.0"));
+
+        if (sliderPurezaMin != null)
+            PonerTexto(textoPurezaMin, plantillaPurezaMin, sliderPurezaMin.value.ToString("0"));
+
+        if (sliderPurezaMax != null)
+            PonerTexto(textoPurezaMax, plantillaPurezaMax, sliderPurezaMax.value.ToString("0"));
+
+        if (sliderPurezaAgujero != null)
+            PonerTexto(textoPurezaAgujero, plantillaPurezaAgujero, sliderPurezaAgujero.value.ToString("0"));
+
+
+        // Aviso si se ha cambiado cuántas opciones hay en las listas.
+        AvisarSiFaltanOpciones(opcionesPrioridad, System.Enum.GetValues(typeof(ConfiguracionBot.PrioridadRecogida)).Length, "Opciones Prioridad");
+
+        AvisarSiFaltanOpciones(opcionesDestino, System.Enum.GetValues(typeof(ConfiguracionBot.DestinoTrabajo)).Length, "Opciones Destino");
+    }
+
+
+    private void AvisarSiFaltanOpciones(
+        List<string> opciones,
+        int necesarias,
+        string nombre)
+    {
+        int hay =
+            opciones != null ? opciones.Count : 0;
+
+
+        if (hay != necesarias)
+        {
+            Debug.LogWarning(
+                "MenuBotUI: '" + nombre + "' tiene " + hay +
+                " opciones y deben ser " + necesarias +
+                " (en el mismo orden). Si no, el bot hará algo distinto a lo elegido.",
+                this
+            );
         }
     }
+
+#endif
 }
