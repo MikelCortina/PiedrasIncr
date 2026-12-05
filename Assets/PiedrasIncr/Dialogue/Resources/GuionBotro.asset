@@ -123,7 +123,7 @@ MonoBehaviour:
       esInstruccion: 1
       retraso: 0
       duracion: 0
-      enfocar: Generador
+      enfocar: 
     repetirInstruccionCada: 20
   - id: intro_GeneradorReconstruido
     activo: 1

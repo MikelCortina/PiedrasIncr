@@ -105,7 +105,7 @@ MonoBehaviour:
     nivelesMax: 5
     pagaCon: 0
     primerNivelGratis: 0
-    costesFijos: 
+    costesFijos: 050000000a0000000f0000001400000019000000
     extra: 1
   - id: Jetpack
     costeBase: 20
@@ -113,7 +113,7 @@ MonoBehaviour:
     nivelesMax: 5
     pagaCon: 0
     primerNivelGratis: 0
-    costesFijos: 
+    costesFijos: 190000003200000064000000c800000090010000
     extra: 1
   - id: Iman
     costeBase: 3

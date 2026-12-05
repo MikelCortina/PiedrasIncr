@@ -31,11 +31,19 @@ public class AgujeroSimple : MonoBehaviour
     /// <summary>Empiezan a salir monedas: (agujero, punto por el que salen, cantidad).</summary>
     public static event System.Action<AgujeroSimple, Vector3, int> OnMonedasEscupidas;
 
+    /// <summary>
+    /// Si alguien lo asigna, se le pregunta antes de pagar una piedra tragada (agujero, monedas que va a dar).
+    /// Puede devolver una espera (corrutina): las monedas y la gasolina por los tubos no salen hasta que acabe.
+    /// Devolver null = pagar ya. Lo usa SecuenciaIntro para que la primera vez la cámara llegue antes al plano general.
+    /// </summary>
+    public static System.Func<AgujeroSimple, int, IEnumerator> EsperaAntesDePagar;
+
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
     private static void ReiniciarEventos()
     {
         OnPiedraTragada = null;
         OnMonedasEscupidas = null;
+        EsperaAntesDePagar = null;
     }
 
     [Header("Recompensas (Tramos de Pureza)")]
@@ -183,6 +191,20 @@ public class AgujeroSimple : MonoBehaviour
         if (audioSource != null && sonidoTragar != null) audioSource.PlayOneShot(sonidoTragar);
         HacerBloop();
 
+        IEnumerator espera = EsperaAntesDePagar != null ? EsperaAntesDePagar(this, cantidadMonedas) : null;
+        if (espera != null) StartCoroutine(PagarTrasEspera(espera, esPiedraAceptable, incrementoCombustible, cantidadMonedas, pureza));
+        else Pagar(esPiedraAceptable, incrementoCombustible, cantidadMonedas, pureza);
+    }
+
+    private IEnumerator PagarTrasEspera(IEnumerator espera, bool esPiedraAceptable, float incrementoCombustible, int cantidadMonedas, float pureza)
+    {
+        yield return espera;
+        Pagar(esPiedraAceptable, incrementoCombustible, cantidadMonedas, pureza);
+    }
+
+    // Gasolina por los tubos y monedas por el PayZone.
+    private void Pagar(bool esPiedraAceptable, float incrementoCombustible, int cantidadMonedas, float pureza)
+    {
         if (esPiedraAceptable)
         {
             if (recorridoTuberias != null && recorridoTuberias.Count > 0)

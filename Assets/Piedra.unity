@@ -62153,6 +62153,37 @@ PrefabInstance:
     m_AddedGameObjects: []
     m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: 4ae03fd5e40764e588c575898b44f0ef, type: 3}
+--- !u!1 &572382293
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 572382294}
+  m_Layer: 0
+  m_Name: GameObject
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &572382294
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 572382293}
+  serializedVersion: 2
+  m_LocalRotation: {x: -0.23034123, y: 0.51835483, z: -0.34232464, w: 0.74904275}
+  m_LocalPosition: {x: 936.39417, y: 351.4522, z: -225.95645}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 1096213351}
+  m_LocalEulerAnglesHint: {x: -0.128, y: 69.649, z: -48.686}
 --- !u!4 &572917732 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: 3327440404566659752, guid: 21e7026a4a060ff4483470ab3002a942, type: 3}
@@ -130306,7 +130337,8 @@ Transform:
   m_LocalPosition: {x: 0, y: 3, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
-  m_Children: []
+  m_Children:
+  - {fileID: 572382294}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!114 &1096213352
@@ -180027,8 +180059,8 @@ MonoBehaviour:
   duracionIdaVuelta: 0.6
   segundosMirando: 2.5
   bloquearDuranteZoom: []
-  intro: {fileID: 0}
-  agujero: {fileID: 0}
+  intro: {fileID: 1752427763}
+  agujero: {fileID: 1930385775}
   gasolinera: {fileID: 0}
   cartera: {fileID: 0}
   jugador: {fileID: 0}
@@ -180036,6 +180068,10 @@ MonoBehaviour:
   manguera: {fileID: 0}
   mirarPrimerasMonedas: 1
   segundosMirandoMonedas: 2.5
+  planoGasolinera: {fileID: 572382294}
+  fovPlanoGasolinera: 60
+  duracionViajePlano: 0.5
+  soloGirarHaciaPayzone: 0
   tamanoEncuadreMonedas: 2.5
   fovMaximoEnfoque: 35
   esperaMaximaRepostaje: 3
@@ -226109,6 +226145,17 @@ NavMeshObstacle:
   m_CarveOnlyStationary: 1
   m_Center: {x: 0, y: 0, z: 0}
   m_TimeToStationary: 0.5
+--- !u!114 &1930385775 stripped
+MonoBehaviour:
+  m_CorrespondingSourceObject: {fileID: 42381141607798866, guid: dadb5d8481fd28c49ab5e83b940d6491, type: 3}
+  m_PrefabInstance: {fileID: 8598862604622014586}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 515134965}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0befaafc6f2f9874382fcfa7464593cd, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
 --- !u!1001 &1930862977
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -258234,7 +258281,7 @@ PrefabInstance:
       objectReference: {fileID: 2100000, guid: 6aa00f6831697754292759a89773574b, type: 2}
     - target: {fileID: 4688991039484542888, guid: dadb5d8481fd28c49ab5e83b940d6491, type: 3}
       propertyPath: m_LocalPosition.y
-      value: -6.37
+      value: -11
       objectReference: {fileID: 0}
     - target: {fileID: 5501430723983525210, guid: dadb5d8481fd28c49ab5e83b940d6491, type: 3}
       propertyPath: m_Mesh

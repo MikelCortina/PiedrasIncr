@@ -211,6 +211,41 @@ public class VariacionAlbedo : MonoBehaviour
         }
     }
 
+    /// <summary>
+    /// Escribe en 'material' (una copia, nunca el compartido) lo mismo que este script aplica al hueco 'indice'
+    /// de su renderer. Para copias del modelo que no llevan el script, como la moneda de la mano.
+    /// Devuelve false si no hay configuración para ese hueco.
+    /// </summary>
+    public bool AplicarAMaterial(Material material, int indice)
+    {
+        if (material == null || configuraciones == null) return false;
+        bool aplicado = false;
+        foreach (ConfiguracionMaterial config in configuraciones)
+        {
+            if (config.indiceMaterial != indice) continue;
+            aplicado = true;
+
+            material.SetColor("_BaseColor", config.nuevoColor);
+            if (config.nuevaTextura != null) material.SetTexture("_BaseMap", config.nuevaTextura);
+
+            material.SetColor("_ColorDim", config.colorSombreado);
+            material.SetFloat("_SelfShadingSize", config.selfShadingSize);
+            material.SetFloat("_ShadowEdgeSize", config.edgeSize);
+            material.SetFloat("_Flatness", config.localizedShading);
+
+            material.SetColor("_OutlineColor", config.colorContorno);
+            material.SetFloat("_OutlineWidth", config.grosorContorno);
+
+            if (config.modificarSombras)
+            {
+                material.SetFloat("_UnityShadowPower", config.shadowPower);
+                material.SetColor("_UnityShadowColor", config.shadowColor);
+                material.SetFloat("_UnityShadowSharpness", Mathf.Max(1f, config.shadowSharpness));
+            }
+        }
+        return aplicado;
+    }
+
 #if UNITY_EDITOR
     // Al reimportar una textura, el MaterialPropertyBlock sigue apuntando a la versión descargada
     // y el objeto se ve negro hasta el siguiente OnEnable. Tras cada importación se vuelve a aplicar.

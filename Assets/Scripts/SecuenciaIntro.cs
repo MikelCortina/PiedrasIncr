@@ -111,11 +111,21 @@ public class SecuenciaIntro : MonoBehaviour
     public AgarrarManguera manguera;
 
     [Header("Primeras monedas")]
-    [Tooltip("La primera vez que salen monedas (partida nueva), la cámara gira hacia el PayZone y mira cómo salen.")]
+    [Tooltip("La primera vez que salen monedas (partida nueva), la cámara se aleja y enseña toda la gasolinera " +
+             "(desde la nave hasta el PayZone). Colócalo con Tools > PiedrasIncr > Plano general de la gasolinera.")]
     public bool mirarPrimerasMonedas = true;
-    [Tooltip("Segundos mirando las monedas antes de devolver la cámara.")]
+    [Tooltip("Segundos quieta en el plano general antes de devolver la cámara al jugador.")]
     public float segundosMirandoMonedas = 2.5f;
-    [Tooltip("Tamaño (m) de la zona que se encuadra alrededor de la ranura. Más grande = menos zoom.")]
+    [Tooltip("Punto (posición + rotación) desde el que se ve toda la gasolinera. " +
+             "Vacío = se calcula solo para encuadrar la nave aparcada y el PayZone.")]
+    public Transform planoGasolinera;
+    [Tooltip("FOV de la cámara en el plano general.")]
+    [Range(20f, 100f)] public float fovPlanoGasolinera = 60f;
+    [Tooltip("Segundos que tarda la cámara en ir del jugador al plano general (y en volver).")]
+    public float duracionViajePlano = 1.4f;
+    [Tooltip("Antiguo: en vez del plano general, solo gira hacia la ranura del PayZone.")]
+    public bool soloGirarHaciaPayzone = false;
+    [Tooltip("(Solo con 'Solo girar hacia PayZone') Tamaño (m) de la zona encuadrada alrededor de la ranura.")]
     public float tamanoEncuadreMonedas = 2.5f;
 
     [Header("Enfoque de cámara (opción 'Enfocar' de cada frase)")]
@@ -176,6 +186,7 @@ public class SecuenciaIntro : MonoBehaviour
         BotroDice.OnLineaTerminada += AlTerminarLinea;
         DianaBloop.OnActivada += AlActivarDiana;
         AgujeroSimple.OnMonedasEscupidas += AlEscupirMonedas;
+        AgujeroSimple.EsperaAntesDePagar = AlPagarPiedra;
     }
 
     private void OnDisable()
@@ -192,6 +203,7 @@ public class SecuenciaIntro : MonoBehaviour
         BotroDice.OnLineaTerminada -= AlTerminarLinea;
         DianaBloop.OnActivada -= AlActivarDiana;
         AgujeroSimple.OnMonedasEscupidas -= AlEscupirMonedas;
+        if (AgujeroSimple.EsperaAntesDePagar == AlPagarPiedra) AgujeroSimple.EsperaAntesDePagar = null;
         if (cartera != null) cartera.OnMonedasCambiadas -= AlCambiarMonedas;
     }
 
@@ -215,12 +227,57 @@ public class SecuenciaIntro : MonoBehaviour
 
     private bool primerasMonedasVistas;
     private bool zoomMonedasEnCurso;
+    private bool planoLlegado;
 
+    private bool PrimerasMonedasPendientes(int cantidad)
+    {
+        if (!mirarPrimerasMonedas || primerasMonedasVistas || cantidad <= 0 || !isActiveAndEnabled) return false;
+        // Partida cargada: ya las vio en su día.
+        return GuardadoPartidaJuego.InicioActual != GuardadoPartidaJuego.TipoInicio.PartidaCargada;
+    }
+
+    // Plano general: el agujero pregunta antes de pagar la piedra. La primera vez, la cámara sale hacia el plano
+    // y las monedas y la gasolina por los tubos esperan a que llegue.
+    private IEnumerator AlPagarPiedra(AgujeroSimple agujeroPago, int cantidad)
+    {
+        if (soloGirarHaciaPayzone || !PrimerasMonedasPendientes(cantidad)) return null;
+        Vector3 posPlano;
+        Quaternion rotPlano;
+        if (!ObtenerPlanoGasolinera(out posPlano, out rotPlano)) return null;
+
+        primerasMonedasVistas = true;
+        planoLlegado = false;
+        zoomMonedasEnCurso = true;
+        StartCoroutine(MirarPlanoPrimeraPiedra(posPlano, rotPlano));
+        return EsperarLlegadaPlano();
+    }
+
+    private IEnumerator EsperarLlegadaPlano()
+    {
+        // Tope de seguridad: si algo corta el plano, la piedra paga igual.
+        float limite = Time.time + duracionViajePlano + 4f;
+        while (!planoLlegado && zoomMonedasEnCurso && Time.time < limite) yield return null;
+    }
+
+    private IEnumerator MirarPlanoPrimeraPiedra(Vector3 posPlano, Quaternion rotPlano)
+    {
+        // Se espera a que termine el paso de meter la piedra (al acabar restaura la cámara)
+        // y a que no haya otro enfoque en marcha.
+        yield return null;
+        yield return null;
+        while (zoomActivo) yield return null;
+
+        Registrar("Primera piedra: plano general de la gasolinera; las monedas y la gasolina esperan a la cámara.");
+        yield return HacerPlano(posPlano, rotPlano, fovPlanoGasolinera, "Plano gasolinera",
+                                new WaitForSeconds(segundosMirandoMonedas), () => planoLlegado = true);
+        planoLlegado = true;
+        zoomMonedasEnCurso = false;
+    }
+
+    // Solo para el modo antiguo ('Solo girar hacia PayZone'): gira cuando ya están saliendo las monedas.
     private void AlEscupirMonedas(AgujeroSimple agujeroMonedas, Vector3 salida, int cantidad)
     {
-        if (!mirarPrimerasMonedas || primerasMonedasVistas || cantidad <= 0) return;
-        // Partida cargada: ya las vio en su día.
-        if (GuardadoPartidaJuego.InicioActual == GuardadoPartidaJuego.TipoInicio.PartidaCargada) return;
+        if (!PrimerasMonedasPendientes(cantidad)) return;
         primerasMonedasVistas = true;
         StartCoroutine(MirarPrimerasMonedas(salida));
     }
@@ -228,8 +285,6 @@ public class SecuenciaIntro : MonoBehaviour
     private IEnumerator MirarPrimerasMonedas(Vector3 salida)
     {
         zoomMonedasEnCurso = true;
-        // Se espera a que termine el paso de meter la piedra (al acabar restaura la cámara)
-        // y a que no haya otro enfoque en marcha.
         yield return null;
         yield return null;
         while (zoomActivo) yield return null;
@@ -238,6 +293,103 @@ public class SecuenciaIntro : MonoBehaviour
         Bounds zona = new Bounds(salida, Vector3.one * Mathf.Max(0.5f, tamanoEncuadreMonedas));
         yield return HacerZoom(zona, "Primeras monedas", fovMaximoEnfoque, new WaitForSeconds(segundosMirandoMonedas));
         zoomMonedasEnCurso = false;
+    }
+
+    /// <summary>Lanza el plano general ahora mismo (botón "Probar" de la herramienta, solo en Play).</summary>
+    public void ProbarPlanoGasolinera()
+    {
+        if (!Application.isPlaying) return;
+        Vector3 pos;
+        Quaternion rot;
+        if (!ObtenerPlanoGasolinera(out pos, out rot)) { Registrar("Plano gasolinera: no hay punto ni nave/PayZone para calcularlo."); return; }
+        StartCoroutine(HacerPlano(pos, rot, fovPlanoGasolinera, "Plano gasolinera (prueba)", new WaitForSeconds(segundosMirandoMonedas)));
+    }
+
+    private bool ObtenerPlanoGasolinera(out Vector3 posicion, out Quaternion rotacion)
+    {
+        if (planoGasolinera != null)
+        {
+            posicion = planoGasolinera.position;
+            rotacion = planoGasolinera.rotation;
+            return true;
+        }
+        return CalcularPlanoAutomatico(out posicion, out rotacion);
+    }
+
+    /// <summary>
+    /// Encuadre automático: nave aparcada + agujero + PayZone, visto en diagonal desde arriba,
+    /// desde el lado en el que está el jugador. También lo usa la herramienta del editor como punto de partida.
+    /// </summary>
+    public bool CalcularPlanoAutomatico(out Vector3 posicion, out Quaternion rotacion)
+    {
+        posicion = Vector3.zero;
+        rotacion = Quaternion.identity;
+
+        if (intro == null) intro = FindFirstObjectByType<CambioCamaraIntro>();
+        if (agujero == null) agujero = FindFirstObjectByType<AgujeroSimple>();
+
+        bool hay = false;
+        Bounds caja = new Bounds();
+        void Anadir(Bounds b) { if (!hay) { caja = b; hay = true; } else caja.Encapsulate(b); }
+
+        // Nave: con el tamaño de su modelo, pero donde queda aparcada (en el editor aún está al principio del spline).
+        if (intro != null && intro.movimientoNave != null)
+        {
+            Transform nave = intro.movimientoNave.transform;
+            Bounds bn = new Bounds(nave.position, Vector3.one * 4f);
+            bool hayModelo = false;
+            foreach (Renderer r in nave.GetComponentsInChildren<Renderer>())
+            {
+                if (!hayModelo) { bn = r.bounds; hayModelo = true; }
+                else bn.Encapsulate(r.bounds);
+            }
+            if (intro.puntoAparcamientoNave != null) bn.center += intro.puntoAparcamientoNave.position - nave.position;
+            Anadir(bn);
+        }
+
+        Transform jugadorRef = jugador;
+        if (jugadorRef == null)
+        {
+            GameObject j = GameObject.FindGameObjectWithTag("Player");
+            if (j != null) jugadorRef = j.transform;
+        }
+
+        if (agujero != null)
+        {
+            Anadir(new Bounds(agujero.transform.position, Vector3.one * 2f));
+            GameObject payzone = GameObject.Find(agujero.nombrePayzone);
+            if (payzone != null)
+            {
+                Renderer rp = payzone.GetComponentInChildren<Renderer>();
+                Anadir(rp != null ? rp.bounds : new Bounds(payzone.transform.position, Vector3.one * 2f));
+            }
+        }
+        if (!hay) return false;
+
+        // Mirar perpendicular a la línea larga de la gasolinera, desde el lado del jugador, 35° desde arriba.
+        Vector3 tam = caja.size;
+        Vector3 ladoLargo = tam.x >= tam.z ? Vector3.right : Vector3.forward;
+        Vector3 haciaCamara = Vector3.Cross(ladoLargo, Vector3.up).normalized;
+        if (jugadorRef != null && Vector3.Dot(jugadorRef.position - caja.center, haciaCamara) < 0f) haciaCamara = -haciaCamara;
+
+        float radio = Mathf.Max(2f, caja.extents.magnitude);
+        float distancia = radio / Mathf.Sin(fovPlanoGasolinera * 0.5f * Mathf.Deg2Rad) * 0.85f;
+        Vector3 direccion = (haciaCamara * Mathf.Cos(35f * Mathf.Deg2Rad) + Vector3.up * Mathf.Sin(35f * Mathf.Deg2Rad)).normalized;
+        posicion = caja.center + direccion * distancia;
+        rotacion = Quaternion.LookRotation(caja.center - posicion, Vector3.up);
+        return true;
+    }
+
+    private void OnDrawGizmosSelected()
+    {
+        if (planoGasolinera == null) return;
+        Gizmos.color = new Color(1f, 0.6f, 0.1f, 0.9f);
+        Matrix4x4 antes = Gizmos.matrix;
+        Gizmos.matrix = Matrix4x4.TRS(planoGasolinera.position, planoGasolinera.rotation, Vector3.one);
+        Camera cam = Camera.main;
+        float aspecto = cam != null ? cam.aspect : 16f / 9f;
+        Gizmos.DrawFrustum(Vector3.zero, fovPlanoGasolinera, 60f, 0.3f, aspecto);
+        Gizmos.matrix = antes;
     }
 
     private void AlCambiarMonedas(int total)
@@ -339,6 +491,8 @@ public class SecuenciaIntro : MonoBehaviour
         }
 
         // 9 · Tras repostar: recoger la moneda (marcada)
+        // La primera vez la gasolina espera a que la cámara llegue al plano general: se cuenta desde que vuelve.
+        while (zoomMonedasEnCurso) yield return null;
         float limiteRepostaje = Time.time + esperaMaximaRepostaje;
         yield return new WaitUntil(() => Ocurrio(EvGasolina) || Time.time > limiteRepostaje);
         yield return EjecutarPaso(Paso.RecogerRestos, () => Ocurrio(EvMoneda));
@@ -773,6 +927,7 @@ public class SecuenciaIntro : MonoBehaviour
     private bool zoomActivo;
     private Camera camaraZoom;
     private Quaternion rotacionAntesZoom;
+    private Vector3 posicionAntesZoom;
     private float fovAntesZoom;
     private CamaraPrimeraPersona camaraFPSZoom;
     private bool camaraYaBloqueadaZoom;
@@ -789,6 +944,72 @@ public class SecuenciaIntro : MonoBehaviour
             yield break;
         }
 
+        BloquearParaZoom(cam);
+        Transform t = cam.transform;
+
+        // Mirar al centro del objetivo y ajustar el FOV para encuadrarlo.
+        Vector3 haciaObjetivo = objetivo.center - t.position;
+        Quaternion rotacionZoomMundo = Quaternion.LookRotation(haciaObjetivo, Vector3.up);
+        Quaternion rotacionZoom = t.parent != null ? Quaternion.Inverse(t.parent.rotation) * rotacionZoomMundo : rotacionZoomMundo;
+        float distancia = Mathf.Max(0.5f, haciaObjetivo.magnitude);
+        float tamano = Mathf.Max(objetivo.extents.x, objetivo.extents.y, objetivo.extents.z) * 2f;
+        float fovEncuadre = 2f * Mathf.Atan(tamano * 0.5f * margenEncuadre / distancia) * Mathf.Rad2Deg;
+        float fovObjetivo = Mathf.Clamp(fovEncuadre, fovMinimoZoom, Mathf.Min(fovMaximo, fovAntesZoom));
+
+        Registrar("Zoom a '" + nombre + "' a " + distancia.ToString("0.0") + " m, FOV " + fovObjetivo.ToString("0"));
+
+        yield return Interpolar(cam, rotacionAntesZoom, rotacionZoom, fovAntesZoom, fovObjetivo);
+        yield return mientras;
+        yield return Interpolar(cam, rotacionZoom, rotacionAntesZoom, fovObjetivo, fovAntesZoom);
+        RestaurarZoom();
+    }
+
+    // Saca la cámara de la cabeza del jugador hasta un punto del mundo (plano general), espera y vuelve.
+    private IEnumerator HacerPlano(Vector3 posicion, Quaternion rotacion, float fov, string nombre, object mientras, Action alLlegar = null)
+    {
+        RestaurarZoom();
+        Camera cam = Camera.main;
+        if (cam == null)
+        {
+            alLlegar?.Invoke();
+            yield return mientras;
+            yield break;
+        }
+
+        BloquearParaZoom(cam);
+        Transform t = cam.transform;
+        Vector3 posInicio = t.position;
+        Quaternion rotInicio = t.rotation;
+        Registrar("Plano '" + nombre + "' a " + Vector3.Distance(posInicio, posicion).ToString("0.0") + " m, FOV " + fov.ToString("0"));
+
+        yield return Viajar(cam, posInicio, rotInicio, fovAntesZoom, posicion, rotacion, fov);
+        alLlegar?.Invoke();
+        yield return mientras;
+        // Vuelta a donde esté ahora la cabeza (el jugador no se mueve, pero por si acaso).
+        Vector3 posVuelta = t.parent != null ? t.parent.TransformPoint(posicionAntesZoom) : posicionAntesZoom;
+        Quaternion rotVuelta = t.parent != null ? t.parent.rotation * rotacionAntesZoom : rotacionAntesZoom;
+        yield return Viajar(cam, posicion, rotacion, fov, posVuelta, rotVuelta, fovAntesZoom);
+        RestaurarZoom();
+    }
+
+    private IEnumerator Viajar(Camera cam, Vector3 posDesde, Quaternion rotDesde, float fovDesde,
+                               Vector3 posHasta, Quaternion rotHasta, float fovHasta)
+    {
+        float duracion = Mathf.Max(0.05f, duracionViajePlano);
+        float tiempo = 0f;
+        while (tiempo < duracion)
+        {
+            tiempo += Time.deltaTime;
+            float k = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(tiempo / duracion));
+            cam.transform.SetPositionAndRotation(Vector3.Lerp(posDesde, posHasta, k), Quaternion.Slerp(rotDesde, rotHasta, k));
+            cam.fieldOfView = Mathf.Lerp(fovDesde, fovHasta, k);
+            yield return null;
+        }
+    }
+
+    // Bloquea mirada y movimiento y guarda cómo estaba la cámara para RestaurarZoom.
+    private void BloquearParaZoom(Camera cam)
+    {
         // Bloquear la mirada (CamaraPrimeraPersona reescribe la rotación cada frame) y el movimiento.
         camaraZoom = cam;
         camaraFPSZoom = cam.GetComponent<CamaraPrimeraPersona>();
@@ -820,24 +1041,9 @@ public class SecuenciaIntro : MonoBehaviour
 
         Transform t = cam.transform;
         rotacionAntesZoom = t.localRotation;
+        posicionAntesZoom = t.localPosition;
         fovAntesZoom = cam.fieldOfView;
         zoomActivo = true;
-
-        // Mirar al centro del objetivo y ajustar el FOV para encuadrarlo.
-        Vector3 haciaObjetivo = objetivo.center - t.position;
-        Quaternion rotacionZoomMundo = Quaternion.LookRotation(haciaObjetivo, Vector3.up);
-        Quaternion rotacionZoom = t.parent != null ? Quaternion.Inverse(t.parent.rotation) * rotacionZoomMundo : rotacionZoomMundo;
-        float distancia = Mathf.Max(0.5f, haciaObjetivo.magnitude);
-        float tamano = Mathf.Max(objetivo.extents.x, objetivo.extents.y, objetivo.extents.z) * 2f;
-        float fovEncuadre = 2f * Mathf.Atan(tamano * 0.5f * margenEncuadre / distancia) * Mathf.Rad2Deg;
-        float fovObjetivo = Mathf.Clamp(fovEncuadre, fovMinimoZoom, Mathf.Min(fovMaximo, fovAntesZoom));
-
-        Registrar("Zoom a '" + nombre + "' a " + distancia.ToString("0.0") + " m, FOV " + fovObjetivo.ToString("0"));
-
-        yield return Interpolar(cam, rotacionAntesZoom, rotacionZoom, fovAntesZoom, fovObjetivo);
-        yield return mientras;
-        yield return Interpolar(cam, rotacionZoom, rotacionAntesZoom, fovObjetivo, fovAntesZoom);
-        RestaurarZoom();
     }
 
     // Deja la cámara y los controles como estaban antes del zoom.
@@ -848,6 +1054,7 @@ public class SecuenciaIntro : MonoBehaviour
         if (camaraZoom != null)
         {
             camaraZoom.transform.localRotation = rotacionAntesZoom;
+            camaraZoom.transform.localPosition = posicionAntesZoom;
             camaraZoom.fieldOfView = fovAntesZoom;
         }
         if (camaraFPSZoom != null) camaraFPSZoom.SetBloqueadaPorUI(camaraYaBloqueadaZoom);

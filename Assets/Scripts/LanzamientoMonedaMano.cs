@@ -219,7 +219,7 @@ public class LanzamientoMonedaMano : MonoBehaviour
             pieza.transform.localScale = mf.transform.lossyScale;
             pieza.AddComponent<MeshFilter>().sharedMesh = mf.sharedMesh;
             MeshRenderer copia = pieza.AddComponent<MeshRenderer>();
-            copia.sharedMaterials = MaterialesParaMano(mr.sharedMaterials);
+            copia.sharedMaterials = MaterialesParaMano(mr.sharedMaterials, mr.GetComponent<VariacionAlbedo>());
             copia.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
         }
 
@@ -300,17 +300,26 @@ public class LanzamientoMonedaMano : MonoBehaviour
 
     // Copia exacta del material de la moneda (mismos colores, degradado y contorno). Lo único que cambia
     // es que la dirección de la luz la marcamos nosotros cada frame (ver IluminarComoEnElSuelo).
-    private Material[] MaterialesParaMano(Material[] originales)
+    // Si la pieza del prefab lleva VariacionAlbedo (textura, colores, contorno...), se aplica igual a la copia:
+    // ese script pinta encima del material y la moneda de la mano no lo lleva.
+    private Material[] MaterialesParaMano(Material[] originales, VariacionAlbedo variacion)
     {
         Material[] resultado = new Material[originales.Length];
         for (int i = 0; i < originales.Length; i++)
         {
             Material original = originales[i];
             if (original == null) continue;
-            if (!materialesMano.TryGetValue(original, out Material copia))
+            Material copia = new Material(original) { name = original.name + " (mano)" };
+            // Con variación la copia es solo de esta pieza (otra pieza con el mismo material puede llevar otra).
+            bool variada = variacion != null && variacion.AplicarAMaterial(copia, i);
+            if (!variada && materialesMano.TryGetValue(original, out Material yaCopiado))
             {
-                copia = new Material(original) { name = original.name + " (mano)" };
-                materialesMano[original] = copia;
+                Destroy(copia);
+                copia = yaCopiado;
+            }
+            else
+            {
+                materialesMano[variada ? copia : original] = copia;
                 Color[] colores = new Color[PropiedadesColor.Length];
                 for (int c = 0; c < colores.Length; c++)
                     colores[c] = copia.HasProperty(PropiedadesColor[c]) ? copia.GetColor(PropiedadesColor[c]) : Color.white;
