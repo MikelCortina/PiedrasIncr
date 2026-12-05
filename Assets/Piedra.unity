@@ -27801,6 +27801,7 @@ MonoBehaviour:
   ejeGiroLocal: {x: 0, y: 0, z: -1}
   invertirGiroVisual: 0
   velocidadRetorno: 60
+  multiplicadorVelocidadApertura: 4
   objetoSecundario: {fileID: 317713708}
   rotacionObjetivoSecundario: {x: 0, y: 0, z: -95}
   bajadaEjeYSecundario: 0
@@ -47192,7 +47193,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::ConstruccionConMonedas
   tipo: 3
   nombre: TIENDA DE EDIFICIOS
-  idEconomia: 
+  idEconomia: TiendaEdificios
   niveles:
   - precio: 15
     piezasViejas: []
@@ -177781,7 +177782,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::ConstruccionConMonedas
   tipo: 1
   nombre: "GENERADOR DE ARA\xD1AS"
-  idEconomia: 
+  idEconomia: GeneradorAranas
   niveles:
   - precio: 30
     piezasViejas: []

@@ -5,8 +5,9 @@ using UnityEngine;
 using UnityEngine.UI;
 
 /// <summary>
-/// Se coloca en el GameObject de la zona trigger. Abre un panel con cinco
-/// botones de compra (todas las construcciones).
+/// Se coloca en el GameObject de la zona trigger. Al pulsar E abre la tienda de estructuras:
+/// la holográfica (TiendaHolograficaEdificios, que se añade sola) o, si esa está desactivada,
+/// el panel antiguo con cinco botones de compra.
 /// </summary>
 [RequireComponent(typeof(Collider))]
 public class TiendaEdificiosTrigger : MonoBehaviour
@@ -49,6 +50,22 @@ public class TiendaEdificiosTrigger : MonoBehaviour
     private bool avisoVisible;
 
     private bool JugadorEnZona => collidersJugador.Count > 0;
+
+    /// <summary>El jugador está dentro de la zona de la tienda.</summary>
+    public bool JugadorCerca => JugadorEnZona;
+    public bool EstaAbierta => abierta;
+
+    private TiendaHolograficaEdificios holografica;
+
+    // La tienda holográfica, si está puesta y activada (si no, se usa el panel antiguo).
+    private TiendaHolograficaEdificios Holografica
+    {
+        get
+        {
+            if (holografica == null) holografica = GetComponent<TiendaHolograficaEdificios>();
+            return holografica != null && holografica.enabled ? holografica : null;
+        }
+    }
 
     private void Start()
     {
@@ -137,12 +154,20 @@ public class TiendaEdificiosTrigger : MonoBehaviour
 
     public void AbrirTienda()
     {
-        if (!PuedeUsarTienda() || abierta || panelTienda == null || inventario == null)
+        TiendaHolograficaEdificios holo = Holografica;
+        if (!PuedeUsarTienda() || abierta || inventario == null || (holo == null && panelTienda == null))
             return;
 
         abierta = true;
         MenuTienda.Abrir();
         if (sistemaConstruccion != null) sistemaConstruccion.BloquearPorTienda(true);
+
+        if (holo != null)
+        {
+            holo.Mostrar();
+            return;
+        }
+
         panelTienda.SetActive(true);
         if (textoResultado != null) textoResultado.text = "Compra unidades para colocarlas con el martillo.";
         ActualizarFilas();
@@ -152,6 +177,7 @@ public class TiendaEdificiosTrigger : MonoBehaviour
     {
         if (!abierta) return;
         abierta = false;
+        if (holografica != null) holografica.Ocultar();
         if (panelTienda != null) panelTienda.SetActive(false);
         if (sistemaConstruccion != null) sistemaConstruccion.BloquearPorTienda(false);
         MenuTienda.Cerrar();

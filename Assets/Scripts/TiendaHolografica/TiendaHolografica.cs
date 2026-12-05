@@ -307,7 +307,12 @@ public class TiendaHolografica : MonoBehaviour
         if (estudio == null) ConstruirEstudio();
 
         lienzo.gameObject.SetActive(true);
-        if (camaraEstudio != null) camaraEstudio.enabled = true;
+        if (camaraEstudio != null)
+        {
+            // La otra tienda holográfica puede compartir la capa del estudio y quitársela a esta cámara.
+            if (capaEstudio >= 0) camaraEstudio.cullingMask = 1 << capaEstudio;
+            camaraEstudio.enabled = true;
+        }
         estado = Estado.Abriendo;
         tEstado = 0f;
         Refrescar();
@@ -341,8 +346,10 @@ public class TiendaHolografica : MonoBehaviour
     {
         tarjetas.Clear();
         tarjetas.Add(new Tarjeta { nombre = nombreFusil, principal = TiendaTrabajo.Articulo.Fusil });
-        // Con el nivel unificado del Torbellino no hay botones sueltos de alcance y movilidad.
-        bool torbellinoUnificado = tienda != null && tienda.herramientaTorbellino != null && tienda.herramientaTorbellino.nivelesUnificados;
+        // Los botones sueltos de alcance y movilidad solo salen si el Torbellino NO usa el nivel unificado
+        // (si no se encuentra el Torbellino, tampoco: sin él esas mejoras no se pueden comprar).
+        HerramientaTorbellino torbellino = BuscarTorbellino();
+        bool torbellinoUnificado = torbellino == null || torbellino.nivelesUnificados;
         tarjetas.Add(new Tarjeta
         {
             nombre = nombreTorbellino,
@@ -356,6 +363,15 @@ public class TiendaHolografica : MonoBehaviour
             tarjetas.Add(new Tarjeta { nombre = nombreMartillo, principal = TiendaTrabajo.Articulo.Martillo });
         tarjetas.Add(new Tarjeta { nombre = nombreBotas, principal = TiendaTrabajo.Articulo.Botas });
         tarjetas.Add(new Tarjeta { nombre = nombreJetpack, principal = TiendaTrabajo.Articulo.Jetpack });
+    }
+
+    private HerramientaTorbellino BuscarTorbellino()
+    {
+        if (tienda != null && tienda.herramientaTorbellino != null) return tienda.herramientaTorbellino;
+        GestorEquipamiento equipo = tienda != null && tienda.gestorEquipamiento != null
+            ? tienda.gestorEquipamiento : FindAnyObjectByType<GestorEquipamiento>();
+        if (equipo != null && equipo.herramientaTorbellino != null) return equipo.herramientaTorbellino;
+        return FindAnyObjectByType<HerramientaTorbellino>(FindObjectsInactive.Include);
     }
 
     // Artículo que compra el botón grande ahora mismo (el Imán pasa a "alcance" tras comprarlo).
@@ -419,7 +435,7 @@ public class TiendaHolografica : MonoBehaviour
         }
     }
 
-    private static void PonerTexto(TMP_Text destino, string texto)
+    internal static void PonerTexto(TMP_Text destino, string texto)
     {
         if (destino == null) return;
         texto = texto ?? "";
@@ -674,7 +690,7 @@ public class TiendaHolografica : MonoBehaviour
         }
     }
 
-    private static float EaseOutBack(float x)
+    internal static float EaseOutBack(float x)
     {
         const float c1 = 1.70158f, c3 = c1 + 1f;
         return 1f + c3 * Mathf.Pow(x - 1f, 3f) + c1 * Mathf.Pow(x - 1f, 2f);
@@ -943,7 +959,16 @@ public class TiendaHolografica : MonoBehaviour
         {
             t.extras = null;
             t.nombresExtras = null;
-            foreach (Button b in extrasEncontrados) if (b != null) b.gameObject.SetActive(false);
+            bool habiaExtras = false;
+            foreach (Button b in extrasEncontrados)
+                if (b != null) { b.gameObject.SetActive(false); habiaExtras = true; }
+
+            // El botón grande estaba estrecho y a un lado para dejar sitio a los pequeños: centrado y ancho.
+            if (habiaExtras && t.boton != null)
+            {
+                RectTransform r = (RectTransform)t.boton.transform;
+                ReajustarBoton(r, new Vector2(0f, r.anchoredPosition.y), new Vector2(AnchoBotonComprar, r.sizeDelta.y));
+            }
             return true;
         }
 
@@ -962,6 +987,35 @@ public class TiendaHolografica : MonoBehaviour
         return true;
     }
 
+    // Ancho del botón COMPRAR cuando va solo en la tarjeta (el mismo que crea ConstruirTarjeta).
+    private const float AnchoBotonComprar = 300f;
+
+    // Mueve y cambia de tamaño un botón creado con Boton(), recolocando su marco (los 4 "Borde").
+    private static void ReajustarBoton(RectTransform boton, Vector2 posicion, Vector2 tamano)
+    {
+        boton.anchoredPosition = posicion;
+        boton.sizeDelta = tamano;
+        foreach (Transform hijo in boton)
+        {
+            if (hijo.name != "Borde") continue;
+            RectTransform b = (RectTransform)hijo;
+            Vector2 p = b.anchoredPosition;
+            bool horizontal = b.sizeDelta.x > b.sizeDelta.y;
+            if (horizontal)
+            {
+                float grosor = b.sizeDelta.y;
+                b.anchoredPosition = new Vector2(0f, Mathf.Sign(p.y) * tamano.y * 0.5f);
+                b.sizeDelta = new Vector2(tamano.x + grosor, grosor);
+            }
+            else
+            {
+                float grosor = b.sizeDelta.x;
+                b.anchoredPosition = new Vector2(Mathf.Sign(p.x) * tamano.x * 0.5f, 0f);
+                b.sizeDelta = new Vector2(grosor, tamano.y + grosor);
+            }
+        }
+    }
+
     // El brillo neón de los textos es un material que se crea al jugar (no se puede guardar en la
     // escena). Se pone solo a los textos que siguen con el material normal de su fuente.
     private void AplicarBrilloTexto(Transform raiz)
@@ -978,7 +1032,7 @@ public class TiendaHolografica : MonoBehaviour
     }
 
     // Busca por nombre en toda la jerarquía (primero lo más cercano a la raíz).
-    private static Transform BuscarTransform(Transform raiz, string nombre)
+    internal static Transform BuscarTransform(Transform raiz, string nombre)
     {
         if (raiz == null) return null;
         Queue<Transform> pendientes = new Queue<Transform>();
@@ -995,7 +1049,7 @@ public class TiendaHolografica : MonoBehaviour
         return null;
     }
 
-    private static T Buscar<T>(Transform raiz, string nombre) where T : Component
+    internal static T Buscar<T>(Transform raiz, string nombre) where T : Component
     {
         Transform encontrado = BuscarTransform(raiz, nombre);
         return encontrado != null ? encontrado.GetComponent<T>() : null;
@@ -1031,14 +1085,14 @@ public class TiendaHolografica : MonoBehaviour
 
     // ----- utilidades de UI -----
 
-    private static T Crear<T>(string nombre, Transform padre) where T : Component
+    internal static T Crear<T>(string nombre, Transform padre) where T : Component
     {
         GameObject go = new GameObject(nombre, typeof(RectTransform));
         go.transform.SetParent(padre, false);
         return typeof(T) == typeof(RectTransform) ? go.GetComponent<T>() : go.AddComponent<T>();
     }
 
-    private static void Estirar(RectTransform r)
+    internal static void Estirar(RectTransform r)
     {
         r.anchorMin = Vector2.zero;
         r.anchorMax = Vector2.one;
@@ -1046,7 +1100,7 @@ public class TiendaHolografica : MonoBehaviour
         r.offsetMax = Vector2.zero;
     }
 
-    private static void Colocar(RectTransform r, Vector2 posicion, Vector2 tamano, Vector2 pivote)
+    internal static void Colocar(RectTransform r, Vector2 posicion, Vector2 tamano, Vector2 pivote)
     {
         r.anchorMin = r.anchorMax = new Vector2(0.5f, 0.5f);
         r.pivot = pivote;
@@ -1114,7 +1168,7 @@ public class TiendaHolografica : MonoBehaviour
     }
 
     // Marco de 4 líneas alrededor de un rectángulo centrado en su padre.
-    private static Image[] Marco(RectTransform padre, Vector2 tamano, float grosor, Color color)
+    internal static Image[] Marco(RectTransform padre, Vector2 tamano, float grosor, Color color)
     {
         Image[] lados = new Image[4];
         Vector2[] pos =
@@ -1138,7 +1192,7 @@ public class TiendaHolografica : MonoBehaviour
     }
 
     // Esquinas en "L" por fuera, como un visor.
-    private static void Esquinas(RectTransform padre, Vector2 tamano, float largo, float grosor, Color color, float separacion)
+    internal static void Esquinas(RectTransform padre, Vector2 tamano, float largo, float grosor, Color color, float separacion)
     {
         for (int sx = -1; sx <= 1; sx += 2)
         {
@@ -1157,7 +1211,7 @@ public class TiendaHolografica : MonoBehaviour
         }
     }
 
-    private static Texture2D TexturaLineas()
+    internal static Texture2D TexturaLineas()
     {
         Texture2D t = new Texture2D(1, 4, TextureFormat.RGBA32, false);
         t.SetPixels(new[] { Color.white, new Color(1f, 1f, 1f, 0f), new Color(1f, 1f, 1f, 0f), new Color(1f, 1f, 1f, 0.4f) });
@@ -1167,7 +1221,7 @@ public class TiendaHolografica : MonoBehaviour
         return t;
     }
 
-    private static Color ConAlfa(Color c, float a)
+    internal static Color ConAlfa(Color c, float a)
     {
         c.a = a;
         return c;
@@ -1293,14 +1347,14 @@ public class TiendaHolografica : MonoBehaviour
         }
     }
 
-    private static int BuscarCapaLibre()
+    internal static int BuscarCapaLibre()
     {
         for (int i = 31; i >= 8; i--)
             if (string.IsNullOrEmpty(LayerMask.LayerToName(i))) return i;
         return -1;
     }
 
-    private static void AplicarCapa(GameObject go, int capa)
+    internal static void AplicarCapa(GameObject go, int capa)
     {
         if (capa < 0) return;
         foreach (Transform t in go.GetComponentsInChildren<Transform>(true)) t.gameObject.layer = capa;
@@ -1374,7 +1428,7 @@ public class TiendaHolografica : MonoBehaviour
     }
 
     // Activo respecto a la raíz copiada (la raíz puede estar desactivada si la herramienta no está equipada).
-    private static bool VisibleDentroDe(Transform t, Transform raiz)
+    internal static bool VisibleDentroDe(Transform t, Transform raiz)
     {
         for (Transform actual = t; actual != null && actual != raiz; actual = actual.parent)
             if (!actual.gameObject.activeSelf) return false;
@@ -1449,7 +1503,7 @@ public class TiendaHolografica : MonoBehaviour
     }
 
     // Centra el modelo en su celda y lo escala para que quepa.
-    private static void Ajustar(Transform modelo, Transform pivote, float tamanoMaximo)
+    internal static void Ajustar(Transform modelo, Transform pivote, float tamanoMaximo)
     {
         modelo.position = Vector3.zero;
         modelo.rotation = Quaternion.identity;
@@ -1571,7 +1625,7 @@ public class TiendaHolografica : MonoBehaviour
 
     // ----- mallas procedurales -----
 
-    private static Mesh Corona(float interior, float exterior, int segmentos, float alfaDentro, float alfaFuera)
+    internal static Mesh Corona(float interior, float exterior, int segmentos, float alfaDentro, float alfaFuera)
     {
         Vector3[] v = new Vector3[segmentos * 2 + 2];
         Color[] c = new Color[v.Length];
@@ -1598,7 +1652,7 @@ public class TiendaHolografica : MonoBehaviour
     }
 
     // Rayos en abanico sobre el suelo: cuñas que se desvanecen hacia fuera.
-    private static Mesh Rayos(float interior, float exterior, int cantidad)
+    internal static Mesh Rayos(float interior, float exterior, int cantidad)
     {
         List<Vector3> v = new List<Vector3>();
         List<Color> c = new List<Color>();
@@ -1623,7 +1677,7 @@ public class TiendaHolografica : MonoBehaviour
     }
 
     // Haz de luz: cono abierto que se desvanece hacia arriba.
-    private static Mesh Cono(float radioAbajo, float radioArriba, float alto, int segmentos)
+    internal static Mesh Cono(float radioAbajo, float radioArriba, float alto, int segmentos)
     {
         Vector3[] v = new Vector3[(segmentos + 1) * 2];
         Color[] c = new Color[v.Length];

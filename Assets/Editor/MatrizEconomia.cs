@@ -145,9 +145,7 @@ public class MatrizEconomia : EditorWindow
     {
         foreach (ConstruccionConMonedas c in Buscar<ConstruccionConMonedas>())
         {
-            string nombre = Titulo(c.nombre);
-            if (c.tipo == ConstruccionConMonedas.Tipo.TiendaEdificios) nombre += " (mesa de crafteo)";
-            Fila f = NuevaFila(SeccionMapa, nombre, c);
+            Fila f = NuevaFila(SeccionMapa, NombreConstruccion(c), c);
             f.niveles = () => c.niveles != null ? c.niveles.Count : 0;
             Enlazar(f, true, () => c.idEconomia,
                 n => Mathf.Max(1, c.niveles[n - 1].precio),
@@ -168,7 +166,8 @@ public class MatrizEconomia : EditorWindow
 
         foreach (DesbloqueoProcesadoraMonedas d in Buscar<DesbloqueoProcesadoraMonedas>())
         {
-            Fila f = NuevaFila(SeccionMapa, "Procesadora", d);
+            Fila f = NuevaFila(SeccionMapa, "Procesadora fija (construir y mejorar)", d);
+            f.nota = "objeto '" + d.name + "' de la escena";
             f.niveles = () => 3;
             f.leer = n => n == 1 ? d.monedasNecesarias : n == 2 ? d.precioNivel2 : d.precioNivel3;
             f.escribir = (n, v) => CambiarEscena(d, () =>
@@ -201,7 +200,7 @@ public class MatrizEconomia : EditorWindow
         TiendaTrabajo t = Primero<TiendaTrabajo>();
         if (t != null)
         {
-            Fila f = NuevaFila(SeccionMapa, "Arañas (bots)", t);
+            Fila f = NuevaFila(SeccionMapa, "Tienda de arañas: comprar araña", t);
             f.niveles = () => DelExcel(t.usarEconomiaDemo, EconomiaDemo.Ids.Bot, 1) ? economia.NivelesMax(EconomiaDemo.Ids.Bot)
                                                                                    : Mathf.Max(1, t.preciosBots != null ? t.preciosBots.Count : 0);
             Enlazar(f, t.usarEconomiaDemo, () => EconomiaDemo.Ids.Bot,
@@ -212,8 +211,20 @@ public class MatrizEconomia : EditorWindow
                     while (t.preciosBots.Count < n) t.preciosBots.Add(t.precioBotFallback);
                     t.preciosBots[n - 1] = Mathf.Max(1, v);
                 }));
-            f.nota = "precio de la araña nº N · se compran en el panel del Generador de Arañas";
+            f.nota = "precio de la araña nº N · se compran en el panel de la tienda de arañas";
             f.fueraDemo = MotivoFueraDeDemo(EconomiaDemo.Ids.Bot);
+        }
+    }
+
+    // Nombre con el que se reconoce cada edificio de la escena.
+    private static string NombreConstruccion(ConstruccionConMonedas c)
+    {
+        switch (c.tipo)
+        {
+            case ConstruccionConMonedas.Tipo.GeneradorAranas: return "Tienda de arañas (reparar y mejorar)";
+            case ConstruccionConMonedas.Tipo.TiendaEdificios: return "Mesa de crafteo de estructuras (reparar y mejorar)";
+            case ConstruccionConMonedas.Tipo.Fisionador: return "Fisionador (reparar y mejorar)";
+            default: return Titulo(c.nombre);
         }
     }
 
@@ -309,10 +320,26 @@ public class MatrizEconomia : EditorWindow
                 Enlazar(f, inv.usarEconomiaDemo, () => id, n => a.precioMonedas,
                         (n, v) => CambiarEscena(inv, () => a.precioMonedas = Mathf.Max(1, v)));
                 if (porUnidad) f.cambiarNiveles = nuevo => CambiarNivelesExcel(id, nuevo);
-                f.nota = (porUnidad ? "sube con cada unidad (después se agota)" : "mismo precio cada unidad") +
+                f.nota = (!porUnidad ? "mismo precio cada unidad"
+                          : inv.comprasInfinitas ? "sube con cada unidad; después de la última, infinitas a ese precio"
+                          : "sube con cada unidad; después de la última, AGOTADO") +
                          " · máx. " + a.maximoEnMochila + " en la mochila";
+                f.fueraDemo = MotivoEstructuraOculta(a.tipo);
             }
         }
+    }
+
+    // La tienda holográfica de estructuras puede ocultar tipos (Edificio.mostrar desmarcado).
+    private static string MotivoEstructuraOculta(SistemaConstruccion.TipoEdificio tipo)
+    {
+        foreach (TiendaHolograficaEdificios t in Buscar<TiendaHolograficaEdificios>())
+        {
+            if (!t.enabled || t.edificios == null) continue;
+            foreach (TiendaHolograficaEdificios.Edificio e in t.edificios)
+                if (e != null && e.tipo == tipo && !e.mostrar)
+                    return "la tienda de estructuras no la enseña (TiendaHolograficaEdificios › mostrar)";
+        }
+        return null;
     }
 
     private static string NombreEstructura(SistemaConstruccion.TipoEdificio tipo)

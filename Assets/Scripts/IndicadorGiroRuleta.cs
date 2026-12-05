@@ -160,7 +160,8 @@ public class IndicadorGiroRuleta : MonoBehaviour
         fase = Mathf.Repeat(fase + dt * vueltasPorSegundo * ritmo, 1f);
         faseMarcas = Mathf.Repeat(faseMarcas + dt * 0.03f * ritmo, 1f);
 
-        bool mostrar = !abierta && (girando || DebeVerse());
+        // Bloqueada (falta la manguera): sin flechas de giro, ya avisa la propia ruleta.
+        bool mostrar = !abierta && !ruleta.Bloqueada && (girando || DebeVerse());
         alfa = Mathf.MoveTowards(alfa, mostrar ? 1f : 0f, dt * velocidadFundido);
     }
 

@@ -74,6 +74,13 @@ public class AgarrarManguera : MonoBehaviour
     [Tooltip("Aviso que sale al acercar la boquilla a la toma con la válvula cerrada.")]
     public string textoValvulaCerrada = "ABRE LA VÁLVULA PRIMERO";
 
+    [Header("Tapa del agujero")]
+    [Tooltip("Ruleta de la tapa del agujero, que no se puede abrir hasta enchufar la manguera. " +
+             "Vacío = la RuletaInteractivaGasoil más cercana al agujero (AgujeroSimple).")]
+    public RuletaInteractivaGasoil tapaAgujero;
+    [Tooltip("Si está marcado, la tapa del agujero no gira hasta que la manguera esté enchufada.")]
+    public bool bloquearTapaAgujeroHastaConectar = true;
+
     [Header("Cambio al conectar")]
     [Tooltip("Objeto que se activa al conectar la manguera (ej: una manguera estática ya enchufada)")]
     public GameObject objetoActivarAlConectar;
@@ -149,6 +156,36 @@ public class AgarrarManguera : MonoBehaviour
     void Start()
     {
         gestorEquipamiento = FindFirstObjectByType<GestorEquipamiento>();
+
+        // La tapa del agujero queda bloqueada hasta que esta manguera se enchufe.
+        if (bloquearTapaAgujeroHastaConectar)
+        {
+            if (tapaAgujero == null) tapaAgujero = BuscarTapaAgujero();
+            if (exigirValvulaAbierta && valvulaRequerida == null) valvulaRequerida = BuscarValvulaMasCercana();
+            if (tapaAgujero != null && exigirValvulaAbierta && tapaAgujero == valvulaRequerida)
+            {
+                Debug.LogWarning("[Manguera] La ruleta más cercana al agujero es la misma válvula que hay que abrir " +
+                                 "para enchufar la manguera: no se bloquea (asigna 'tapaAgujero' a mano).", this);
+            }
+            else if (tapaAgujero != null && tapaAgujero.mangueraRequerida == null)
+            {
+                tapaAgujero.mangueraRequerida = this;
+            }
+        }
+    }
+
+    RuletaInteractivaGasoil BuscarTapaAgujero()
+    {
+        AgujeroSimple agujero = FindAnyObjectByType<AgujeroSimple>();
+        if (agujero == null) return null;
+        RuletaInteractivaGasoil mejor = null;
+        float mejorDistancia = float.MaxValue;
+        foreach (RuletaInteractivaGasoil r in FindObjectsByType<RuletaInteractivaGasoil>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+        {
+            float d = (r.transform.position - agujero.transform.position).sqrMagnitude;
+            if (d < mejorDistancia) { mejorDistancia = d; mejor = r; }
+        }
+        return mejor;
     }
 
     void Update()

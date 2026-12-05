@@ -184,7 +184,7 @@ public class ConstruccionConMonedas : MonoBehaviour
             tipo = Tipo.GeneradorAranas;
             giroAntena = 180f; // copiada sale con la pantalla hacia atrás
             nombre = "GENERADOR DE ARAÑAS";
-            idEconomia = "";
+            idEconomia = EconomiaDemo.Ids.GeneradorAranas;
             CrearNiveles(30, 60, 120);
             if (partesRuinas == null || partesRuinas.Length == 0) partesRuinas = generador.objetosBloqueado;
         }
@@ -201,7 +201,7 @@ public class ConstruccionConMonedas : MonoBehaviour
         {
             tipo = Tipo.TiendaEdificios;
             nombre = "TIENDA DE EDIFICIOS";
-            idEconomia = "";
+            idEconomia = EconomiaDemo.Ids.TiendaEdificios;
             CrearNiveles(15, 30, 60);
         }
     }

@@ -85,8 +85,14 @@ public class InventarioEdificios : MonoBehaviour
     public Cartera cartera;
 
     [Header("Economía demo v2")]
-    [Tooltip("Cintas (Rampa) y Paredes: la unidad k cuesta EconomiaDemo.Coste(id, k), hasta el máximo del Excel (10).")]
+    [Tooltip("Todas las estructuras (Rampa = Cinta, Pared, Libre, Procesadora, Ventilador): la unidad k cuesta " +
+             "EconomiaDemo.Coste(id, k), hasta el máximo del Excel. Sin su fila en el Excel se usa 'precioMonedas'.")]
     public bool usarEconomiaDemo = true;
+
+    [Tooltip("Se pueden comprar unidades sin fin: pasado el último nivel del Excel, cada unidad cuesta " +
+             "lo mismo que la del último nivel. Desmarcado = al llegar al último nivel sale AGOTADO. " +
+             "(El máximo en la mochila se sigue respetando.)")]
+    public bool comprasInfinitas = true;
 
     public static string IdEconomia(SistemaConstruccion.TipoEdificio tipo)
     {
@@ -94,6 +100,9 @@ public class InventarioEdificios : MonoBehaviour
         {
             case SistemaConstruccion.TipoEdificio.Rampa: return EconomiaDemo.Ids.Cinta;
             case SistemaConstruccion.TipoEdificio.Pared: return EconomiaDemo.Ids.Pared;
+            case SistemaConstruccion.TipoEdificio.Libre: return EconomiaDemo.Ids.Libre;
+            case SistemaConstruccion.TipoEdificio.Procesadora: return EconomiaDemo.Ids.Procesadora;
+            case SistemaConstruccion.TipoEdificio.Ventilador: return EconomiaDemo.Ids.Ventilador;
             default: return null;
         }
     }
@@ -112,7 +121,12 @@ public class InventarioEdificios : MonoBehaviour
 
         string id = IdEconomia(tipo);
         int k = a.CompradasTotal + 1;
-        if (k > ProveedorEconomia.Actual.NivelesMax(id)) return -1;
+        int maximo = ProveedorEconomia.Actual.NivelesMax(id);
+        if (k > maximo)
+        {
+            if (!comprasInfinitas) return -1;
+            k = maximo; // pasado el último nivel, cuesta lo mismo que el último
+        }
         return ProveedorEconomia.Actual.Coste(id, k);
     }
 

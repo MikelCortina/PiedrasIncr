@@ -23,9 +23,27 @@ public class RuletaInteractivaGasoil : MonoBehaviour
              "Con más vueltas va proporcionalmente más rápida: tarda lo mismo en volver.")]
     public float velocidadRetorno = 300f;
 
+    [Min(0.1f)]
+    [Tooltip("Multiplica la velocidad de la apertura (cuando ya se ha completado el giro y la tapa se abre). " +
+             "1 = igual que el desenroscado; 4 = cuatro veces más rápida. No cambia el desenroscado al soltar a medias.")]
+    public float multiplicadorVelocidadApertura = 1f;
+
     /// <summary>Grados totales de giro para abrir.</summary>
     public float AnguloObjetivo => Mathf.Max(1f, vueltasParaAbrir * 360f);
     private float VelocidadRetornoEfectiva => velocidadRetorno * AnguloObjetivo / AnguloReferenciaRetorno;
+    private float VelocidadAperturaEfectiva => VelocidadRetornoEfectiva * multiplicadorVelocidadApertura;
+
+    [Header("Bloqueo por manguera")]
+    [Tooltip("Manguera que hay que enchufar antes de poder girar esta ruleta. " +
+             "Vacío = sin bloqueo (la tapa del agujero la recibe sola de la manguera al empezar).")]
+    public AgarrarManguera mangueraRequerida;
+    [Tooltip("Aviso que sale al intentar girarla sin la manguera enchufada.")]
+    public string textoMangueraDesconectada = "CONECTA LA MANGUERA PRIMERO";
+    [Tooltip("Segundos que se queda el aviso tras soltar la ruleta.")]
+    [Min(0.1f)] public float duracionAvisoBloqueo = 1.5f;
+
+    /// <summary>No se puede girar porque falta enchufar la manguera.</summary>
+    public bool Bloqueada => estadoActual == EstadoRuleta.Girando && mangueraRequerida != null && !mangueraRequerida.Conectada;
 
     [Header("Segundo Objeto (Activación)")]
     [Tooltip("El objeto que rotará al alcanzar el objetivo")]
@@ -86,6 +104,11 @@ public class RuletaInteractivaGasoil : MonoBehaviour
 
     // Progreso del efecto de "Vaciado" (Descarga del LED y bajada del eje Y)
     private float progresoVaciado = 1f;
+
+    // Aviso de "conecta la manguera" al intentar girarla bloqueada.
+    private float tiempoIntentoBloqueado = -999f;
+    private float alfaAvisoBloqueo;
+    private GUIStyle estiloAvisoBloqueo;
 
     void Start()
     {
@@ -169,13 +192,13 @@ public class RuletaInteractivaGasoil : MonoBehaviour
             }
 
             // B. La ruleta se desenrosca a velocidad constante
-            gradosAcumuladosGiro = Mathf.MoveTowards(gradosAcumuladosGiro, 0f, VelocidadRetornoEfectiva * Time.deltaTime);
+            gradosAcumuladosGiro = Mathf.MoveTowards(gradosAcumuladosGiro, 0f, VelocidadAperturaEfectiva * Time.deltaTime);
             AplicarRotacionRuleta();
 
             // C. El objeto secundario se ROTA abriéndose
             if (objetoSecundario != null)
             {
-                float tiempoDeRetornoTotal = AnguloObjetivo / VelocidadRetornoEfectiva;
+                float tiempoDeRetornoTotal = AnguloObjetivo / VelocidadAperturaEfectiva;
                 float velocidadProgresoSecundario = 1f / tiempoDeRetornoTotal;
 
                 progresoSecundario = Mathf.MoveTowards(progresoSecundario, 1f, velocidadProgresoSecundario * Time.deltaTime);
@@ -206,6 +229,13 @@ public class RuletaInteractivaGasoil : MonoBehaviour
     {
         // Si no estamos en la fase normal de giro, ignoramos el input del jugador por completo
         if (estadoActual != EstadoRuleta.Girando) return;
+
+        // Sin la manguera enchufada no gira: solo se avisa.
+        if (Bloqueada)
+        {
+            tiempoIntentoBloqueado = Time.unscaledTime;
+            return;
+        }
 
         estaSiendoGirada = true;
         UltimoDeltaGiro = deltaGiro;
@@ -259,6 +289,41 @@ public class RuletaInteractivaGasoil : MonoBehaviour
         Vector3 ejeMundo = transform.TransformDirection(ejeGiroLocal);
         float signo = Vector3.Dot(ejeMundo, camara.transform.forward) < 0f ? -1f : 1f;
         signoVisual = invertirGiroVisual ? -signo : signo;
+    }
+
+    void LateUpdate()
+    {
+        bool mostrar = Bloqueada && Time.unscaledTime - tiempoIntentoBloqueado < duracionAvisoBloqueo;
+        alfaAvisoBloqueo = Mathf.MoveTowards(alfaAvisoBloqueo, mostrar ? 1f : 0f, Time.unscaledDeltaTime / 0.15f);
+    }
+
+    // Aviso junto a la mira (mismo estilo que los avisos de la manguera).
+    void OnGUI()
+    {
+        if (Event.current.type != EventType.Repaint || alfaAvisoBloqueo <= 0.001f ||
+            string.IsNullOrEmpty(textoMangueraDesconectada))
+            return;
+
+        TemaUINeon tema = TemaUINeon.Actual;
+        Color aviso = tema != null ? tema.colorNeonBajo : new Color(1f, 0.3f, 0.34f);
+        Color placa = tema != null ? tema.colorPlaca : new Color(0.035f, 0.025f, 0.09f, 0.88f);
+
+        float e = Screen.height / 1080f;
+        float a = alfaAvisoBloqueo * alfaAvisoBloqueo * (3f - 2f * alfaAvisoBloqueo);
+        float parpadeo = Mathf.Repeat(Time.unscaledTime * 2.5f, 1f) < 0.6f ? 1f : 0.55f;
+
+        if (estiloAvisoBloqueo == null)
+            estiloAvisoBloqueo = new GUIStyle(GUI.skin.label) { wordWrap = false, clipping = TextClipping.Overflow };
+        Font fuente = tema != null ? TemaUINeon.FuenteHUD() : null;
+        if (fuente != null) estiloAvisoBloqueo.font = fuente;
+        estiloAvisoBloqueo.fontSize = Mathf.Max(8, Mathf.RoundToInt(18f * e));
+        float ancho = estiloAvisoBloqueo.CalcSize(new GUIContent(textoMangueraDesconectada)).x + 32f * e;
+
+        Rect r = new Rect(Screen.width * 0.5f - ancho * 0.5f, Screen.height * 0.5f + 48f * e, ancho, 36f * e);
+        EstiloNeonIMGUI.Rectangulo(r, EstiloNeonIMGUI.ConAlfa(placa, placa.a * a), 4f * e);
+        EstiloNeonIMGUI.BordeNeon(r, EstiloNeonIMGUI.ConAlfa(aviso, 0.8f * a * parpadeo), e, 4f * e);
+        EstiloNeonIMGUI.TextoNeon(estiloAvisoBloqueo, r, textoMangueraDesconectada, 18f * e, TextAnchor.MiddleCenter,
+                                  EstiloNeonIMGUI.ConAlfa(aviso, a * parpadeo), 1f);
     }
 
     void ActualizarLed(float progreso)
