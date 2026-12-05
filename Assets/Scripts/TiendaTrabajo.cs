@@ -1338,7 +1338,7 @@ public class TiendaTrabajo : MonoBehaviour
     /// las guardadas. Salen en pausa y aparcadas, como recién compradas.
     /// Devuelve cuántas se han creado.
     /// </summary>
-    public int RestaurarBots(int cantidadGuardada)
+    public int RestaurarBots(int cantidadGuardada, List<DemoBotSaveData> ajustes = null)
     {
         if (gestorBots == null)
             gestorBots = GestorBots.Instancia != null
@@ -1383,8 +1383,57 @@ public class TiendaTrabajo : MonoBehaviour
             creados++;
         }
 
+        if (ajustes != null && ajustes.Count > 0)
+        {
+            List<ConfiguracionBot> bots = gestorBots.ObtenerBotsOrdenados();
+            int n = Mathf.Min(bots.Count, ajustes.Count);
+
+            for (int i = 0; i < n; i++)
+            {
+                DemoBotSaveData a = ajustes[i];
+                ConfiguracionBot c = bots[i];
+                if (a == null || c == null) continue;
+
+                c.destinoTrabajo = (ConfiguracionBot.DestinoTrabajo)a.destino;
+                c.purezaDirectaAgujero = Mathf.Clamp(a.purezaDirectaAgujero, 0f, 100f);
+                c.SetVelocidad(Mathf.Clamp(a.velocidad, 1f, 5f));
+                c.SetPrioridadRecogida((ConfiguracionBot.PrioridadRecogida)a.prioridad);
+                c.purezaMinima = 0f;
+                c.purezaMaxima = 100f;
+                c.SetPurezaMinima(a.purezaMinima);
+                c.SetPurezaMaxima(a.purezaMaxima);
+                c.SetIgnorarPiedrasEnMovimiento(a.ignorarPiedrasEnMovimiento);
+            }
+
+            // El modo, cuando cada araña ya ha hecho su Start (aparece aparcada y en pausa).
+            MonoBehaviour lanzador = isActiveAndEnabled ? (MonoBehaviour)this : gestorBots;
+            lanzador.StartCoroutine(AplicarModosBotsRestaurados(bots, ajustes));
+        }
+
         ActualizarTienda();
         return creados;
+    }
+
+    private System.Collections.IEnumerator AplicarModosBotsRestaurados(
+        List<ConfiguracionBot> bots, List<DemoBotSaveData> ajustes)
+    {
+        yield return null;
+        yield return null;
+
+        int n = Mathf.Min(bots.Count, ajustes.Count);
+        for (int i = 0; i < n; i++)
+        {
+            ConfiguracionBot c = bots[i];
+            DemoBotSaveData a = ajustes[i];
+            if (c == null || a == null) continue;
+
+            switch ((ConfiguracionBot.ModoBot)a.modo)
+            {
+                case ConfiguracionBot.ModoBot.Trabajar: c.SetModoTrabajar(); break;
+                case ConfiguracionBot.ModoBot.Parking: c.SetModoParking(); break;
+                default: c.SetModoPausa(); break;
+            }
+        }
     }
 
 

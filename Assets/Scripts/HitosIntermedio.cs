@@ -74,9 +74,40 @@ public class HitosIntermedio : MonoBehaviour
         if (marcador != null) marcador.Quitar();
     }
 
+    private GuardadoPartidaJuego guardado;
+    private bool guardadoBuscado;
+
+    // Para el guardado.
+    public List<string> Dichos() { return new List<string>(dichos); }
+    public int PiedrasTragadas => piedrasTragadas;
+
+    /// <summary>Carga de partida: lo ya dicho no se repite y el minuto sigue el tiempo total jugado.</summary>
+    public void Restaurar(IEnumerable<string> idsDichos, int tragadas)
+    {
+        dichos.Clear();
+        if (idsDichos != null)
+            foreach (string id in idsDichos)
+                if (!string.IsNullOrEmpty(id)) dichos.Add(id);
+
+        piedrasTragadas = Mathf.Max(0, tragadas);
+        ultimoMinuto = MinutoDePartida();
+    }
+
+    // Minuto de la partida entera (lo guardado + esta sesión), no solo desde que se cargó la escena.
+    private int MinutoDePartida()
+    {
+        if (!guardadoBuscado)
+        {
+            guardadoBuscado = true;
+            guardado = FindAnyObjectByType<GuardadoPartidaJuego>();
+        }
+        double segundos = guardado != null ? guardado.SegundosJugados : Time.timeSinceLevelLoad;
+        return Mathf.FloorToInt((float)(segundos / 60.0));
+    }
+
     private void Update()
     {
-        int minuto = Mathf.FloorToInt(Time.timeSinceLevelLoad / 60f);
+        int minuto = MinutoDePartida();
         if (minuto <= ultimoMinuto) return;
         ultimoMinuto = minuto;
         BotroHabla.Lanzar(GuionBotro.Cuando.MinutoDePartida, null, minuto);
@@ -84,6 +115,8 @@ public class HitosIntermedio : MonoBehaviour
 
     private void AlTerminarTutorial()
     {
+        // Partida cargada: el tutorial se da por hecho al empezar, Botro ya lo celebró en su día.
+        if (GuardadoPartidaJuego.InicioActual == GuardadoPartidaJuego.TipoInicio.PartidaCargada) return;
         BotroHabla.Lanzar(GuionBotro.Cuando.TutorialTerminado);
     }
 
