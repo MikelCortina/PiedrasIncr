@@ -152,11 +152,11 @@ public class MatrizEconomia : EditorWindow
                 f.fueraDemo = MotivoFueraDeDemo(f.excel.id);
                 switch (f.excel.id)
                 {
-                    case EconomiaDemo.Ids.Cinta: f.nota = Unir(f.nota, "= Rampa en la Tienda de Estructuras (precio por unidad)"); break;
-                    case EconomiaDemo.Ids.Pared: f.nota = Unir(f.nota, "= Pared en la Tienda de Estructuras (precio por unidad)"); break;
-                    case EconomiaDemo.Ids.Libre: f.nota = Unir(f.nota, "= Libre en la Tienda de Estructuras (precio por unidad)"); break;
-                    case EconomiaDemo.Ids.Procesadora: f.nota = Unir(f.nota, "= Procesadora en la Tienda de Estructuras (precio por unidad)"); break;
-                    case EconomiaDemo.Ids.Ventilador: f.nota = Unir(f.nota, "= Ventilador en la Tienda de Estructuras (precio por unidad)"); break;
+                    case EconomiaDemo.Ids.Cinta: f.nota = Unir(f.nota, "= Rampa en la Tienda de Estructuras" + NotaUnidades()); break;
+                    case EconomiaDemo.Ids.Pared: f.nota = Unir(f.nota, "= Pared en la Tienda de Estructuras" + NotaUnidades()); break;
+                    case EconomiaDemo.Ids.Libre: f.nota = Unir(f.nota, "= Libre en la Tienda de Estructuras" + NotaUnidades()); break;
+                    case EconomiaDemo.Ids.Procesadora: f.nota = Unir(f.nota, "= Procesadora en la Tienda de Estructuras" + NotaUnidades()); break;
+                    case EconomiaDemo.Ids.Ventilador: f.nota = Unir(f.nota, "= Ventilador en la Tienda de Estructuras" + NotaUnidades()); break;
                     case EconomiaDemo.Ids.GeneradorAranas: f.nota = Unir(f.nota, "Reparar las ruinas (nivel 1) y mejorarlo"); break;
                     case EconomiaDemo.Ids.TiendaEdificios: f.nota = Unir(f.nota, "Reparar las ruinas (nivel 1) y mejorarla"); break;
                 }
@@ -195,6 +195,14 @@ public class MatrizEconomia : EditorWindow
             default:
                 return null;
         }
+    }
+
+    // Cada nivel es una unidad comprada; con compras infinitas, pasado el último se repite su precio.
+    private static string NotaUnidades()
+    {
+        foreach (InventarioEdificios inv in Buscar<InventarioEdificios>())
+            if (inv.comprasInfinitas) return " (Nv = unidad; después del último, infinitas a ese precio)";
+        return " (Nv = unidad; después del último, AGOTADO)";
     }
 
     private static string Unir(string a, string b) => string.IsNullOrEmpty(a) ? b : a + " · " + b;

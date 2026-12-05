@@ -89,6 +89,11 @@ public class InventarioEdificios : MonoBehaviour
              "EconomiaDemo.Coste(id, k), hasta el máximo del Excel. Sin su fila en el Excel se usa 'precioMonedas'.")]
     public bool usarEconomiaDemo = true;
 
+    [Tooltip("Se pueden comprar unidades sin fin: pasado el último nivel del Excel, cada unidad cuesta " +
+             "lo mismo que la del último nivel. Desmarcado = al llegar al último nivel sale AGOTADO. " +
+             "(El máximo en la mochila se sigue respetando.)")]
+    public bool comprasInfinitas = true;
+
     public static string IdEconomia(SistemaConstruccion.TipoEdificio tipo)
     {
         switch (tipo)
@@ -116,7 +121,12 @@ public class InventarioEdificios : MonoBehaviour
 
         string id = IdEconomia(tipo);
         int k = a.CompradasTotal + 1;
-        if (k > ProveedorEconomia.Actual.NivelesMax(id)) return -1;
+        int maximo = ProveedorEconomia.Actual.NivelesMax(id);
+        if (k > maximo)
+        {
+            if (!comprasInfinitas) return -1;
+            k = maximo; // pasado el último nivel, cuesta lo mismo que el último
+        }
         return ProveedorEconomia.Actual.Coste(id, k);
     }
 
