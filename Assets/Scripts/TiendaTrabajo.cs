@@ -1330,6 +1330,114 @@ public class TiendaTrabajo : MonoBehaviour
 
 
     // =====================================================
+    // BOT - RESTAURAR AL CARGAR PARTIDA
+    // =====================================================
+
+    /// <summary>
+    /// Carga de partida: crea, sin cobrar, las arañas que faltan hasta tener
+    /// las guardadas. Salen en pausa y aparcadas, como recién compradas.
+    /// Devuelve cuántas se han creado.
+    /// </summary>
+    public int RestaurarBots(int cantidadGuardada, List<DemoBotSaveData> ajustes = null)
+    {
+        if (gestorBots == null)
+            gestorBots = GestorBots.Instancia != null
+                ? GestorBots.Instancia
+                : FindFirstObjectByType<GestorBots>();
+
+        if (gestorBots == null)
+            throw new System.InvalidOperationException("No se ha encontrado GestorBots.");
+
+        if (prefabBot == null)
+            throw new System.InvalidOperationException("TiendaTrabajo: falta asignar el Prefab Bot.");
+
+        int objetivo = Mathf.Clamp(cantidadGuardada, 0, Mathf.Max(0, maximoBots));
+        int creados = 0;
+
+        while (gestorBots.ObtenerCantidadBots() < objetivo)
+        {
+            GeneradorAranas generador = GeneradorActivo;
+            Transform origen = puntoSpawnBots != null
+                ? puntoSpawnBots
+                : generador != null ? generador.transform : transform;
+
+            GameObject nuevoBot = Instantiate(prefabBot, origen.position, origen.rotation);
+
+            BotRecolector recolector = nuevoBot.GetComponent<BotRecolector>();
+            if (recolector != null)
+            {
+                recolector.aparecerEnParkingAlIniciar = true;
+                recolector.empezarEnPausa = true;
+            }
+
+            ConfiguracionBot configuracion = nuevoBot.GetComponent<ConfiguracionBot>();
+            if (configuracion == null)
+            {
+                Destroy(nuevoBot);
+                throw new System.InvalidOperationException(
+                    "El Prefab Bot no tiene ConfiguracionBot: no se pueden restaurar las arañas.");
+            }
+
+            configuracion.modoActual = ConfiguracionBot.ModoBot.Pausa;
+            gestorBots.RegistrarBot(configuracion);
+            creados++;
+        }
+
+        if (ajustes != null && ajustes.Count > 0)
+        {
+            List<ConfiguracionBot> bots = gestorBots.ObtenerBotsOrdenados();
+            int n = Mathf.Min(bots.Count, ajustes.Count);
+
+            for (int i = 0; i < n; i++)
+            {
+                DemoBotSaveData a = ajustes[i];
+                ConfiguracionBot c = bots[i];
+                if (a == null || c == null) continue;
+
+                c.destinoTrabajo = (ConfiguracionBot.DestinoTrabajo)a.destino;
+                c.purezaDirectaAgujero = Mathf.Clamp(a.purezaDirectaAgujero, 0f, 100f);
+                c.SetVelocidad(Mathf.Clamp(a.velocidad, 1f, 5f));
+                c.SetPrioridadRecogida((ConfiguracionBot.PrioridadRecogida)a.prioridad);
+                c.purezaMinima = 0f;
+                c.purezaMaxima = 100f;
+                c.SetPurezaMinima(a.purezaMinima);
+                c.SetPurezaMaxima(a.purezaMaxima);
+                c.SetIgnorarPiedrasEnMovimiento(a.ignorarPiedrasEnMovimiento);
+            }
+
+            // El modo, cuando cada araña ya ha hecho su Start (aparece aparcada y en pausa).
+            MonoBehaviour lanzador = isActiveAndEnabled ? (MonoBehaviour)this : gestorBots;
+            lanzador.StartCoroutine(AplicarModosBotsRestaurados(bots, ajustes));
+        }
+
+        ActualizarTienda();
+        return creados;
+    }
+
+    private System.Collections.IEnumerator AplicarModosBotsRestaurados(
+        List<ConfiguracionBot> bots, List<DemoBotSaveData> ajustes)
+    {
+        yield return null;
+        yield return null;
+
+        int n = Mathf.Min(bots.Count, ajustes.Count);
+        for (int i = 0; i < n; i++)
+        {
+            ConfiguracionBot c = bots[i];
+            DemoBotSaveData a = ajustes[i];
+            if (c == null || a == null) continue;
+
+            switch ((ConfiguracionBot.ModoBot)a.modo)
+            {
+                case ConfiguracionBot.ModoBot.Trabajar: c.SetModoTrabajar(); break;
+                case ConfiguracionBot.ModoBot.Parking: c.SetModoParking(); break;
+                default: c.SetModoPausa(); break;
+            }
+        }
+    }
+
+
+    // =====================================================
     // ¿SE PUEDE COMPRAR UN BOT? (para mostrarlo en la UI)
     // =====================================================
 

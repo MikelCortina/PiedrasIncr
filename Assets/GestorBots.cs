@@ -174,6 +174,22 @@ public class GestorBots : MonoBehaviour
     }
 
 
+    /// <summary>Bots vivos ordenados por su número (BOT-01, BOT-02...).</summary>
+    public List<ConfiguracionBot> ObtenerBotsOrdenados()
+    {
+        LimpiarBotsInvalidos();
+
+        List<KeyValuePair<ConfiguracionBot, int>> pares =
+            new List<KeyValuePair<ConfiguracionBot, int>>(botsRegistrados);
+        pares.Sort((a, b) => a.Value.CompareTo(b.Value));
+
+        List<ConfiguracionBot> lista = new List<ConfiguracionBot>(pares.Count);
+        foreach (KeyValuePair<ConfiguracionBot, int> par in pares)
+            lista.Add(par.Key);
+        return lista;
+    }
+
+
     public bool EstaRegistrado(
         ConfiguracionBot bot)
     {

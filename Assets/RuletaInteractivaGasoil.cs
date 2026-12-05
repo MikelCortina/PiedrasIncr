@@ -276,6 +276,27 @@ public class RuletaInteractivaGasoil : MonoBehaviour
         ActualizarLed(Progreso);
     }
 
+    /// <summary>
+    /// Carga de partida: deja la ruleta ya abierta del todo (tapa girada, LED apagado), sin partículas ni animación.
+    /// </summary>
+    public void RestaurarAbierta()
+    {
+        estadoActual = EstadoRuleta.Completado;
+        estaSiendoGirada = false;
+        gradosAcumuladosGiro = 0f;
+        progresoVaciado = 0f;
+        progresoSecundario = 1f;
+        AplicarRotacionRuleta();
+
+        if (objetoSecundario != null)
+        {
+            objetoSecundario.localPosition = posicionOrigenSecundario;
+            objetoSecundario.localRotation = rotacionOrigenSecundario * Quaternion.Euler(rotacionObjetivoSecundario);
+        }
+
+        ActualizarLed(0f);
+    }
+
     private void AplicarRotacionRuleta()
     {
         transform.localRotation = rotacionOrigen * Quaternion.AngleAxis(gradosAcumuladosGiro * signoVisual, ejeGiroLocal);

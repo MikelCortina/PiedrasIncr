@@ -16,6 +16,21 @@ public static class BotroHabla
         dichos.Clear();
     }
 
+    /// <summary>Momentos de "solo una vez" ya dichos (para el guardado).</summary>
+    public static List<string> Dichos()
+    {
+        return new List<string>(dichos);
+    }
+
+    /// <summary>Carga de partida: marca como dichos estos momentos para que no se repitan.</summary>
+    public static void RestaurarDichos(IEnumerable<string> ids)
+    {
+        if (ids == null) return;
+        dichos.Clear(); // es estático: no arrastrar lo de otra partida de la misma sesión
+        foreach (string id in ids)
+            if (!string.IsNullOrEmpty(id)) dichos.Add(id);
+    }
+
     /// <summary>Algo ha pasado en la partida: Botro dice los momentos que encajan.</summary>
     /// <param name="compra">Compra: id de la mejora.</param>
     /// <param name="numero">Compra: nivel. PiedraMetida: número de piedra. MinutoDePartida: minuto.</param>

@@ -118,6 +118,41 @@ public sealed class DemoSaveData
     // Generador de Arañas, Fisionador, tienda de edificios... Partidas antiguas: lista vacía (en ruinas).
     public List<DemoConstruccionMonedasSaveData> construccionesConMonedas =
         new List<DemoConstruccionMonedasSaveData>();
+
+    // Botas y jetpack del jugador. Partidas antiguas: false (se dejan como están).
+    public bool hasMejorasJugador;
+    public int nivelBotas;
+    public int nivelJetpack;
+
+    // Arañas (Bots) compradas. Partidas antiguas: false (no se crea ninguna).
+    public bool hasBots;
+    public int cantidadBots;
+    // Modo y ajustes de cada araña, en orden (BOT-01, BOT-02...). Vacía = se quedan en pausa.
+    public List<DemoBotSaveData> bots = new List<DemoBotSaveData>();
+
+    // Gasolinera: ruletas abiertas (ruta en la jerarquía) y manguera enchufada.
+    public bool hasGasolinera;
+    public List<string> ruletasAbiertas = new List<string>();
+    public bool mangueraConectada;
+
+    // Botro: frases de "solo una vez" ya dichas y piedras metidas (para no repetirlas al cargar).
+    public bool hasBotro;
+    public List<string> frasesBotroDichas = new List<string>();
+    public List<string> hitosDichos = new List<string>();
+    public int piedrasTragadas;
+}
+
+[Serializable]
+public sealed class DemoBotSaveData
+{
+    public int modo;
+    public int destino;
+    public float purezaDirectaAgujero;
+    public float velocidad;
+    public int prioridad;
+    public float purezaMinima;
+    public float purezaMaxima;
+    public bool ignorarPiedrasEnMovimiento;
 }
 
 [Serializable]

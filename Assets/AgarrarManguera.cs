@@ -673,7 +673,19 @@ public class AgarrarManguera : MonoBehaviour
         rutinaRecogida = null;
     }
 
-    void ConectarANave()
+    /// <summary>
+    /// Carga de partida: deja la manguera ya enchufada a la nave (sin esperar a la válvula ni al retraso).
+    /// </summary>
+    public void RestaurarConectada()
+    {
+        if (conectada || puntoConexionNave == null) return;
+        if (rutinaRecogida != null) { StopCoroutine(rutinaRecogida); rutinaRecogida = null; }
+        volviendo = false;
+        if (rb == null) rb = GetComponent<Rigidbody>();
+        ConectarANave(true);
+    }
+
+    void ConectarANave(bool inmediato = false)
     {
         agarrada = false;
         conectada = true;
@@ -706,7 +718,7 @@ public class AgarrarManguera : MonoBehaviour
         Debug.Log("MANGUERA CONECTADA A LA NAVE");
         OnMangueraConectada?.Invoke();
 
-        if (retrasoCambioAlConectar > 0f)
+        if (retrasoCambioAlConectar > 0f && !inmediato)
             StartCoroutine(CambiarTrasRetraso(mangueraFisica));
         else
             CambiarPorObjetoConectado(mangueraFisica);
