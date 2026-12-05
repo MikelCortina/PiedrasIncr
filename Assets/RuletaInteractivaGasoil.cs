@@ -23,9 +23,15 @@ public class RuletaInteractivaGasoil : MonoBehaviour
              "Con más vueltas va proporcionalmente más rápida: tarda lo mismo en volver.")]
     public float velocidadRetorno = 300f;
 
+    [Min(0.1f)]
+    [Tooltip("Multiplica la velocidad de la apertura (cuando ya se ha completado el giro y la tapa se abre). " +
+             "1 = igual que el desenroscado; 4 = cuatro veces más rápida. No cambia el desenroscado al soltar a medias.")]
+    public float multiplicadorVelocidadApertura = 1f;
+
     /// <summary>Grados totales de giro para abrir.</summary>
     public float AnguloObjetivo => Mathf.Max(1f, vueltasParaAbrir * 360f);
     private float VelocidadRetornoEfectiva => velocidadRetorno * AnguloObjetivo / AnguloReferenciaRetorno;
+    private float VelocidadAperturaEfectiva => VelocidadRetornoEfectiva * multiplicadorVelocidadApertura;
 
     [Header("Bloqueo por manguera")]
     [Tooltip("Manguera que hay que enchufar antes de poder girar esta ruleta. " +
@@ -186,13 +192,13 @@ public class RuletaInteractivaGasoil : MonoBehaviour
             }
 
             // B. La ruleta se desenrosca a velocidad constante
-            gradosAcumuladosGiro = Mathf.MoveTowards(gradosAcumuladosGiro, 0f, VelocidadRetornoEfectiva * Time.deltaTime);
+            gradosAcumuladosGiro = Mathf.MoveTowards(gradosAcumuladosGiro, 0f, VelocidadAperturaEfectiva * Time.deltaTime);
             AplicarRotacionRuleta();
 
             // C. El objeto secundario se ROTA abriéndose
             if (objetoSecundario != null)
             {
-                float tiempoDeRetornoTotal = AnguloObjetivo / VelocidadRetornoEfectiva;
+                float tiempoDeRetornoTotal = AnguloObjetivo / VelocidadAperturaEfectiva;
                 float velocidadProgresoSecundario = 1f / tiempoDeRetornoTotal;
 
                 progresoSecundario = Mathf.MoveTowards(progresoSecundario, 1f, velocidadProgresoSecundario * Time.deltaTime);
