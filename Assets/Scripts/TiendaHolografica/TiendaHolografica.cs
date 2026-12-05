@@ -346,8 +346,10 @@ public class TiendaHolografica : MonoBehaviour
     {
         tarjetas.Clear();
         tarjetas.Add(new Tarjeta { nombre = nombreFusil, principal = TiendaTrabajo.Articulo.Fusil });
-        // Con el nivel unificado del Torbellino no hay botones sueltos de alcance y movilidad.
-        bool torbellinoUnificado = tienda != null && tienda.herramientaTorbellino != null && tienda.herramientaTorbellino.nivelesUnificados;
+        // Los botones sueltos de alcance y movilidad solo salen si el Torbellino NO usa el nivel unificado
+        // (si no se encuentra el Torbellino, tampoco: sin él esas mejoras no se pueden comprar).
+        HerramientaTorbellino torbellino = BuscarTorbellino();
+        bool torbellinoUnificado = torbellino == null || torbellino.nivelesUnificados;
         tarjetas.Add(new Tarjeta
         {
             nombre = nombreTorbellino,
@@ -361,6 +363,15 @@ public class TiendaHolografica : MonoBehaviour
             tarjetas.Add(new Tarjeta { nombre = nombreMartillo, principal = TiendaTrabajo.Articulo.Martillo });
         tarjetas.Add(new Tarjeta { nombre = nombreBotas, principal = TiendaTrabajo.Articulo.Botas });
         tarjetas.Add(new Tarjeta { nombre = nombreJetpack, principal = TiendaTrabajo.Articulo.Jetpack });
+    }
+
+    private HerramientaTorbellino BuscarTorbellino()
+    {
+        if (tienda != null && tienda.herramientaTorbellino != null) return tienda.herramientaTorbellino;
+        GestorEquipamiento equipo = tienda != null && tienda.gestorEquipamiento != null
+            ? tienda.gestorEquipamiento : FindAnyObjectByType<GestorEquipamiento>();
+        if (equipo != null && equipo.herramientaTorbellino != null) return equipo.herramientaTorbellino;
+        return FindAnyObjectByType<HerramientaTorbellino>(FindObjectsInactive.Include);
     }
 
     // Artículo que compra el botón grande ahora mismo (el Imán pasa a "alcance" tras comprarlo).
@@ -948,7 +959,16 @@ public class TiendaHolografica : MonoBehaviour
         {
             t.extras = null;
             t.nombresExtras = null;
-            foreach (Button b in extrasEncontrados) if (b != null) b.gameObject.SetActive(false);
+            bool habiaExtras = false;
+            foreach (Button b in extrasEncontrados)
+                if (b != null) { b.gameObject.SetActive(false); habiaExtras = true; }
+
+            // El botón grande estaba estrecho y a un lado para dejar sitio a los pequeños: centrado y ancho.
+            if (habiaExtras && t.boton != null)
+            {
+                RectTransform r = (RectTransform)t.boton.transform;
+                ReajustarBoton(r, new Vector2(0f, r.anchoredPosition.y), new Vector2(AnchoBotonComprar, r.sizeDelta.y));
+            }
             return true;
         }
 
@@ -965,6 +985,35 @@ public class TiendaHolografica : MonoBehaviour
             t.botonesExtra[i].onClick.AddListener(() => AlPulsar(t, articulo));
         }
         return true;
+    }
+
+    // Ancho del botón COMPRAR cuando va solo en la tarjeta (el mismo que crea ConstruirTarjeta).
+    private const float AnchoBotonComprar = 300f;
+
+    // Mueve y cambia de tamaño un botón creado con Boton(), recolocando su marco (los 4 "Borde").
+    private static void ReajustarBoton(RectTransform boton, Vector2 posicion, Vector2 tamano)
+    {
+        boton.anchoredPosition = posicion;
+        boton.sizeDelta = tamano;
+        foreach (Transform hijo in boton)
+        {
+            if (hijo.name != "Borde") continue;
+            RectTransform b = (RectTransform)hijo;
+            Vector2 p = b.anchoredPosition;
+            bool horizontal = b.sizeDelta.x > b.sizeDelta.y;
+            if (horizontal)
+            {
+                float grosor = b.sizeDelta.y;
+                b.anchoredPosition = new Vector2(0f, Mathf.Sign(p.y) * tamano.y * 0.5f);
+                b.sizeDelta = new Vector2(tamano.x + grosor, grosor);
+            }
+            else
+            {
+                float grosor = b.sizeDelta.x;
+                b.anchoredPosition = new Vector2(Mathf.Sign(p.x) * tamano.x * 0.5f, 0f);
+                b.sizeDelta = new Vector2(grosor, tamano.y + grosor);
+            }
+        }
     }
 
     // El brillo neón de los textos es un material que se crea al jugar (no se puede guardar en la
