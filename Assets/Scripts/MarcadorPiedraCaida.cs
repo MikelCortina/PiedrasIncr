@@ -16,9 +16,15 @@ public class MarcadorPiedraCaida : MonoBehaviour
     public float alturaSobrePiedra = 1.2f;
     [Tooltip("Más cerca que esto (metros) el icono se oculta: ya la tienes delante.")]
     public float distanciaOcultar = 2.5f;
+    [Tooltip("Segundos de juego que se ve el icono tras caerse la piedra (0 = hasta que se recoja). " +
+             "Con el juego en pausa no cuenta.")]
+    [Min(0f)] public float duracion = 15f;
+    [Tooltip("Segundos del fundido al desaparecer.")]
+    [Min(0.01f)] public float duracionFundidoSalida = 0.5f;
 
     private Transform objetivo;
     private float desde;
+    private float desdeJuego;
     private GUIStyle estiloTexto;
     private static Texture2D iconoPiedra;
 
@@ -28,6 +34,7 @@ public class MarcadorPiedraCaida : MonoBehaviour
     {
         objetivo = piedra;
         desde = Time.unscaledTime;
+        desdeJuego = Time.time;
         enabled = piedra != null;
     }
 
@@ -41,6 +48,15 @@ public class MarcadorPiedraCaida : MonoBehaviour
     {
         if (Event.current.type != EventType.Repaint || objetivo == null) return;
         if (!objetivo.gameObject.activeInHierarchy) return;
+
+        // Pasado su tiempo se apaga (un fundido corto al final).
+        float salida = 1f;
+        if (duracion > 0f)
+        {
+            float restante = duracion - (Time.time - desdeJuego);
+            if (restante <= 0f) { enabled = false; return; }
+            salida = Mathf.Clamp01(restante / duracionFundidoSalida);
+        }
         Camera cam = Camera.main;
         if (cam == null) return;
 
@@ -49,7 +65,7 @@ public class MarcadorPiedraCaida : MonoBehaviour
 
         TemaUINeon tema = TemaUINeon.Actual;
         float e = Screen.height / 1080f;
-        float a = Mathf.Clamp01((Time.unscaledTime - desde) / 0.3f);
+        float a = Mathf.Clamp01((Time.unscaledTime - desde) / 0.3f) * salida;
         if (iconoPiedra == null) iconoPiedra = CrearIcono(tema);
 
         Vector3 punto = objetivo.position + Vector3.up * alturaSobrePiedra;
