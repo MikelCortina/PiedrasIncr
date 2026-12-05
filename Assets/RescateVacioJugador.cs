@@ -55,6 +55,12 @@ public class RescateVacioJugador : MonoBehaviour
 
     public bool RescateActivo => estado != Estado.Normal;
 
+    /// <summary>True si ya se ha pisado algun suelo seguro desde el inicio o la ultima carga.</summary>
+    public bool TieneSueloSeguro => existeSueloSeguro;
+
+    /// <summary>Ultima posicion del jugador sobre suelo seguro (valida si TieneSueloSeguro).</summary>
+    public Vector3 UltimaPosicionSegura => ultimaPosicionSegura;
+
     private void Awake()
     {
         controller = GetComponent<CharacterController>();

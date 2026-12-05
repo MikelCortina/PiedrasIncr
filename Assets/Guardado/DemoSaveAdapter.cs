@@ -295,7 +295,7 @@ public static class DemoSaveAdapter
         if (d.faseLunar < 0)
             throw new InvalidOperationException("Fase lunar inválida.");
 
-        if (d.nivelBotas < 0 || d.nivelBotas > 3 || d.nivelJetpack < 0 || d.nivelJetpack > 4)
+        if (d.nivelBotas < 0 || d.nivelBotas > 1000 || d.nivelJetpack < 0 || d.nivelJetpack > 1000)
             throw new InvalidOperationException("Niveles de botas o jetpack inválidos.");
 
         if (d.cantidadBots < 0 || d.cantidadBots > MaximoBots)

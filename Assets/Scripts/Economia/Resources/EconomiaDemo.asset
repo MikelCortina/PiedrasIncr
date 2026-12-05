@@ -41,8 +41,12 @@ MonoBehaviour:
     nivelesMax: 5
     pagaCon: 0
     primerNivelGratis: 0
-    costesFijos: 000000002c010000840300008c0a0000a41f0000
+    costesFijos: 1e0000002c010000840300008c0a0000a41f0000
     extra: 0
+    sinLimite: 0
+    subeCadaUnidades: 1
+    sumaPorEscalon: 0
+    precioMaximo: 0
   - id: Torbellino
     costeBase: 20
     multiplicador: 2
@@ -51,14 +55,22 @@ MonoBehaviour:
     primerNivelGratis: 0
     costesFijos: 
     extra: 0
+    sinLimite: 0
+    subeCadaUnidades: 1
+    sumaPorEscalon: 0
+    precioMaximo: 0
   - id: Lanzapiedras
     costeBase: 30
     multiplicador: 2.5
     nivelesMax: 3
     pagaCon: 0
     primerNivelGratis: 1
-    costesFijos: 000000003c00000078000000
+    costesFijos: 010000003c00000078000000
     extra: 0
+    sinLimite: 0
+    subeCadaUnidades: 1
+    sumaPorEscalon: 0
+    precioMaximo: 0
   - id: ArmaLunar
     costeBase: 90
     multiplicador: 5
@@ -67,6 +79,10 @@ MonoBehaviour:
     primerNivelGratis: 0
     costesFijos: 
     extra: 0
+    sinLimite: 0
+    subeCadaUnidades: 1
+    sumaPorEscalon: 0
+    precioMaximo: 0
   - id: Fisionador
     costeBase: 300
     multiplicador: 1
@@ -75,6 +91,10 @@ MonoBehaviour:
     primerNivelGratis: 0
     costesFijos: 
     extra: 0
+    sinLimite: 0
+    subeCadaUnidades: 1
+    sumaPorEscalon: 0
+    precioMaximo: 0
   - id: MisilGrande
     costeBase: 8
     multiplicador: 1
@@ -83,6 +103,10 @@ MonoBehaviour:
     primerNivelGratis: 0
     costesFijos: 
     extra: 0
+    sinLimite: 0
+    subeCadaUnidades: 1
+    sumaPorEscalon: 0
+    precioMaximo: 0
   - id: Cinta
     costeBase: 100
     multiplicador: 1.3
@@ -91,6 +115,10 @@ MonoBehaviour:
     primerNivelGratis: 0
     costesFijos: 
     extra: 0
+    sinLimite: 1
+    subeCadaUnidades: 1
+    sumaPorEscalon: 0
+    precioMaximo: 0
   - id: Pared
     costeBase: 20
     multiplicador: 1.3
@@ -99,6 +127,10 @@ MonoBehaviour:
     primerNivelGratis: 0
     costesFijos: 
     extra: 0
+    sinLimite: 1
+    subeCadaUnidades: 1
+    sumaPorEscalon: 0
+    precioMaximo: 0
   - id: Botas
     costeBase: 5
     multiplicador: 5
@@ -107,6 +139,10 @@ MonoBehaviour:
     primerNivelGratis: 0
     costesFijos: 050000000a0000000f0000001400000019000000
     extra: 1
+    sinLimite: 0
+    subeCadaUnidades: 1
+    sumaPorEscalon: 0
+    precioMaximo: 0
   - id: Jetpack
     costeBase: 20
     multiplicador: 2
@@ -115,6 +151,10 @@ MonoBehaviour:
     primerNivelGratis: 0
     costesFijos: 190000003200000064000000c800000090010000
     extra: 1
+    sinLimite: 0
+    subeCadaUnidades: 1
+    sumaPorEscalon: 0
+    precioMaximo: 0
   - id: Iman
     costeBase: 3
     multiplicador: 1
@@ -123,6 +163,10 @@ MonoBehaviour:
     primerNivelGratis: 0
     costesFijos: 
     extra: 1
+    sinLimite: 0
+    subeCadaUnidades: 1
+    sumaPorEscalon: 0
+    precioMaximo: 0
   - id: ImanAlcance
     costeBase: 5
     multiplicador: 2
@@ -131,6 +175,10 @@ MonoBehaviour:
     primerNivelGratis: 1
     costesFijos: 
     extra: 1
+    sinLimite: 0
+    subeCadaUnidades: 1
+    sumaPorEscalon: 0
+    precioMaximo: 0
   - id: TorbellinoAlcance
     costeBase: 5
     multiplicador: 2
@@ -139,6 +187,10 @@ MonoBehaviour:
     primerNivelGratis: 1
     costesFijos: 
     extra: 1
+    sinLimite: 0
+    subeCadaUnidades: 1
+    sumaPorEscalon: 0
+    precioMaximo: 0
   - id: TorbellinoMovilidad
     costeBase: 5
     multiplicador: 2
@@ -147,6 +199,10 @@ MonoBehaviour:
     primerNivelGratis: 1
     costesFijos: 
     extra: 1
+    sinLimite: 0
+    subeCadaUnidades: 1
+    sumaPorEscalon: 0
+    precioMaximo: 0
   - id: Martillo
     costeBase: 10
     multiplicador: 1
@@ -155,6 +211,10 @@ MonoBehaviour:
     primerNivelGratis: 0
     costesFijos: 
     extra: 1
+    sinLimite: 0
+    subeCadaUnidades: 1
+    sumaPorEscalon: 0
+    precioMaximo: 0
   - id: Bot
     costeBase: 100
     multiplicador: 1
@@ -163,6 +223,10 @@ MonoBehaviour:
     primerNivelGratis: 0
     costesFijos: 6400000096000000c8000000fa000000
     extra: 1
+    sinLimite: 0
+    subeCadaUnidades: 1
+    sumaPorEscalon: 0
+    precioMaximo: 0
   - id: Libre
     costeBase: 20
     multiplicador: 1.3
@@ -171,6 +235,10 @@ MonoBehaviour:
     primerNivelGratis: 0
     costesFijos: 
     extra: 1
+    sinLimite: 1
+    subeCadaUnidades: 1
+    sumaPorEscalon: 0
+    precioMaximo: 0
   - id: Procesadora
     costeBase: 150
     multiplicador: 1.3
@@ -179,6 +247,10 @@ MonoBehaviour:
     primerNivelGratis: 0
     costesFijos: 
     extra: 1
+    sinLimite: 1
+    subeCadaUnidades: 1
+    sumaPorEscalon: 0
+    precioMaximo: 0
   - id: Ventilador
     costeBase: 60
     multiplicador: 1.3
@@ -187,6 +259,10 @@ MonoBehaviour:
     primerNivelGratis: 0
     costesFijos: 
     extra: 1
+    sinLimite: 1
+    subeCadaUnidades: 1
+    sumaPorEscalon: 0
+    precioMaximo: 0
   - id: GeneradorAranas
     costeBase: 30
     multiplicador: 2
@@ -195,6 +271,10 @@ MonoBehaviour:
     primerNivelGratis: 0
     costesFijos: 
     extra: 1
+    sinLimite: 0
+    subeCadaUnidades: 1
+    sumaPorEscalon: 0
+    precioMaximo: 0
   - id: TiendaEdificios
     costeBase: 15
     multiplicador: 2
@@ -203,6 +283,10 @@ MonoBehaviour:
     primerNivelGratis: 0
     costesFijos: 
     extra: 1
+    sinLimite: 0
+    subeCadaUnidades: 1
+    sumaPorEscalon: 0
+    precioMaximo: 0
   ordenCompras:
   - id: FusilMonedas
     nivel: 1
@@ -288,3 +372,4 @@ MonoBehaviour:
   - id: MisilGrande
     nivel: 1
     minutoPrevisto: 29.7
+  versionDatos: 3

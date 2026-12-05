@@ -9,7 +9,7 @@ using PiedrasIncr.Audio;
 /// 1. Bloqueado hasta comprarlo (precio de EconomiaDemo, id Fisionador = 300 monedas).
 /// 2. Solo acepta esferas perfectas (DesgastePiedra.EsEsferaPerfecta); el resto rebota con sonido de error.
 /// 3. Muestra el progreso "3 / 8" en un contador gigante visible desde lejos.
-/// 4. Al llegar a EconomiaDemo.esferasParaMisil expulsa el MISIL GRANDE, que el jugador lleva al CargadorMisil.
+/// 4. Al llegar a las esferas del precio 'MisilGrande' (Matriz de economía) expulsa el MISIL GRANDE, que el jugador lleva al CargadorMisil.
 /// </summary>
 [RequireComponent(typeof(Collider))]
 public class Fisionador : MonoBehaviour
@@ -53,7 +53,7 @@ public class Fisionador : MonoBehaviour
     [Header("Esferas")]
     [Tooltip("Etiqueta (Tag) de las piedras")]
     public string tagPiedra = "Piedra";
-    [Tooltip("Respaldo si no hay EconomiaDemo (Final > Esferas Para Misil).")]
+    [Tooltip("Respaldo si EconomiaDemo no tiene el precio 'MisilGrande'.")]
     [Min(1)] public int esferasParaMisilRespaldo = 8;
     [Tooltip("Tras expulsar un misil, vuelve a 0 / 8 para fabricar otro (una fase lunar por misil).")]
     public bool repetirTrasMisil = true;
@@ -174,8 +174,8 @@ public class Fisionador : MonoBehaviour
     {
         get
         {
-            int valor = ProveedorEconomia.Actual.esferasParaMisil;
-            return valor > 0 ? valor : esferasParaMisilRespaldo;
+            // Lo que diga la matriz de economía (MisilGrande); sin esa fila, el respaldo de aquí.
+            return Mathf.Max(1, ProveedorEconomia.Actual.CosteOPorDefecto(EconomiaDemo.Ids.MisilGrande, 1, esferasParaMisilRespaldo));
         }
     }
 

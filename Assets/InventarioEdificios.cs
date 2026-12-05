@@ -86,10 +86,11 @@ public class InventarioEdificios : MonoBehaviour
 
     [Header("Economía demo v2")]
     [Tooltip("Todas las estructuras (Rampa = Cinta, Pared, Libre, Procesadora, Ventilador): la unidad k cuesta " +
-             "EconomiaDemo.Coste(id, k), hasta el máximo del Excel. Sin su fila en el Excel se usa 'precioMonedas'.")]
+             "EconomiaDemo.Coste(id, k). Con 'sin límite' en su fila no se agotan nunca y el precio sube por escalones. " +
+             "Sin su fila en el Excel se usa 'precioMonedas'.")]
     public bool usarEconomiaDemo = true;
 
-    [Tooltip("Se pueden comprar unidades sin fin: pasado el último nivel del Excel, cada unidad cuesta " +
+    [Tooltip("Solo para filas del Excel SIN 'sin límite'. Se pueden comprar unidades sin fin: pasado el último nivel del Excel, cada unidad cuesta " +
              "lo mismo que la del último nivel. Desmarcado = al llegar al último nivel sale AGOTADO. " +
              "(El máximo en la mochila se sigue respetando.)")]
     public bool comprasInfinitas = true;
@@ -121,6 +122,10 @@ public class InventarioEdificios : MonoBehaviour
 
         string id = IdEconomia(tipo);
         int k = a.CompradasTotal + 1;
+
+        // Sin límite: se compran todas las que se quiera y el precio sube por escalones.
+        if (ProveedorEconomia.Actual.SinLimite(id)) return ProveedorEconomia.Actual.Coste(id, k);
+
         int maximo = ProveedorEconomia.Actual.NivelesMax(id);
         if (k > maximo)
         {

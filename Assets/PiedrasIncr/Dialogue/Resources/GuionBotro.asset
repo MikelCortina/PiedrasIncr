@@ -171,8 +171,14 @@ MonoBehaviour:
       retraso: 0
       duracion: 0
       enfocar:
-    - texto: Alli puedes conseguir herramientas y mejorarlas. Te he dejado el Fusil
-        de monedas gratis, cogelo!
+    - texto: Ahora mismo tienen unas botas a muy buen precio, te vendran genial
+        para moverte mas rapido.
+      esInstruccion: 0
+      retraso: 0
+      duracion: 0
+      enfocar:
+    - texto: Y en esa misma tienda hay un monton de herramientas que te serviran
+        para aumentar tu productividad en el futuro.
       esInstruccion: 0
       retraso: 0
       duracion: 0

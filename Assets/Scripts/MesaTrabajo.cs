@@ -17,12 +17,10 @@ public class MesaTrabajo : MonoBehaviour
 
     [Header("Cerrada al empezar")]
     [Tooltip("La tienda no se puede usar hasta meter estas piedras en el depósito (0 = abierta desde el principio). " +
-             "Al abrirse: Botro la presenta (GuionBotro, 'Al abrirse la tienda'), el rombo la señala y el Fusil sale gratis.")]
+             "Al abrirse: Botro la presenta (GuionBotro, 'Al abrirse la tienda'), el rombo la señala.")]
     [Min(0)] public int piedrasParaAbrir = 2;
     [Tooltip("Aviso al acercarse mientras está cerrada.")]
     public string mensajeCerrada = "Tienda cerrada: mete más piedras en el depósito";
-    [Tooltip("Al abrirse, el primer nivel del Fusil de monedas es gratis.")]
-    public bool fusilGratisAlAbrir = true;
 
     /// <summary>La tienda ya se puede usar.</summary>
     public static bool TiendaDisponible { get; private set; }
@@ -72,12 +70,6 @@ public class MesaTrabajo : MonoBehaviour
     {
         if (TiendaDisponible) return;
         TiendaDisponible = true;
-
-        if (fusilGratisAlAbrir)
-        {
-            TiendaTrabajo tienda = FindAnyObjectByType<TiendaTrabajo>(FindObjectsInactive.Include);
-            if (tienda != null) tienda.fusilGratis = true;
-        }
 
         if (presentar)
         {

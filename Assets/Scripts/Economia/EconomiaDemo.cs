@@ -41,6 +41,18 @@ public class PrecioMejora
     [Tooltip("Compras que no están en el Excel (se miden en F10/F11).")]
     public bool extra;
 
+    [Header("Sin límite (estructuras)")]
+    [Tooltip("Se compra tantas veces como se quiera: no hay niveles ni AGOTADO. El precio de la unidad k sube por escalones:\n" +
+             "escalón = (k-1) / subeCadaUnidades\nprecio = costeBase × multiplicador^escalón + sumaPorEscalon × escalón (con tope en precioMaximo).\n" +
+             "nivelesMax solo dice cuántas unidades se enseñan en la Matriz de economía.")]
+    public bool sinLimite;
+    [Tooltip("Cada cuántas unidades compradas sube el precio (1 = sube con cada unidad).")]
+    public int subeCadaUnidades = 1;
+    [Tooltip("Monedas que se suman en cada escalón (además del multiplicador).")]
+    public int sumaPorEscalon;
+    [Tooltip("Precio máximo de una unidad. 0 = sin tope.")]
+    public int precioMaximo;
+
     public PrecioMejora()
     {
     }
@@ -135,6 +147,7 @@ public class EconomiaDemo : ScriptableObject
     public float tanqueLitrosVisual = 1000000f;
 
     [Header("Final")]
+    [Tooltip("Ya no se usa: las esferas del misil son el precio 'MisilGrande' de la Matriz de economía.")]
     public int esferasParaMisil = 8;
 
     [Header("Lanzapiedras")]
@@ -181,8 +194,8 @@ public class EconomiaDemo : ScriptableObject
             new PrecioMejora(Ids.ArmaLunar, 90, 1.7f, 3),
             new PrecioMejora(Ids.Fisionador, 300, 1f, 1),
             new PrecioMejora(Ids.MisilGrande, 8, 1f, 1, PagoMejora.EsferasPerfectas),
-            new PrecioMejora(Ids.Cinta, 40, 1.3f, 10),
-            new PrecioMejora(Ids.Pared, 5, 1.3f, 10),
+            MarcarSinLimite(new PrecioMejora(Ids.Cinta, 40, 1.3f, 10)),
+            MarcarSinLimite(new PrecioMejora(Ids.Pared, 5, 1.3f, 10)),
             Extra(new PrecioMejora(Ids.Botas, 5, 2f, 3)),
             Extra(new PrecioMejora(Ids.Jetpack, 5, 2f, 4)),
             Extra(new PrecioMejora(Ids.Iman, 3, 1f, 1)),
@@ -191,9 +204,9 @@ public class EconomiaDemo : ScriptableObject
             Extra(new PrecioMejora(Ids.TorbellinoMovilidad, 5, 2f, 3, PagoMejora.Monedas, true)),
             Extra(new PrecioMejora(Ids.Martillo, 10, 1f, 1)),
             Extra(new PrecioMejora(Ids.Bot, 100, 1f, 4) { costesFijos = new[] { 100, 150, 200, 250 } }),
-            Extra(new PrecioMejora(Ids.Libre, 20, 1.3f, 10)),
-            Extra(new PrecioMejora(Ids.Procesadora, 150, 1.3f, 10)),
-            Extra(new PrecioMejora(Ids.Ventilador, 60, 1.3f, 10)),
+            MarcarSinLimite(Extra(new PrecioMejora(Ids.Libre, 20, 1.3f, 10))),
+            MarcarSinLimite(Extra(new PrecioMejora(Ids.Procesadora, 150, 1.3f, 10))),
+            MarcarSinLimite(Extra(new PrecioMejora(Ids.Ventilador, 60, 1.3f, 10))),
             Extra(new PrecioMejora(Ids.GeneradorAranas, 30, 2f, 3)),
             Extra(new PrecioMejora(Ids.TiendaEdificios, 15, 2f, 3))
         };
@@ -232,16 +245,89 @@ public class EconomiaDemo : ScriptableObject
         return precio;
     }
 
+    private static PrecioMejora MarcarSinLimite(PrecioMejora precio)
+    {
+        precio.sinLimite = true;
+        precio.subeCadaUnidades = 1;
+        return precio;
+    }
+
+    // Estructuras de la mesa de crafteo: se compran sin límite (antes iban por niveles).
+    private static readonly string[] IdsEstructuras = { Ids.Cinta, Ids.Pared, Ids.Libre, Ids.Procesadora, Ids.Ventilador };
+    private const int VersionDatosActual = 3;
+    [SerializeField, HideInInspector] private int versionDatos;
+
+    private void OnEnable()
+    {
+        if (versionDatos >= VersionDatosActual || precios == null) return;
+
+        if (versionDatos < 2)
+        {
+            foreach (string id in IdsEstructuras)
+            {
+                PrecioMejora p = BuscarPrecio(id);
+                if (p == null || p.sinLimite) continue;
+                p.sinLimite = true;
+                p.subeCadaUnidades = 1;
+                p.costesFijos = null; // el escalonado sale de base, multiplicador, escalones y tope
+            }
+        }
+
+        if (versionDatos < 3)
+        {
+            // Antes había precios fuera de la matriz que tapaban el nivel 1 a 0: el Fusil "gratis" al abrir la tienda
+            // (30 monedas) y la reconstrucción del Lanzapiedras (1 moneda). Ahora solo manda la matriz.
+            FijarNivel1SiEsGratis(Ids.FusilMonedas, 30);
+            FijarNivel1SiEsGratis(Ids.Lanzapiedras, 1);
+        }
+
+        versionDatos = VersionDatosActual;
+#if UNITY_EDITOR
+        if (!UnityEditor.EditorApplication.isPlayingOrWillChangePlaymode) UnityEditor.EditorUtility.SetDirty(this);
+#endif
+    }
+
+    private void FijarNivel1SiEsGratis(string id, int precio)
+    {
+        PrecioMejora p = BuscarPrecio(id);
+        if (p == null || p.sinLimite || Coste(id, 1) > 0) return;
+        if (p.costesFijos == null || p.costesFijos.Length < p.nivelesMax)
+        {
+            int[] fijos = new int[p.nivelesMax];
+            for (int i = 0; i < fijos.Length; i++) fijos[i] = Coste(id, i + 1);
+            p.costesFijos = fijos;
+        }
+        p.costesFijos[0] = precio;
+    }
+
     public bool Tiene(string id)
     {
         return BuscarPrecio(id) != null;
     }
 
+    /// <summary>Se compra sin límite (estructuras): cualquier unidad 1, 2, 3... tiene precio.</summary>
+    public bool SinLimite(string id)
+    {
+        PrecioMejora precio = BuscarPrecio(id);
+        return precio != null && precio.sinLimite;
+    }
+
     public int CosteOPorDefecto(string id, int nivel, int porDefecto)
     {
         PrecioMejora precio = BuscarPrecio(id);
-        if (precio == null || nivel < 1 || nivel > precio.nivelesMax) return porDefecto;
+        if (precio == null || nivel < 1 || (nivel > precio.nivelesMax && !precio.sinLimite)) return porDefecto;
         return Coste(id, nivel);
+    }
+
+    /// <summary>Precio de la unidad k de una compra sin límite (ver tooltip de PrecioMejora.sinLimite).</summary>
+    public static int CosteEscalonado(PrecioMejora p, int unidad)
+    {
+        int escalon = (Mathf.Max(1, unidad) - 1) / Mathf.Max(1, p.subeCadaUnidades);
+        double valor = p.costeBase * Math.Pow(Math.Max(0.0, p.multiplicador), escalon) + (double)p.sumaPorEscalon * escalon;
+        valor = Math.Round(Math.Round(valor, 4), 0, MidpointRounding.AwayFromZero);
+        if (p.precioMaximo > 0) valor = Math.Min(valor, p.precioMaximo);
+        if (double.IsNaN(valor) || valor > int.MaxValue) return int.MaxValue;
+        return (int)Math.Max(0.0, valor);
     }
 
     public static int CalcularCoste(int costeBase, float multiplicador, int exponente)
@@ -281,6 +367,8 @@ public class EconomiaDemo : ScriptableObject
             Debug.LogWarning("EconomiaDemo: no hay precio para '" + id + "'.", this);
             return -1;
         }
+
+        if (precio.sinLimite && nivel >= 1) return CosteEscalonado(precio, nivel);
 
         if (nivel < 1 || nivel > precio.nivelesMax)
         {
@@ -356,6 +444,8 @@ public class EconomiaDemo : ScriptableObject
             if (precio == null || string.IsNullOrEmpty(precio.id)) continue;
             if (!vistos.Add(precio.id)) Debug.LogWarning("EconomiaDemo: el id de precio '" + precio.id + "' está repetido.", this);
             if (precio.nivelesMax < 1) precio.nivelesMax = 1;
+            if (precio.subeCadaUnidades < 1) precio.subeCadaUnidades = 1;
+            if (precio.precioMaximo < 0) precio.precioMaximo = 0;
         }
     }
 }

@@ -35,7 +35,7 @@ public class MatrizEconomia : EditorWindow
     {
         "Se construyen y se mejoran lanzándoles monedas. La primera columna es construirlo.",
         "Se compran con las monedas de la cartera en la tienda holográfica. Cada columna es un nivel.",
-        "Se compran por unidades en la Tienda de Edificios y se colocan con el martillo. Cada columna es la unidad nº N que compras."
+        "Se compran por unidades en la Tienda de Edificios, sin límite. Cada columna es la unidad nº N que compras; el precio sube por escalones (se edita en la línea de debajo, − / + cambia cuántas unidades se ven)."
     };
 
     private class Fila
@@ -51,6 +51,7 @@ public class MatrizEconomia : EditorWindow
         public Func<int, int> leer;         // nivel (1..) → precio
         public Action<int, int> escribir;   // null = solo lectura
         public Action<int> cambiarNiveles;  // null = número de niveles fijo
+        public PrecioMejora escalonado;     // != null → compra sin límite: debajo se editan sus escalones
     }
 
     private readonly List<Fila> filas = new List<Fila>();
@@ -150,6 +151,7 @@ public class MatrizEconomia : EditorWindow
             Enlazar(f, true, () => c.idEconomia,
                 n => Mathf.Max(1, c.niveles[n - 1].precio),
                 (n, v) => CambiarEscena(c, () => c.niveles[n - 1].precio = Mathf.Max(1, v)));
+            { Func<int, int> leerC = f.leer; f.leer = n => Mathf.Max(1, leerC(n)); } // el juego cobra mínimo 1
             f.cambiarNiveles = nuevo => CambiarEscena(c, () =>
             {
                 nuevo = Mathf.Max(1, nuevo);
@@ -193,7 +195,19 @@ public class MatrizEconomia : EditorWindow
             Enlazar(f, true, () => EconomiaDemo.Ids.MisilGrande,
                 n => fis.esferasParaMisilRespaldo,
                 (n, v) => CambiarEscena(fis, () => fis.esferasParaMisilRespaldo = Mathf.Max(1, v)));
+            { Func<int, int> leerM = f.leer; f.leer = n => Mathf.Max(1, leerM(n)); }
             f.nota = "se paga con Esferas Perfectas";
+        }
+
+        // Fisionador que se compra con la tecla (sin ConstruccionConMonedas encima): su precio de desbloqueo.
+        foreach (Fisionador fis in Buscar<Fisionador>())
+        {
+            if (!fis.compraConTecla || fis.GetComponent<ConstruccionConMonedas>() != null) continue;
+            Fila f = NuevaFila(SeccionMapa, "Fisionador (comprar)", fis);
+            f.niveles = () => 1;
+            Enlazar(f, true, () => EconomiaDemo.Ids.Fisionador,
+                n => fis.precioDesbloqueo,
+                (n, v) => CambiarEscena(fis, () => fis.precioDesbloqueo = Mathf.Max(0, v)));
         }
 
         // Las arañas se compran en el panel del Generador de Arañas (precio de cada araña, no se lanzan monedas).
@@ -247,28 +261,32 @@ public class MatrizEconomia : EditorWindow
         bool eco = t.usarEconomiaDemo;
 
         // Fusil de monedas: niveles 1..N del Excel; sin él, solo la compra (precioArmaLuna).
-        Fila fusil = ArticuloTienda(t, holo != null ? holo.nombreFusil : "Fusil de monedas", EconomiaDemo.Ids.FusilMonedas,
+        ArticuloTienda(t, holo != null ? holo.nombreFusil : "Fusil de monedas", EconomiaDemo.Ids.FusilMonedas,
             () => DelExcel(eco, EconomiaDemo.Ids.FusilMonedas, 1) ? economia.NivelesMax(EconomiaDemo.Ids.FusilMonedas) : 1,
             n => t.precioArmaLuna, (n, v) => t.precioArmaLuna = v);
-        if (t.fusilGratis)
-        {
-            Func<int, int> leer = fusil.leer;
-            fusil.leer = n => n == 1 ? 0 : leer(n);
-            fusil.nota = "el nivel 1 es gratis (TiendaTrabajo.fusilGratis)";
-        }
 
         // Torbellino: comprarlo (nivel 1) y subirle el nivel unificado (2..5).
         ArticuloTienda(t, holo != null ? holo.nombreTorbellino : "Torbellino", EconomiaDemo.Ids.Torbellino,
             () => eco ? 5 : 1,
             n => n == 1 ? t.precioTorbellino : 0, (n, v) => { if (n == 1) t.precioTorbellino = v; });
 
-        ArticuloTienda(t, holo != null ? holo.nombreBotas : "Botas", EconomiaDemo.Ids.Botas, () => 3,
+        // Botas y Jetpack: tantos niveles como su fila de EconomiaDemo (botones − / + de la columna Niveles).
+        MovimientoPersonaje mov = Primero<MovimientoPersonaje>();
+        Fila botas = ArticuloTienda(t, holo != null ? holo.nombreBotas : "Botas", EconomiaDemo.Ids.Botas,
+            () => DelExcel(eco, EconomiaDemo.Ids.Botas, 1) ? economia.NivelesMax(EconomiaDemo.Ids.Botas) : 3,
             n => n == 1 ? t.precioBotasNivel1 : n == 2 ? t.precioBotasNivel2 : t.precioBotasNivel3,
-            (n, v) => { if (n == 1) t.precioBotasNivel1 = v; else if (n == 2) t.precioBotasNivel2 = v; else t.precioBotasNivel3 = v; });
+            (n, v) => { if (n == 1) t.precioBotasNivel1 = v; else if (n == 2) t.precioBotasNivel2 = v; else if (n == 3) t.precioBotasNivel3 = v; });
+        if (DelExcel(eco, EconomiaDemo.Ids.Botas, 1)) botas.cambiarNiveles = nuevo => CambiarNivelesExcel(EconomiaDemo.Ids.Botas, nuevo);
+        if (mov != null) botas.nota = "pasado el último multiplicador, +" + mov.multiplicadorExtraPorNivelBotas.ToString("0.##") +
+                                      " de velocidad por nivel (MovimientoPersonaje)";
 
-        ArticuloTienda(t, holo != null ? holo.nombreJetpack : "Jetpack", EconomiaDemo.Ids.Jetpack, () => 4,
+        Fila jetpack = ArticuloTienda(t, holo != null ? holo.nombreJetpack : "Jetpack", EconomiaDemo.Ids.Jetpack,
+            () => DelExcel(eco, EconomiaDemo.Ids.Jetpack, 1) ? economia.NivelesMax(EconomiaDemo.Ids.Jetpack) : 4,
             n => n == 1 ? t.precioJetpackNivel1 : n == 2 ? t.precioJetpackNivel2 : n == 3 ? t.precioJetpackNivel3 : t.precioJetpackNivel4,
-            (n, v) => { if (n == 1) t.precioJetpackNivel1 = v; else if (n == 2) t.precioJetpackNivel2 = v; else if (n == 3) t.precioJetpackNivel3 = v; else t.precioJetpackNivel4 = v; });
+            (n, v) => { if (n == 1) t.precioJetpackNivel1 = v; else if (n == 2) t.precioJetpackNivel2 = v; else if (n == 3) t.precioJetpackNivel3 = v; else if (n == 4) t.precioJetpackNivel4 = v; });
+        if (DelExcel(eco, EconomiaDemo.Ids.Jetpack, 1)) jetpack.cambiarNiveles = nuevo => CambiarNivelesExcel(EconomiaDemo.Ids.Jetpack, nuevo);
+        if (mov != null) jetpack.nota = "nivel 5 en adelante: +" + mov.combustibleExtraPorNivel.ToString("0.##") +
+                                        " s de combustible por nivel (MovimientoPersonaje)";
 
         ArticuloTienda(t, holo != null ? holo.nombreIman : "Imán", EconomiaDemo.Ids.Iman, () => 1,
             n => t.precioIman, (n, v) => t.precioIman = v);
@@ -316,6 +334,22 @@ public class MatrizEconomia : EditorWindow
                 bool porUnidad = DelExcel(inv.usarEconomiaDemo, id, 1);
 
                 Fila f = NuevaFila(SeccionCrafteo, NombreEstructura(a.tipo), inv);
+
+                // Sin límite: se compran todas las que se quiera; el precio se calcula por escalones
+                // y se personaliza en la línea de debajo. Las casillas solo enseñan las primeras unidades.
+                if (porUnidad && economia.SinLimite(id))
+                {
+                    PrecioMejora p = economia.BuscarPrecio(id);
+                    f.escalonado = p;
+                    f.niveles = () => p.nivelesMax;
+                    f.leer = n => EconomiaDemo.CosteEscalonado(p, n);
+                    f.escribir = null;
+                    f.cambiarNiveles = nuevo => CambiarEconomia(() => p.nivelesMax = Mathf.Max(1, nuevo));
+                    f.nota = "sin límite: se compran todas las que quieras · máx. " + a.maximoEnMochila + " en la mochila";
+                    f.fueraDemo = MotivoEstructuraOculta(a.tipo);
+                    continue;
+                }
+
                 f.niveles = () => DelExcel(inv.usarEconomiaDemo, id, 1) ? economia.NivelesMax(id) : 1;
                 Enlazar(f, inv.usarEconomiaDemo, () => id, n => a.precioMonedas,
                         (n, v) => CambiarEscena(inv, () => a.precioMonedas = Mathf.Max(1, v)));
@@ -408,8 +442,16 @@ public class MatrizEconomia : EditorWindow
             nuevo = Mathf.Max(1, nuevo);
             int[] fijos = new int[nuevo];
             for (int i = 0; i < nuevo; i++)
-                fijos[i] = i < p.nivelesMax ? economia.Coste(p.id, i + 1)
-                         : Mathf.RoundToInt(economia.Coste(p.id, p.nivelesMax) * Mathf.Max(1.3f, p.multiplicador));
+            {
+                if (i < p.nivelesMax) { fijos[i] = economia.Coste(p.id, i + 1); continue; }
+                // Niveles nuevos: siguen la tendencia de los dos últimos (5,10,15 → 20 · 100,200 → 400).
+                int ultimo = Mathf.Max(1, fijos[i - 1]);
+                int penultimo = i >= 2 ? fijos[i - 2] : 0;
+                float ratio = penultimo > 0 ? Mathf.Clamp((float)ultimo / penultimo, 1.1f, 3f) : Mathf.Max(1.3f, p.multiplicador);
+                int porSuma = penultimo > 0 ? ultimo + (ultimo - penultimo) : 0;
+                bool lineal = penultimo > 0 && i >= 3 && fijos[i - 2] - fijos[i - 3] == ultimo - penultimo;
+                fijos[i] = Mathf.Max(ultimo + 1, lineal ? porSuma : Mathf.RoundToInt(ultimo * ratio));
+            }
             p.costesFijos = fijos;
             p.nivelesMax = nuevo;
         });
@@ -589,7 +631,50 @@ public class MatrizEconomia : EditorWindow
 
         DibujarCabecera(seccion, columnas);
         foreach (Fila f in filas)
-            if (f.seccion == seccion && Visible(f)) DibujarFila(f, columnas);
+        {
+            if (f.seccion != seccion || !Visible(f)) continue;
+            DibujarFila(f, columnas);
+            if (f.escalonado != null) DibujarEscalones(f);
+        }
+    }
+
+    // Línea de debajo de una compra sin límite: de qué sale el precio de cada unidad.
+    private void DibujarEscalones(Fila f)
+    {
+        PrecioMejora p = f.escalonado;
+        Rect r = GUILayoutUtility.GetRect(10f, AltoFila, GUILayout.ExpandWidth(true));
+        EditorGUI.DrawRect(new Rect(r.x, r.y, r.width, r.height), new Color(0f, 0f, 0f, 0.12f));
+        EditorGUI.DrawRect(new Rect(r.x, r.yMax - 1f, r.width, 1f), new Color(0f, 0f, 0f, 0.2f));
+
+        float x = r.x + 18f, y = r.y + 2f, h = AltoFila - 4f;
+        int baseNueva, cadaNueva, sumaNueva, topeNueva;
+        float multNuevo;
+
+        EditorGUI.BeginChangeCheck();
+        GUI.Label(new Rect(x, r.y, 70f, AltoFila), "↳ Precio base", estiloPequeno); x += 72f;
+        baseNueva = EditorGUI.DelayedIntField(new Rect(x, y, 52f, h), p.costeBase); x += 58f;
+        GUI.Label(new Rect(x, r.y, 70f, AltoFila), new GUIContent("sube cada", "Cada cuántas unidades compradas sube el precio (1 = con cada unidad)."), estiloPequeno); x += 56f;
+        cadaNueva = EditorGUI.DelayedIntField(new Rect(x, y, 36f, h), Mathf.Max(1, p.subeCadaUnidades)); x += 40f;
+        GUI.Label(new Rect(x, r.y, 70f, AltoFila), "uds.  ×", estiloPequeno); x += 40f;
+        multNuevo = EditorGUI.DelayedFloatField(new Rect(x, y, 44f, h), p.multiplicador); x += 48f;
+        GUI.Label(new Rect(x, r.y, 20f, AltoFila), "+", estiloPequeno); x += 12f;
+        sumaNueva = EditorGUI.DelayedIntField(new Rect(x, y, 44f, h), p.sumaPorEscalon); x += 48f;
+        GUI.Label(new Rect(x, r.y, 120f, AltoFila), "monedas por escalón ·  tope", estiloPequeno); x += 146f;
+        topeNueva = EditorGUI.DelayedIntField(new Rect(x, y, 56f, h), p.precioMaximo); x += 60f;
+        GUI.Label(new Rect(x, r.y, 360f, AltoFila),
+                  "(0 = sin tope)   precio = base × mult^escalón + suma × escalón,  escalón = (unidad−1) / cada", estiloPequeno);
+        if (EditorGUI.EndChangeCheck())
+            CambiarEconomia(() =>
+            {
+                p.costeBase = Mathf.Max(0, baseNueva);
+                p.subeCadaUnidades = Mathf.Max(1, cadaNueva);
+                p.multiplicador = Mathf.Max(0f, multNuevo);
+                p.sumaPorEscalon = sumaNueva;
+                p.precioMaximo = Mathf.Max(0, topeNueva);
+            });
+
+        if (f.fueraDemo != null && Event.current.type == EventType.Repaint)
+            EditorGUI.DrawRect(r, new Color(0.13f, 0.13f, 0.15f, 0.6f));
     }
 
     private static string EtiquetaColumna(int seccion, int i)
@@ -688,7 +773,7 @@ public class MatrizEconomia : EditorWindow
                     : valor <= 0 ? new Color(0.3f, 0.6f, 0.35f)
                     : mapaCalor ? ColorCalor(Mathf.Log(valor + 1f) / Mathf.Log(maxPrecio + 1f))
                     : new Color(0.3f, 0.3f, 0.3f);
-        if (soloLectura) fondo = Color.Lerp(fondo, new Color(0.3f, 0.3f, 0.35f), 0.55f);
+        if (soloLectura && f.escalonado == null) fondo = Color.Lerp(fondo, new Color(0.3f, 0.3f, 0.35f), 0.55f);
         EditorGUI.DrawRect(celda, fondo);
 
         Color texto = Luminancia(fondo) > 0.55f ? Color.black : Color.white;
@@ -697,7 +782,9 @@ public class MatrizEconomia : EditorWindow
         if (soloLectura || (valor <= 0 && !f.esferas))
         {
             // Gratis: se enseña la palabra; para ponerle precio, clic y escribir encima.
-            GUI.Label(celda, new GUIContent(valor <= 0 ? "GRATIS" : valor.ToString(), soloLectura ? "Solo lectura" : "Gratis: escribe un número para ponerle precio"), estiloCelda);
+            string ayuda = f.escalonado != null ? "Calculado con los escalones de la línea de debajo"
+                         : soloLectura ? "Solo lectura" : "Gratis: escribe un número para ponerle precio";
+            GUI.Label(celda, new GUIContent(valor <= 0 ? "GRATIS" : valor.ToString(), ayuda), estiloCelda);
             if (soloLectura) return;
             EditorGUI.BeginChangeCheck();
             string escrito = EditorGUI.DelayedTextField(celda, "", estiloCelda);
@@ -726,7 +813,7 @@ public class MatrizEconomia : EditorWindow
         {
             Bloque("Elementos del mapa", totales[SeccionMapa] + " monedas");
             Bloque("Tienda", totales[SeccionTienda] + " monedas");
-            Bloque("Mesa de crafteo", totales[SeccionCrafteo] + " monedas");
+            Bloque("Mesa de crafteo (uds. que se ven)", totales[SeccionCrafteo] + " monedas");
             Bloque("Total", (totales[0] + totales[1] + totales[2]) + " monedas");
             Bloque("Esferas Perfectas", esferas + " ◆");
         }
