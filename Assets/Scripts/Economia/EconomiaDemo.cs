@@ -77,6 +77,15 @@ public class EconomiaDemo : ScriptableObject
         public const string TorbellinoMovilidad = "TorbellinoMovilidad";
         public const string Martillo = "Martillo";
         public const string Bot = "Bot";
+
+        // Estructuras de la Tienda de Estructuras (precio por unidad comprada, como Cinta y Pared).
+        public const string Libre = "Libre";
+        public const string Procesadora = "Procesadora";
+        public const string Ventilador = "Ventilador";
+
+        // Ruinas que se reparan con monedas (ConstruccionConMonedas).
+        public const string GeneradorAranas = "GeneradorAranas";
+        public const string TiendaEdificios = "TiendaEdificios";
     }
 
     public static string NombreVisible(string id)
@@ -99,6 +108,11 @@ public class EconomiaDemo : ScriptableObject
             case Ids.TorbellinoMovilidad: return "Movilidad del torbellino";
             case Ids.Martillo: return "Martillo";
             case Ids.Bot: return "Bot";
+            case Ids.Libre: return "Pieza libre";
+            case Ids.Procesadora: return "Procesadora (estructura)";
+            case Ids.Ventilador: return "Ventilador";
+            case Ids.GeneradorAranas: return "Generador de arañas (reparar)";
+            case Ids.TiendaEdificios: return "Tienda de estructuras (reparar)";
             default: return id;
         }
     }
@@ -176,8 +190,40 @@ public class EconomiaDemo : ScriptableObject
             Extra(new PrecioMejora(Ids.TorbellinoAlcance, 5, 2f, 3, PagoMejora.Monedas, true)),
             Extra(new PrecioMejora(Ids.TorbellinoMovilidad, 5, 2f, 3, PagoMejora.Monedas, true)),
             Extra(new PrecioMejora(Ids.Martillo, 10, 1f, 1)),
-            Extra(new PrecioMejora(Ids.Bot, 100, 1f, 4) { costesFijos = new[] { 100, 150, 200, 250 } })
+            Extra(new PrecioMejora(Ids.Bot, 100, 1f, 4) { costesFijos = new[] { 100, 150, 200, 250 } }),
+            Extra(new PrecioMejora(Ids.Libre, 20, 1.3f, 10)),
+            Extra(new PrecioMejora(Ids.Procesadora, 150, 1.3f, 10)),
+            Extra(new PrecioMejora(Ids.Ventilador, 60, 1.3f, 10)),
+            Extra(new PrecioMejora(Ids.GeneradorAranas, 30, 2f, 3)),
+            Extra(new PrecioMejora(Ids.TiendaEdificios, 15, 2f, 3))
         };
+    }
+
+    /// <summary>
+    /// Añade al asset las filas de PreciosDelExcel que aún no tiene (sin tocar las que ya hay).
+    /// Devuelve cuántas ha añadido.
+    /// </summary>
+    public int AnadirPreciosQueFaltan()
+    {
+        if (precios == null) precios = new List<PrecioMejora>();
+        int anadidos = 0;
+        foreach (PrecioMejora p in PreciosDelExcel())
+        {
+            if (Tiene(p.id)) continue;
+            precios.Add(p);
+            anadidos++;
+        }
+        return anadidos;
+    }
+
+    [ContextMenu("Añadir precios que faltan (sin tocar los demás)")]
+    private void AnadirPreciosQueFaltanMenu()
+    {
+        int n = AnadirPreciosQueFaltan();
+        Debug.Log("EconomiaDemo: " + n + " precios añadidos.", this);
+#if UNITY_EDITOR
+        if (n > 0) UnityEditor.EditorUtility.SetDirty(this);
+#endif
     }
 
     private static PrecioMejora Extra(PrecioMejora precio)

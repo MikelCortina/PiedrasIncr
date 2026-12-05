@@ -47193,7 +47193,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::ConstruccionConMonedas
   tipo: 3
   nombre: TIENDA DE EDIFICIOS
-  idEconomia: 
+  idEconomia: TiendaEdificios
   niveles:
   - precio: 15
     piezasViejas: []
@@ -177750,7 +177750,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::ConstruccionConMonedas
   tipo: 1
   nombre: "GENERADOR DE ARA\xD1AS"
-  idEconomia: 
+  idEconomia: GeneradorAranas
   niveles:
   - precio: 30
     piezasViejas: []

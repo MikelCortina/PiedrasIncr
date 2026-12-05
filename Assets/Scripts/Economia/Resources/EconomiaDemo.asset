@@ -163,6 +163,46 @@ MonoBehaviour:
     primerNivelGratis: 0
     costesFijos: 6400000096000000c8000000fa000000
     extra: 1
+  - id: Libre
+    costeBase: 20
+    multiplicador: 1.3
+    nivelesMax: 10
+    pagaCon: 0
+    primerNivelGratis: 0
+    costesFijos: 
+    extra: 1
+  - id: Procesadora
+    costeBase: 150
+    multiplicador: 1.3
+    nivelesMax: 10
+    pagaCon: 0
+    primerNivelGratis: 0
+    costesFijos: 
+    extra: 1
+  - id: Ventilador
+    costeBase: 60
+    multiplicador: 1.3
+    nivelesMax: 10
+    pagaCon: 0
+    primerNivelGratis: 0
+    costesFijos: 
+    extra: 1
+  - id: GeneradorAranas
+    costeBase: 30
+    multiplicador: 2
+    nivelesMax: 3
+    pagaCon: 0
+    primerNivelGratis: 0
+    costesFijos: 
+    extra: 1
+  - id: TiendaEdificios
+    costeBase: 15
+    multiplicador: 2
+    nivelesMax: 3
+    pagaCon: 0
+    primerNivelGratis: 0
+    costesFijos: 
+    extra: 1
   ordenCompras:
   - id: FusilMonedas
     nivel: 1

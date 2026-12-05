@@ -150,8 +150,16 @@ public class MatrizEconomia : EditorWindow
             if (f.excel != null)
             {
                 f.fueraDemo = MotivoFueraDeDemo(f.excel.id);
-                if (f.excel.id == EconomiaDemo.Ids.Cinta) f.nota = Unir(f.nota, "= Rampa en la Tienda de Edificios");
-                if (f.excel.id == EconomiaDemo.Ids.Pared) f.nota = Unir(f.nota, "= Pared en la Tienda de Edificios");
+                switch (f.excel.id)
+                {
+                    case EconomiaDemo.Ids.Cinta: f.nota = Unir(f.nota, "= Rampa en la Tienda de Estructuras (precio por unidad)"); break;
+                    case EconomiaDemo.Ids.Pared: f.nota = Unir(f.nota, "= Pared en la Tienda de Estructuras (precio por unidad)"); break;
+                    case EconomiaDemo.Ids.Libre: f.nota = Unir(f.nota, "= Libre en la Tienda de Estructuras (precio por unidad)"); break;
+                    case EconomiaDemo.Ids.Procesadora: f.nota = Unir(f.nota, "= Procesadora en la Tienda de Estructuras (precio por unidad)"); break;
+                    case EconomiaDemo.Ids.Ventilador: f.nota = Unir(f.nota, "= Ventilador en la Tienda de Estructuras (precio por unidad)"); break;
+                    case EconomiaDemo.Ids.GeneradorAranas: f.nota = Unir(f.nota, "Reparar las ruinas (nivel 1) y mejorarlo"); break;
+                    case EconomiaDemo.Ids.TiendaEdificios: f.nota = Unir(f.nota, "Reparar las ruinas (nivel 1) y mejorarla"); break;
+                }
             }
             else if (f.objeto is Component c && c != null && !c.gameObject.activeInHierarchy)
             {
@@ -211,7 +219,8 @@ public class MatrizEconomia : EditorWindow
         return new Fila
         {
             nombre = EconomiaDemo.NombreVisible(p.id),
-            grupo = p.extra ? "Excel · compras extra (tienda)" : "Excel · progresión principal",
+            grupo = EsEstructura(p.id) ? "Excel · estructuras (construir y reparar)"
+                  : p.extra ? "Excel · compras extra (tienda)" : "Excel · progresión principal",
             origen = "EXCEL",
             colorOrigen = new Color(0.25f, 0.55f, 0.95f),
             objeto = economia,
@@ -245,6 +254,27 @@ public class MatrizEconomia : EditorWindow
                 p.nivelesMax = nuevo;
             })
         };
+    }
+
+    // Lo que se construye en la Tienda de Estructuras o se repara con monedas: van juntos en la matriz.
+    private static bool EsEstructura(string id)
+    {
+        switch (id)
+        {
+            case EconomiaDemo.Ids.Cinta:
+            case EconomiaDemo.Ids.Pared:
+            case EconomiaDemo.Ids.Libre:
+            case EconomiaDemo.Ids.Procesadora:
+            case EconomiaDemo.Ids.Ventilador:
+            case EconomiaDemo.Ids.GeneradorAranas:
+            case EconomiaDemo.Ids.TiendaEdificios:
+            case EconomiaDemo.Ids.Fisionador:
+            case EconomiaDemo.Ids.Lanzapiedras:
+            case EconomiaDemo.Ids.ArmaLunar:
+                return true;
+            default:
+                return false;
+        }
     }
 
     private void CambiarEconomia(Action cambio)

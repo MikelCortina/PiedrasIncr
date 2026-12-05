@@ -79,6 +79,21 @@ public static class NivelesMejoras
                 InventarioEdificios inv = Buscar(ref inventario);
                 return inv != null ? inv.CompradasTotal(SistemaConstruccion.TipoEdificio.Pared) : 0;
             }
+            case EconomiaDemo.Ids.Libre:
+            {
+                InventarioEdificios inv = Buscar(ref inventario);
+                return inv != null ? inv.CompradasTotal(SistemaConstruccion.TipoEdificio.Libre) : 0;
+            }
+            case EconomiaDemo.Ids.Procesadora:
+            {
+                InventarioEdificios inv = Buscar(ref inventario);
+                return inv != null ? inv.CompradasTotal(SistemaConstruccion.TipoEdificio.Procesadora) : 0;
+            }
+            case EconomiaDemo.Ids.Ventilador:
+            {
+                InventarioEdificios inv = Buscar(ref inventario);
+                return inv != null ? inv.CompradasTotal(SistemaConstruccion.TipoEdificio.Ventilador) : 0;
+            }
             case EconomiaDemo.Ids.Botas:
             {
                 MovimientoPersonaje m = Buscar(ref movimiento);
