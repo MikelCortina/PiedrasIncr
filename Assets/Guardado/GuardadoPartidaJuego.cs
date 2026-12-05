@@ -53,7 +53,53 @@ public class GuardadoPartidaJuego : MonoBehaviour
     [SerializeField]
     private bool autoguardarAlDarPlayDirecto = false;
 
+    [Tooltip("Guarda solo justo después de cada compra (tiendas, construcciones, mejoras...).")]
+    [SerializeField]
+    private bool guardarTrasCompra = true;
+
+    [Tooltip("Segundos tras la compra antes de guardar (si compras varias cosas seguidas, se guarda una vez).")]
+    [SerializeField, Min(0.1f)]
+    private float retrasoGuardadoTrasCompra = 1.5f;
+
     private float siguienteAutoguardado;
+
+    // Time.unscaledTime en el que toca guardar tras una compra (-1 = nada pendiente).
+    // Sin escalar: las tiendas pausan el juego.
+    private float guardadoCompraEn = -1f;
+
+    private static GuardadoPartidaJuego instancia;
+
+    /// <summary>
+    /// Algo se ha pagado sin pasar por EventosEconomia (p. ej. la procesadora):
+    /// se guarda en cuanto pase el retraso.
+    /// </summary>
+    public static void PedirGuardadoTrasCompra()
+    {
+        if (instancia != null) instancia.ProgramarGuardadoCompra();
+    }
+
+    private void OnEnable()
+    {
+        instancia = this;
+        EventosEconomia.OnCompraRealizada += AlComprar;
+    }
+
+    private void OnDisable()
+    {
+        EventosEconomia.OnCompraRealizada -= AlComprar;
+        if (instancia == this) instancia = null;
+    }
+
+    private void AlComprar(string id, int nivel, int coste)
+    {
+        ProgramarGuardadoCompra();
+    }
+
+    private void ProgramarGuardadoCompra()
+    {
+        if (!guardarTrasCompra) return;
+        guardadoCompraEn = Time.unscaledTime + retrasoGuardadoTrasCompra;
+    }
 
     private bool operacionEnCurso;
 
@@ -320,6 +366,12 @@ public class GuardadoPartidaJuego : MonoBehaviour
             Guardar();
         else if (Input.GetKeyDown(teclaCargar))
             Cargar();
+        else if (guardadoCompraEn >= 0f && Time.unscaledTime >= guardadoCompraEn)
+        {
+            guardadoCompraEn = -1f;
+            siguienteAutoguardado = Time.time + intervaloAutoguardado;
+            Autoguardar();
+        }
         else if (autoguardado && Time.time >= siguienteAutoguardado)
         {
             siguienteAutoguardado = Time.time + intervaloAutoguardado;
