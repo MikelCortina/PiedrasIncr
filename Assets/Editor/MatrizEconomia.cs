@@ -108,7 +108,9 @@ public class MatrizEconomia : EditorWindow
             foreach (PrecioMejora p in economia.precios)
                 if (p != null && !string.IsNullOrEmpty(p.id)) filas.Add(FilaExcel(p));
 
-        foreach (ConstruccionConMonedas c in Buscar<ConstruccionConMonedas>()) filas.Add(FilaConstruccion(c));
+        // Si el Excel ya marca todos sus niveles, la fila del Excel basta (no se repite).
+        foreach (ConstruccionConMonedas c in Buscar<ConstruccionConMonedas>())
+            if (!ExcelMandaEnTodo(c)) filas.Add(FilaConstruccion(c));
         foreach (DesbloqueoProcesadoraMonedas d in Buscar<DesbloqueoProcesadoraMonedas>()) filas.Add(FilaProcesadora(d));
         foreach (ConstruccionAmetralladoraMonedas a in Buscar<ConstruccionAmetralladoraMonedas>())
             filas.Add(FilaTresNiveles(a, "Arma Lunar (" + a.name + ")", a.usarEconomiaDemo, ConstruccionAmetralladoraMonedas.IdEconomia,
@@ -123,6 +125,7 @@ public class MatrizEconomia : EditorWindow
                         filas.Add(FilaArticulo(inv, art));
 
         MarcarFueraDeDemo();
+        OrdenarPorGrupos();
 
         agujeros.AddRange(Buscar<AgujeroSimple>());
         if (agujeros.Count == 0)
@@ -227,7 +230,7 @@ public class MatrizEconomia : EditorWindow
         return new Fila
         {
             nombre = EconomiaDemo.NombreVisible(p.id),
-            grupo = EsEstructura(p.id) ? "Excel · estructuras (construir y reparar)"
+            grupo = EsEstructura(p.id) ? GrupoEstructuras
                   : p.extra ? "Excel · compras extra (tienda)" : "Excel · progresión principal",
             origen = "EXCEL",
             colorOrigen = new Color(0.25f, 0.55f, 0.95f),
@@ -264,11 +267,57 @@ public class MatrizEconomia : EditorWindow
         };
     }
 
+    private const string GrupoEstructuras = "Estructuras (construir, reparar y mejorar)";
+
+    // Orden de los grupos en la tabla (los que no estén aquí van al final, en el orden en que salen).
+    private static readonly string[] OrdenGrupos =
+    {
+        "Excel · progresión principal",
+        GrupoEstructuras,
+        "Excel · compras extra (tienda)",
+        "Edificios con monedas (escena)",
+        "Inventario de construcción (precio por unidad)"
+    };
+
+    // Junta las filas de cada grupo (las del Excel y las de la escena del mismo grupo, seguidas).
+    private void OrdenarPorGrupos()
+    {
+        List<Fila> ordenadas = new List<Fila>();
+        foreach (string g in OrdenGrupos)
+            foreach (Fila f in filas)
+                if (f.grupo == g) ordenadas.Add(f);
+        foreach (Fila f in filas)
+            if (!ordenadas.Contains(f)) ordenadas.Add(f);
+        filas.Clear();
+        filas.AddRange(ordenadas);
+    }
+
+    private bool ExcelMandaEnTodo(ConstruccionConMonedas c)
+    {
+        if (c.niveles == null || c.niveles.Count == 0) return false;
+        for (int n = 1; n <= c.niveles.Count; n++)
+            if (!ExcelManda(c.idEconomia, n)) return false;
+        return true;
+    }
+
+    // Nombre con el que se reconoce cada edificio de la escena.
+    private static string NombreConstruccion(ConstruccionConMonedas c)
+    {
+        switch (c.tipo)
+        {
+            case ConstruccionConMonedas.Tipo.GeneradorAranas: return "Tienda de arañas (reparar y mejorar)";
+            case ConstruccionConMonedas.Tipo.TiendaEdificios: return "Mesa de crafteo de estructuras (reparar y mejorar)";
+            case ConstruccionConMonedas.Tipo.Fisionador: return "Fisionador (reparar y mejorar)";
+            default: return c.nombre;
+        }
+    }
+
     // Lo que se construye en la Tienda de Estructuras o se repara con monedas: van juntos en la matriz.
     private static bool EsEstructura(string id)
     {
         switch (id)
         {
+            case EconomiaDemo.Ids.Bot:
             case EconomiaDemo.Ids.Cinta:
             case EconomiaDemo.Ids.Pared:
             case EconomiaDemo.Ids.Libre:
@@ -296,7 +345,7 @@ public class MatrizEconomia : EditorWindow
 
     private Fila FilaConstruccion(ConstruccionConMonedas c)
     {
-        Fila f = FilaEscena(c, c.nombre, "Edificios con monedas (escena)");
+        Fila f = FilaEscena(c, NombreConstruccion(c), GrupoEstructuras);
         f.niveles = () => c.niveles != null ? c.niveles.Count : 0;
         f.vinculo = n => ExcelManda(c.idEconomia, n) ? "Este nivel lo marca el Excel ('" + c.idEconomia + "'). Cámbialo en su fila." : null;
         f.leer = n =>
@@ -324,7 +373,8 @@ public class MatrizEconomia : EditorWindow
 
     private Fila FilaProcesadora(DesbloqueoProcesadoraMonedas d)
     {
-        Fila f = FilaEscena(d, "Procesadora (" + d.name + ")", "Edificios con monedas (escena)");
+        Fila f = FilaEscena(d, "Procesadora fija (construir y mejorar)", GrupoEstructuras);
+        f.nota = "Objeto '" + d.name + "' de la escena";
         f.niveles = () => 3;
         f.leer = n => n == 1 ? d.monedasNecesarias : n == 2 ? d.precioNivel2 : d.precioNivel3;
         f.escribir = (n, v) => CambiarEscena(d, () =>

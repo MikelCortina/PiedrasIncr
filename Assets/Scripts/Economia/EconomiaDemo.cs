@@ -107,12 +107,12 @@ public class EconomiaDemo : ScriptableObject
             case Ids.TorbellinoAlcance: return "Alcance del torbellino";
             case Ids.TorbellinoMovilidad: return "Movilidad del torbellino";
             case Ids.Martillo: return "Martillo";
-            case Ids.Bot: return "Bot";
+            case Ids.Bot: return "Tienda de arañas: comprar araña";
             case Ids.Libre: return "Pieza libre";
             case Ids.Procesadora: return "Procesadora (estructura)";
             case Ids.Ventilador: return "Ventilador";
-            case Ids.GeneradorAranas: return "Generador de arañas (reparar)";
-            case Ids.TiendaEdificios: return "Tienda de estructuras (reparar)";
+            case Ids.GeneradorAranas: return "Tienda de arañas (reparar y mejorar)";
+            case Ids.TiendaEdificios: return "Mesa de crafteo de estructuras (reparar y mejorar)";
             default: return id;
         }
     }
