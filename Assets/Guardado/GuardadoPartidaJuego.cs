@@ -70,6 +70,34 @@ public class GuardadoPartidaJuego : MonoBehaviour
     private static GuardadoPartidaJuego instancia;
 
     /// <summary>
+    /// Tras guardar (y verificar) una partida en la ranura indicada. Los sistemas que guardan
+    /// archivos aparte del JSON (p. ej. GuardadoMarcasSuelo) se enganchan aquí.
+    /// </summary>
+    public static event Action<int> PartidaGuardada;
+
+    /// <summary>Tras cargar correctamente una partida de la ranura indicada.</summary>
+    public static event Action<int> PartidaCargada;
+
+    // Un fallo de un oyente no debe dar por fallido el guardado o la carga, que ya se completaron.
+    private static void Notificar(Action<int> evento, int numeroRanura)
+    {
+        if (evento == null)
+            return;
+
+        foreach (Action<int> oyente in evento.GetInvocationList())
+        {
+            try
+            {
+                oyente(numeroRanura);
+            }
+            catch (Exception ex)
+            {
+                Debug.LogError("[GUARDADO] Error en un sistema enganchado al guardado: " + ex);
+            }
+        }
+    }
+
+    /// <summary>
     /// Algo se ha pagado sin pasar por EventosEconomia (p. ej. la procesadora):
     /// se guarda en cuanto pase el retraso.
     /// </summary>
@@ -565,6 +593,8 @@ public class GuardadoPartidaJuego : MonoBehaviour
                     numeroRanura
                 )
             );
+
+            Notificar(PartidaGuardada, numeroRanura);
         }
         catch (Exception ex)
         {
@@ -830,6 +860,8 @@ public class GuardadoPartidaJuego : MonoBehaviour
                     "La sobrescritura sigue protegida."
                 );
             }
+
+            Notificar(PartidaCargada, numeroRanura);
         }
         catch (Exception ex)
         {
