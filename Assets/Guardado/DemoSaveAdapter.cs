@@ -20,11 +20,17 @@ public sealed class DemoSceneReferences
     public ControladorFinDemo finDemo;
     public LluviaMeteoritos lluvia;
     public List<ConstruccionConMonedas> construccionesConMonedas = new List<ConstruccionConMonedas>();
+    public MovimientoPersonaje movimiento;
+    public GestorBots gestorBots;
+    public TiendaTrabajo tiendaBots;
 
     public static DemoSceneReferences Buscar(InventarioEdificios inventario, HerramientaTorbellino torbellino)
     {
         return new DemoSceneReferences
         {
+            movimiento = Primero<MovimientoPersonaje>(),
+            gestorBots = Primero<GestorBots>(),
+            tiendaBots = Primero<TiendaTrabajo>(),
             tanque = Primero<ContadorGasolinera>(),
             fusil = Primero<ArmaLanzadora>(),
             torbellino = torbellino != null ? torbellino : Primero<HerramientaTorbellino>(),
@@ -75,6 +81,7 @@ public static class DemoSaveAdapter
     public const int MaximoPiedras = 2000;
     public const int MaximoMisiles = 10;
     public const int MaximoEdificiosComprados = 1000;
+    public const int MaximoBots = 100;
 
     // =====================================================
     // CAPTURA
@@ -144,6 +151,19 @@ public static class DemoSaveAdapter
                     monedasAportadas = Mathf.Max(0, c.MonedasAportadas)
                 });
             }
+        }
+
+        if (r.movimiento != null)
+        {
+            d.hasMejorasJugador = true;
+            d.nivelBotas = r.movimiento.NivelBotas;
+            d.nivelJetpack = r.movimiento.NivelJetpack;
+        }
+
+        if (r.gestorBots != null)
+        {
+            d.hasBots = true;
+            d.cantidadBots = Mathf.Min(MaximoBots, r.gestorBots.ObtenerCantidadBots());
         }
 
         d.demoCompletada = r.finDemo != null && r.finDemo.FinalEnCurso;
@@ -237,6 +257,12 @@ public static class DemoSaveAdapter
 
         if (d.faseLunar < 0)
             throw new InvalidOperationException("Fase lunar inválida.");
+
+        if (d.nivelBotas < 0 || d.nivelBotas > 3 || d.nivelJetpack < 0 || d.nivelJetpack > 4)
+            throw new InvalidOperationException("Niveles de botas o jetpack inválidos.");
+
+        if (d.cantidadBots < 0 || d.cantidadBots > MaximoBots)
+            throw new InvalidOperationException("Cantidad de arañas inválida.");
 
         if (d.monedasPorFragmentosEnSuelo < 0)
             throw new InvalidOperationException("Monedas de fragmentos inválidas.");
@@ -347,6 +373,22 @@ public static class DemoSaveAdapter
         {
             foreach (DemoConstruccionMonedasSaveData c in d.construccionesConMonedas)
                 ConstruccionConMonedas.RestaurarPorId(c.id, c.nivel, c.monedasAportadas);
+        });
+
+        fallos += Intentar("botas y jetpack", () =>
+        {
+            if (r.movimiento == null || !d.hasMejorasJugador) return;
+            r.movimiento.EstablecerNivelBotas(d.nivelBotas);
+            r.movimiento.EstablecerNivelJetpack(d.nivelJetpack);
+        });
+
+        // Después de los edificios con monedas (Generador de Arañas ya construido).
+        fallos += Intentar("arañas", () =>
+        {
+            if (!d.hasBots || d.cantidadBots <= 0) return;
+            if (r.tiendaBots == null)
+                throw new InvalidOperationException("No hay TiendaTrabajo para crear las arañas.");
+            r.tiendaBots.RestaurarBots(d.cantidadBots);
         });
 
         fallos += Intentar("piedras", () =>

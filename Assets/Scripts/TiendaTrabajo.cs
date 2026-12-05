@@ -1330,6 +1330,65 @@ public class TiendaTrabajo : MonoBehaviour
 
 
     // =====================================================
+    // BOT - RESTAURAR AL CARGAR PARTIDA
+    // =====================================================
+
+    /// <summary>
+    /// Carga de partida: crea, sin cobrar, las arañas que faltan hasta tener
+    /// las guardadas. Salen en pausa y aparcadas, como recién compradas.
+    /// Devuelve cuántas se han creado.
+    /// </summary>
+    public int RestaurarBots(int cantidadGuardada)
+    {
+        if (gestorBots == null)
+            gestorBots = GestorBots.Instancia != null
+                ? GestorBots.Instancia
+                : FindFirstObjectByType<GestorBots>();
+
+        if (gestorBots == null)
+            throw new System.InvalidOperationException("No se ha encontrado GestorBots.");
+
+        if (prefabBot == null)
+            throw new System.InvalidOperationException("TiendaTrabajo: falta asignar el Prefab Bot.");
+
+        int objetivo = Mathf.Clamp(cantidadGuardada, 0, Mathf.Max(0, maximoBots));
+        int creados = 0;
+
+        while (gestorBots.ObtenerCantidadBots() < objetivo)
+        {
+            GeneradorAranas generador = GeneradorActivo;
+            Transform origen = puntoSpawnBots != null
+                ? puntoSpawnBots
+                : generador != null ? generador.transform : transform;
+
+            GameObject nuevoBot = Instantiate(prefabBot, origen.position, origen.rotation);
+
+            BotRecolector recolector = nuevoBot.GetComponent<BotRecolector>();
+            if (recolector != null)
+            {
+                recolector.aparecerEnParkingAlIniciar = true;
+                recolector.empezarEnPausa = true;
+            }
+
+            ConfiguracionBot configuracion = nuevoBot.GetComponent<ConfiguracionBot>();
+            if (configuracion == null)
+            {
+                Destroy(nuevoBot);
+                throw new System.InvalidOperationException(
+                    "El Prefab Bot no tiene ConfiguracionBot: no se pueden restaurar las arañas.");
+            }
+
+            configuracion.modoActual = ConfiguracionBot.ModoBot.Pausa;
+            gestorBots.RegistrarBot(configuracion);
+            creados++;
+        }
+
+        ActualizarTienda();
+        return creados;
+    }
+
+
+    // =====================================================
     // ¿SE PUEDE COMPRAR UN BOT? (para mostrarlo en la UI)
     // =====================================================
 

@@ -40,6 +40,21 @@ public class GuardadoPartidaJuego : MonoBehaviour
     [SerializeField]
     private bool permitirSobrescribir = false;
 
+    [Header("Guardado automático")]
+    [Tooltip("Guarda solo la partida en su ranura cada cierto tiempo de juego (no cuenta con el juego en pausa).")]
+    [SerializeField]
+    private bool autoguardado = true;
+
+    [Tooltip("Segundos de juego entre guardados automáticos.")]
+    [SerializeField, Min(15f)]
+    private float intervaloAutoguardado = 120f;
+
+    [Tooltip("Al dar a Play directamente en la escena (pruebas) no se guarda solo, para no pisar las ranuras.")]
+    [SerializeField]
+    private bool autoguardarAlDarPlayDirecto = false;
+
+    private float siguienteAutoguardado;
+
     private bool operacionEnCurso;
 
     private int ranuraActiva;
@@ -109,6 +124,7 @@ public class GuardadoPartidaJuego : MonoBehaviour
             InicioActual = TipoInicio.Directo;
 
         inicioSesion = Time.timeSinceLevelLoad;
+        siguienteAutoguardado = Time.time + intervaloAutoguardado;
 
         ranuraActiva = 0;
         idPartidaActiva = null;
@@ -304,6 +320,44 @@ public class GuardadoPartidaJuego : MonoBehaviour
             Guardar();
         else if (Input.GetKeyDown(teclaCargar))
             Cargar();
+        else if (autoguardado && Time.time >= siguienteAutoguardado)
+        {
+            siguienteAutoguardado = Time.time + intervaloAutoguardado;
+            Autoguardar();
+        }
+    }
+
+    // =====================================
+    // GUARDADO AUTOMATICO
+    // =====================================
+
+    private void Autoguardar()
+    {
+        if (InicioActual == TipoInicio.Directo &&
+            !autoguardarAlDarPlayDirecto)
+            return;
+
+        // Partida cargada: su ranura. Partida nueva aún sin guardar:
+        // la ranura elegida en el menú (está vacía).
+        int destino = ranuraActiva != 0
+            ? ranuraActiva
+            : InicioActual != TipoInicio.PartidaCargada ? ranura : 0;
+
+        if (!RanuraValidaSilenciosa(destino))
+            return;
+
+        // Partida nueva cuya ranura ya tiene archivos: no tocar nada.
+        if (ranuraActiva == 0 &&
+            RanuraTieneArchivos(new SaveStorage(), destino))
+            return;
+
+        Debug.Log("[GUARDADO] Guardado automático: ranura=" + destino);
+        GuardarEnRanura(destino);
+    }
+
+    private static bool RanuraValidaSilenciosa(int numeroRanura)
+    {
+        return numeroRanura >= 1 && numeroRanura <= 3;
     }
 
     // =====================================

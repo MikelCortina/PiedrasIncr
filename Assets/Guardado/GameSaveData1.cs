@@ -118,6 +118,15 @@ public sealed class DemoSaveData
     // Generador de Arañas, Fisionador, tienda de edificios... Partidas antiguas: lista vacía (en ruinas).
     public List<DemoConstruccionMonedasSaveData> construccionesConMonedas =
         new List<DemoConstruccionMonedasSaveData>();
+
+    // Botas y jetpack del jugador. Partidas antiguas: false (se dejan como están).
+    public bool hasMejorasJugador;
+    public int nivelBotas;
+    public int nivelJetpack;
+
+    // Arañas (Bots) compradas. Partidas antiguas: false (no se crea ninguna).
+    public bool hasBots;
+    public int cantidadBots;
 }
 
 [Serializable]
