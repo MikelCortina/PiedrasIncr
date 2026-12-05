@@ -35,7 +35,7 @@ public static class SimuladorPartidas
         [Range(0f, 1f)] public float purezaObjetivo = 0.4f;
         [Tooltip("...o cuando lleva estas patadas, aunque no haya llegado (las que hacen falta para llevarla hasta el agujero).")]
         public int maximoPatadasPorPiedra = 10;
-        [Tooltip("Parte de las monedas que salen del agujero que el jugador recoge (0-1).")]
+        [Tooltip("Parte de las monedas que salen del agujero que el jugador recoge (0-1). El Fusil no la cambia: solo aspira más rápido.")]
         [Range(0f, 1f)] public float recogidaMonedas = 0.85f;
         [Tooltip("Segundos que pierde en cada compra (ir a la tienda, decidir, comprar).")]
         public float segundosPorCompra = 15f;
@@ -94,12 +94,20 @@ public static class SimuladorPartidas
         [Tooltip("Con menos piedras que esto en el mapa, el jugador va a por más a la diana.")]
         public int piedrasMinimas = 3;
 
+        [Header("Arma Lunar (del código)")]
+        [Tooltip("La torreta rompe un asteroide cada 30 / 24 / 19,2 s (EconomiaDemo) y cae una piedra nueva, sin que el jugador haga nada.")]
+        public bool armaLunarDaPiedras = true;
+
+        [Header("Fusil Monedas (del código)")]
+        [Tooltip("Segundos que pierde el jugador por cada moneda que sale del agujero (aspirarla y, con las estructuras, dispararla para pagar).")]
+        public float segundosPorMoneda = 0.4f;
+        [Tooltip("Cada nivel del Fusil por encima del 1 aspira y dispara este tanto más rápido (ArmaMonedas: 15 %).")]
+        [Range(0f, 1f)] public float fusilVelocidadPorNivel = 0.15f;
+
         [Header("Efectos sin dato en el juego (SUPUESTOS)")]
-        [Tooltip("Cada nivel del Fusil sube la recogida de monedas este tanto del hueco que falta hasta el 100 %.")]
-        [Range(0f, 1f)] public float fusilRecogidaPorNivel = 0.2f;
-        [Tooltip("Cada pared colocada ahorra este tanto del tiempo por piedra (las piedras no se escapan).")]
+        [Tooltip("Cada pared colocada ahorra este tanto del tiempo por piedra (las piedras rebotan y no se escapan).")]
         [Range(0f, 0.2f)] public float paredAhorroTiempo = 0.02f;
-        [Tooltip("Cada tramo de cinta ahorra este tanto del tiempo por piedra (lleva las piedras sola).")]
+        [Tooltip("Cada tramo de cinta ahorra este tanto del tiempo por piedra (las lleva sola a 1 m/s; no las desgasta).")]
         [Range(0f, 0.2f)] public float cintaAhorroTiempo = 0.04f;
         [Tooltip("Ahorro máximo sumando paredes y cintas.")]
         [Range(0f, 0.9f)] public float ahorroMaximo = 0.5f;
@@ -157,6 +165,7 @@ public static class SimuladorPartidas
         public int esferas;
         public int piedras;
         public float gasolina;
+        public float relojArmaLunar;  // segundos acumulados hacia la siguiente piedra de la torreta
         public readonly Dictionary<string, int> niveles = new Dictionary<string, int>();
         public int Nivel(string id) { int n; return niveles.TryGetValue(id, out n) ? n : 0; }
     }
@@ -185,7 +194,7 @@ public static class SimuladorPartidas
             Compra c;
             while ((c = SiguienteCompra(eco, p, e)) != null && Pagar(eco, e, c))
             {
-                e.t += Variar(p.segundosPorCompra, p.variacion, azar);
+                Avanzar(eco, s, e, Variar(p.segundosPorCompra, p.variacion, azar));
                 c.minuto = e.t / 60f;
                 r.compras.Add(c);
 
@@ -208,13 +217,13 @@ public static class SimuladorPartidas
                 if (nivelDiana <= 0)
                 {
                     // Sin generador no hay más piedras: se espera (atasco).
-                    e.t += 30f;
+                    Avanzar(eco, s, e, 30f);
                     r.minutosSinPiedras += 0.5f;
                     Anotar(r, e, ref minutoAnotado, ref gananciaMinuto);
                     continue;
                 }
                 float ir = Variar(s.segundosIrADiana, p.variacion, azar) + eco.EsperaLanzapiedras(nivelDiana);
-                e.t += ir;
+                Avanzar(eco, s, e, ir);
                 e.piedras += eco.PiedrasPorGolpeLanzapiedras(nivelDiana);
                 if (e.piedras < s.piedrasMinimas) r.minutosSinPiedras += ir / 60f;
             }
@@ -247,19 +256,24 @@ public static class SimuladorPartidas
                 segundos = Variar(p.segundosBuscarPiedra, p.variacion, azar) + patadas * Variar(p.segundosPorPatada, p.variacion, azar);
             }
             segundos = Mathf.Max(1f, segundos * (1f - ahorro));
-            e.t += segundos;
-
-            // 4. Meterlas en el agujero.
             e.piedras -= lote;
+            Avanzar(eco, s, e, segundos);
+
+            // 4. Meterlas en el agujero: en el juego las monedas solo salen de aquí.
             r.piedrasMetidas += lote;
+            int nivelFusil = e.Nivel(EconomiaDemo.Ids.FusilMonedas);
             int monedasLote = 0;
             for (int i = 0; i < lote; i++)
             {
-                int salen = Premio(s, pureza);
-                monedasLote += Recoger(salen, Recogida(p, s, e), azar);
+                bool esfera = pureza >= 0.9999f;
+                monedasLote += Recoger(Premio(s, pureza), p.recogidaMonedas, azar);
                 e.gasolina += eco.GasolinaPorPiedra(pureza);
-                if (pureza >= 0.9999f) { e.esferas++; r.esferas++; }
+                if (esfera) { e.esferas++; r.esferas++; }
             }
+
+            // Aspirar las monedas cuesta tiempo; el Fusil lo acelera.
+            float factorFusil = 1f + s.fusilVelocidadPorNivel * Mathf.Max(0, nivelFusil - 1);
+            Avanzar(eco, s, e, monedasLote * s.segundosPorMoneda / factorFusil);
             e.monedas += monedasLote;
             r.monedasGanadas += monedasLote;
             gananciaMinuto += monedasLote;
@@ -326,11 +340,21 @@ public static class SimuladorPartidas
         return s.premioMalo;
     }
 
-    private static float Recogida(Perfil p, Supuestos s, Estado e)
+    // Pasa el tiempo; mientras, la torreta lunar (si está) va soltando piedras.
+    private static void Avanzar(EconomiaDemo eco, Supuestos s, Estado e, float segundos)
     {
-        int fusil = e.Nivel(EconomiaDemo.Ids.FusilMonedas);
-        float hueco = 1f - p.recogidaMonedas;
-        return Mathf.Clamp01(p.recogidaMonedas + hueco * Mathf.Clamp01(fusil * s.fusilRecogidaPorNivel));
+        if (segundos <= 0f) return;
+        e.t += segundos;
+
+        int nivelLunar = s.armaLunarDaPiedras ? e.Nivel(EconomiaDemo.Ids.ArmaLunar) : 0;
+        if (nivelLunar <= 0) return;
+        float intervalo = Mathf.Max(1f, eco.IntervaloArmaLunar(nivelLunar));
+        e.relojArmaLunar += segundos;
+        while (e.relojArmaLunar >= intervalo)
+        {
+            e.relojArmaLunar -= intervalo;
+            e.piedras++;
+        }
     }
 
     private static int Recoger(int monedas, float tasa, System.Random azar)
