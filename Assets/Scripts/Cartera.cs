@@ -10,6 +10,18 @@ public class Cartera : MonoBehaviour
 
     public event Action<int> OnMonedasCambiadas;
 
+    /// <summary>Monedas que entran en la cartera (recogidas). No salta al restaurar una partida. Para la telemetría.</summary>
+    public static event Action<int> OnMonedasGanadas;
+    /// <summary>Monedas que salen de la cartera (compras, disparos...). Para la telemetría.</summary>
+    public static event Action<int> OnMonedasGastadas;
+
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+    private static void ReiniciarEventos()
+    {
+        OnMonedasGanadas = null;
+        OnMonedasGastadas = null;
+    }
+
     public void AnadirMonedas(int cantidad)
     {
         if (cantidad <= 0)
@@ -18,6 +30,7 @@ public class Cartera : MonoBehaviour
         monedas += cantidad;
 
         OnMonedasCambiadas?.Invoke(monedas);
+        OnMonedasGanadas?.Invoke(cantidad);
 
         Debug.Log("Monedas: " + monedas);
     }
@@ -38,6 +51,7 @@ public class Cartera : MonoBehaviour
         monedas -= cantidad;
 
         OnMonedasCambiadas?.Invoke(monedas);
+        OnMonedasGastadas?.Invoke(cantidad);
 
         Debug.Log("Monedas: " + monedas);
 

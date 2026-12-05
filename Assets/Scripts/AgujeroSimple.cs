@@ -30,12 +30,15 @@ public class AgujeroSimple : MonoBehaviour
     public static event System.Action<AgujeroSimple, float, float> OnPiedraTragada;
     /// <summary>Empiezan a salir monedas: (agujero, punto por el que salen, cantidad).</summary>
     public static event System.Action<AgujeroSimple, Vector3, int> OnMonedasEscupidas;
+    /// <summary>Piedra tragada, con el objeto (aún sin destruir): (piedra, pureza 0-1, monedas que da). Para la telemetría.</summary>
+    public static event System.Action<GameObject, float, int> OnPiedraRecibida;
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
     private static void ReiniciarEventos()
     {
         OnPiedraTragada = null;
         OnMonedasEscupidas = null;
+        OnPiedraRecibida = null;
     }
 
     [Header("Recompensas (Tramos de Pureza)")]
@@ -176,6 +179,7 @@ public class AgujeroSimple : MonoBehaviour
         }
 
         if (OnPiedraTragada != null) OnPiedraTragada(this, pureza / 100f, incrementoCombustible);
+        if (OnPiedraRecibida != null) OnPiedraRecibida(piedra, pureza / 100f, cantidadMonedas);
 
         Destroy(piedra);
 
