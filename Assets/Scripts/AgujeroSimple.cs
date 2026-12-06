@@ -78,6 +78,26 @@ public class AgujeroSimple : MonoBehaviour
     public float fuerzaBloopPayzone = 0.15f;
     public float velocidadRecuperacionBloopPayzone = 15f;
 
+    [Header("Tapa de la ranura del PayZone")]
+    [Tooltip("Tapa que se levanta antes de escupir monedas. Gira sobre su pivote. " +
+             "Vacío = se busca dentro del PayZone un hijo cuyo nombre contenga 'nombreTapa'.")]
+    public Transform tapaPayzone;
+    public string nombreTapa = "Tapa";
+    [Tooltip("Eje LOCAL de la tapa sobre el que gira (el de la bisagra).")]
+    public Vector3 ejeGiroTapa = Vector3.right;
+    [Tooltip("Grados que se levanta. Si se abre hacia dentro, cámbialo de signo.")]
+    public float anguloAperturaTapa = 100f;
+    [Tooltip("Duración de la apertura, rebote incluido (s). Las monedas salen en cuanto llega arriba por primera vez.")]
+    public float duracionAperturaTapa = 0.6f;
+    [Tooltip("Duración del cierre, rebote incluido (s).")]
+    public float duracionCierreTapa = 0.5f;
+    [Tooltip("Tiempo que se queda abierta tras la última moneda (s).")]
+    public float esperaAntesDeCerrarTapa = 0.4f;
+    [Tooltip("Cuántas veces oscila sobre la posición final.")]
+    public float oscilacionesReboteTapa = 1.5f;
+    [Tooltip("Cuanto más alto, antes se calma el rebote (y más pequeño es).")]
+    public float amortiguacionReboteTapa = 6f;
+
     [Space(10)]
     public float umbralPerfecto = 95f;
     public int premioPerfecto = 15;
@@ -120,6 +140,14 @@ public class AgujeroSimple : MonoBehaviour
     private bool payzoneBuscado;
     private Vector3 escalaOriginalPayzone;
     private float impulsoBloopPayzone;
+
+    private bool tapaBuscada;
+    private Quaternion rotacionCerradaTapa;
+    private float aperturaTapa;      // 0 = cerrada, 1 = abierta (puede pasarse por el rebote)
+    private bool tapaAbierta;        // ya ha llegado arriba: pueden salir monedas
+    private int usuariosTapa;        // tandas de monedas que la necesitan abierta
+    private float aperturaObjetivo;   // hacia dónde va la animación en curso
+    private Coroutine animacionTapa;
 
     void Start()
     {
@@ -289,6 +317,9 @@ public class AgujeroSimple : MonoBehaviour
 
         Transform ranura = RanuraPayzone();
 
+        // Antes de escupir se levanta la tapa de la ranura.
+        if (ranura != null) yield return AbrirTapa();
+
         Transform salida = ranura != null ? ranura : puntoDeExpulsion;
         if (OnMonedasEscupidas != null && salida != null && prefabDinero != null)
             OnMonedasEscupidas(this, salida.position, cantidad);
@@ -313,6 +344,8 @@ public class AgujeroSimple : MonoBehaviour
             yield return new WaitForSeconds(tiempoEntreMonedas);
         }
 
+        if (ranura != null) LiberarTapa();
+
         if (particulasEscupir != null)
         {
             var emision = particulasEscupir.emission;
@@ -329,8 +362,7 @@ public class AgujeroSimple : MonoBehaviour
         Transform ranura = RanuraPayzone();
         if (rb != null && ranura != null)
         {
-            moneda.transform.position = ranura.position;
-            SacarPorRanura(rb, ranura);
+            StartCoroutine(RebotarPorRanura(rb, ranura));
             return;
         }
 
@@ -344,6 +376,24 @@ public class AgujeroSimple : MonoBehaviour
             ReproducirSonidoEscupir();
             HacerBloop();
         }
+    }
+
+    // La moneda espera quieta en el agujero a que se abra la tapa y luego sale por la ranura.
+    private IEnumerator RebotarPorRanura(Rigidbody rb, Transform ranura)
+    {
+        bool eraCinematica = rb.isKinematic;
+        rb.linearVelocity = Vector3.zero;
+        rb.isKinematic = true;
+
+        yield return AbrirTapa();
+
+        if (rb != null)
+        {
+            rb.isKinematic = eraCinematica;
+            rb.transform.position = ranura.position;
+            SacarPorRanura(rb, ranura);
+        }
+        LiberarTapa();
     }
 
     private void AplicarFuerzaMoneda(Rigidbody rb, float multiplicadorFuerza)
@@ -368,8 +418,7 @@ public class AgujeroSimple : MonoBehaviour
         if (ranuraPayzone != null || ranuraBuscada) return ranuraPayzone;
         ranuraBuscada = true;
 
-        GameObject payzone = GameObject.Find(nombrePayzone);
-        MeshFilter malla = payzone != null ? payzone.GetComponentInChildren<MeshFilter>() : null;
+        MeshFilter malla = MallaCuerpoPayzone();
         if (malla == null || malla.sharedMesh == null)
         {
             Debug.LogWarning("[AgujeroSimple] No encuentro el PayZone '" + nombrePayzone + "': las monedas salen por el agujero.", this);
@@ -417,14 +466,138 @@ public class AgujeroSimple : MonoBehaviour
             payzoneBuscado = true;
             if (modeloPayzone == null)
             {
-                GameObject payzone = GameObject.Find(nombrePayzone);
-                MeshFilter malla = payzone != null ? payzone.GetComponentInChildren<MeshFilter>() : null;
+                MeshFilter malla = MallaCuerpoPayzone();
                 if (malla != null) modeloPayzone = malla.transform;
             }
             if (modeloPayzone != null) escalaOriginalPayzone = modeloPayzone.localScale;
         }
 
         impulsoBloopPayzone = fuerzaBloopPayzone;
+    }
+
+    // La malla más grande del PayZone que no sea la tapa (el modelo ya tiene varias piezas).
+    private MeshFilter MallaCuerpoPayzone()
+    {
+        GameObject payzone = GameObject.Find(nombrePayzone);
+        if (payzone == null) return null;
+
+        Transform tapa = TapaPayzone();
+        MeshFilter mejor = null;
+        float mayorVolumen = -1f;
+        foreach (MeshFilter malla in payzone.GetComponentsInChildren<MeshFilter>())
+        {
+            if (malla.sharedMesh == null) continue;
+            if (tapa != null && malla.transform.IsChildOf(tapa)) continue;
+
+            Vector3 tam = Vector3.Scale(malla.sharedMesh.bounds.size, malla.transform.lossyScale);
+            float volumen = Mathf.Abs(tam.x * tam.y * tam.z);
+            if (volumen > mayorVolumen) { mayorVolumen = volumen; mejor = malla; }
+        }
+        return mejor;
+    }
+
+    // ---------------------------------------------------------------- Tapa del PayZone
+
+    private Transform TapaPayzone()
+    {
+        if (tapaPayzone == null && !tapaBuscada)
+        {
+            GameObject payzone = GameObject.Find(nombrePayzone);
+            if (payzone != null && !string.IsNullOrEmpty(nombreTapa))
+            {
+                foreach (Transform hijo in payzone.GetComponentsInChildren<Transform>(true))
+                {
+                    if (hijo.name.IndexOf(nombreTapa, System.StringComparison.OrdinalIgnoreCase) >= 0)
+                    {
+                        tapaPayzone = hijo;
+                        break;
+                    }
+                }
+            }
+            if (tapaPayzone == null)
+                Debug.LogWarning("[AgujeroSimple] No encuentro la tapa del PayZone (asígnala en 'tapaPayzone'): las monedas salen sin abrirla.", this);
+        }
+
+        if (tapaPayzone != null && !tapaBuscada) rotacionCerradaTapa = tapaPayzone.localRotation;
+        tapaBuscada = true;
+        return tapaPayzone;
+    }
+
+    /// <summary>Pide la tapa abierta y espera a que llegue arriba (el rebote sigue mientras salen las monedas).
+    /// Cada llamada debe ir seguida de un LiberarTapa().</summary>
+    private IEnumerator AbrirTapa()
+    {
+        usuariosTapa++;
+        if (TapaPayzone() == null) yield break;
+
+        if (!tapaAbierta)
+        {
+            // Si ya se está abriendo no se reinicia; si se estaba cerrando, se da la vuelta.
+            if (animacionTapa == null || aperturaObjetivo != 1f)
+                IniciarAnimacionTapa(1f);
+            while (!tapaAbierta) yield return null;
+        }
+    }
+
+    private void LiberarTapa()
+    {
+        usuariosTapa = Mathf.Max(0, usuariosTapa - 1);
+        if (usuariosTapa == 0 && tapaPayzone != null) StartCoroutine(CerrarTapaTrasEspera());
+    }
+
+    private IEnumerator CerrarTapaTrasEspera()
+    {
+        yield return new WaitForSeconds(esperaAntesDeCerrarTapa);
+        if (usuariosTapa == 0) IniciarAnimacionTapa(0f);
+    }
+
+    private void IniciarAnimacionTapa(float destino)
+    {
+        if (animacionTapa != null) StopCoroutine(animacionTapa);
+        aperturaObjetivo = destino;
+        animacionTapa = StartCoroutine(AnimarTapa(destino));
+    }
+
+    private IEnumerator AnimarTapa(float destino)
+    {
+        float desde = aperturaTapa;
+        bool abriendo = destino > desde;
+        if (!abriendo) tapaAbierta = false;
+
+        float duracion = Mathf.Max(0.01f, abriendo ? duracionAperturaTapa : duracionCierreTapa);
+        float w = oscilacionesReboteTapa * 2f * Mathf.PI;
+
+        for (float t = 0f; t < 1f; t += Time.deltaTime / duracion)
+        {
+            // Oscilación amortiguada: llega al destino, se pasa un poco y vuelve.
+            float oscilacion = Mathf.Exp(-amortiguacionReboteTapa * t) * Mathf.Cos(w * t);
+
+            if (abriendo)
+            {
+                aperturaTapa = destino + (desde - destino) * oscilacion;
+                if (aperturaTapa >= destino) tapaAbierta = true;
+            }
+            else
+            {
+                // Al cerrar no atraviesa el PayZone: golpea y rebota hacia arriba.
+                aperturaTapa = destino + (desde - destino) * Mathf.Abs(oscilacion);
+            }
+
+            AplicarAperturaTapa();
+            yield return null;
+        }
+
+        aperturaTapa = destino;
+        if (abriendo) tapaAbierta = true;
+        AplicarAperturaTapa();
+        animacionTapa = null;
+    }
+
+    private void AplicarAperturaTapa()
+    {
+        if (tapaPayzone == null) return;
+        tapaPayzone.localRotation = rotacionCerradaTapa *
+            Quaternion.AngleAxis(anguloAperturaTapa * aperturaTapa, ejeGiroTapa.normalized);
     }
 
     private void ReproducirSonidoEscupir()
