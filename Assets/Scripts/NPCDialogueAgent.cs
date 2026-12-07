@@ -21,6 +21,27 @@ public sealed class NPCDialogueAgent : MonoBehaviour
     private CursorLockMode previousCursorLock;
     private string error;
 
+    // El menÃº del bot se busca una vez y se guarda (antes se buscaba en toda la escena cada frame).
+    // Si no existe, se reintenta como mucho una vez por segundo por si aparece mÃ¡s tarde.
+    private static MenuBotUI menuBot;
+    private static float siguienteBusquedaMenu;
+
+    // Buffer reutilizable para el raycast (evita crear un array nuevo cada frame).
+    private static readonly RaycastHit[] impactos = new RaycastHit[16];
+
+    private static MenuBotUI MenuBot
+    {
+        get
+        {
+            if (menuBot == null && Time.unscaledTime >= siguienteBusquedaMenu)
+            {
+                menuBot = FindFirstObjectByType<MenuBotUI>();
+                siguienteBusquedaMenu = Time.unscaledTime + 1f;
+            }
+            return menuBot;
+        }
+    }
+
     private void Update()
     {
         if (conversation != null)
@@ -34,7 +55,7 @@ public sealed class NPCDialogueAgent : MonoBehaviour
         if (playerCamera == null)
             playerCamera = Camera.main;
 
-        var existingMenu = FindFirstObjectByType<MenuBotUI>();
+        var existingMenu = MenuBot;
 
         if (existingMenu != null && existingMenu.EstaAbierto())
         {
@@ -58,20 +79,24 @@ public sealed class NPCDialogueAgent : MonoBehaviour
             playerCamera.transform.forward
         );
 
-        RaycastHit[] hits = Physics.RaycastAll(
+        int cantidad = Physics.RaycastNonAlloc(
             ray,
+            impactos,
             interactionDistance,
             ~0,
             QueryTriggerInteraction.Collide
         );
 
         System.Array.Sort(
-            hits,
-            (a, b) => a.distance.CompareTo(b.distance)
+            impactos,
+            0,
+            cantidad,
+            ComparadorDistancia
         );
 
-        foreach (RaycastHit hit in hits)
+        for (int i = 0; i < cantidad; i++)
         {
+            RaycastHit hit = impactos[i];
             NPCDialogueAgent agent =
                 hit.collider.GetComponentInParent<NPCDialogueAgent>();
 
@@ -84,6 +109,13 @@ public sealed class NPCDialogueAgent : MonoBehaviour
 
         return false;
     }
+
+    private sealed class PorDistancia : System.Collections.Generic.IComparer<RaycastHit>
+    {
+        public int Compare(RaycastHit a, RaycastHit b) => a.distance.CompareTo(b.distance);
+    }
+
+    private static readonly PorDistancia ComparadorDistancia = new PorDistancia();
 
     private void Open()
     {
@@ -118,7 +150,7 @@ public sealed class NPCDialogueAgent : MonoBehaviour
             currentNode.type == DialogueNodeType.End)
         {
             Debug.LogWarning(
-                "Dialogue: " + (error ?? "Conversación vacía")
+                "Dialogue: " + (error ?? "ConversaciÃ³n vacÃ­a")
             );
 
             conversation = null;
@@ -142,7 +174,7 @@ public sealed class NPCDialogueAgent : MonoBehaviour
 
         if (cameraController == null)
         {
-            var botMenu = FindFirstObjectByType<MenuBotUI>();
+            var botMenu = MenuBot;
 
             if (botMenu != null)
                 cameraController =
@@ -307,7 +339,7 @@ public sealed class NPCDialogueAgent : MonoBehaviour
         GUILayout.FlexibleSpace();
 
         if (GUILayout.Button(
-                "Cerrar conversación",
+                "Cerrar conversaciÃ³n",
                 GUILayout.Height(27f)))
         {
             Close();
