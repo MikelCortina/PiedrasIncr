@@ -64200,8 +64200,8 @@ MonoBehaviour:
     tipo: 0
     prefabsReales:
     - {fileID: 5205576267664954101, guid: 2c208abc10fbf124f90123fd0f1aee74, type: 3}
-    prefabsHologramas:
-    - {fileID: 5205576267664954101, guid: 88bb0c3f59ee2f84ea2a3fbfcf37c8bd, type: 3}
+    prefabsHologramas: []
+    hologramaAutomatico: 1
     offsetPosicion: {x: 0, y: 0, z: 0}
     offsetRotacion: {x: 0, y: 0, z: 0}
   - nombre: Pared
@@ -64226,24 +64226,24 @@ MonoBehaviour:
     tipo: 2
     prefabsReales:
     - {fileID: 6201382076537045778, guid: 067cac843b5fe8a4c8c78b82cc8a0690, type: 3}
-    prefabsHologramas:
-    - {fileID: 6201382076537045778, guid: 1f10b694e9fa9ae4caa481b831c0801a, type: 3}
+    prefabsHologramas: []
+    hologramaAutomatico: 1
     offsetPosicion: {x: 0, y: 0.8, z: 0}
     offsetRotacion: {x: 0, y: 0, z: 0}
   - nombre: Procesadora
     tipo: 3
     prefabsReales:
     - {fileID: 6260934872055449074, guid: 7105f49b05315e748a71cfc5034ad0d5, type: 3}
-    prefabsHologramas:
-    - {fileID: 6260934872055449074, guid: 129ac7eedfdc5984b9e844e422547a58, type: 3}
+    prefabsHologramas: []
+    hologramaAutomatico: 1
     offsetPosicion: {x: 0, y: 1, z: 0}
     offsetRotacion: {x: 0, y: 0, z: 0}
   - nombre: Ventilador
     tipo: 4
     prefabsReales:
     - {fileID: 795584233672776353, guid: ee349f217a1df9447914e69d778d7a33, type: 3}
-    prefabsHologramas:
-    - {fileID: 795584233672776353, guid: 0e16da27595425a46b295212d22954e7, type: 3}
+    prefabsHologramas: []
+    hologramaAutomatico: 1
     offsetPosicion: {x: 0, y: 1.4, z: 0}
     offsetRotacion: {x: 0, y: 180, z: 0}
   camaraPrincipal: {fileID: 2046494805}

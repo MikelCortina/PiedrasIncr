@@ -6636,8 +6636,8 @@ MonoBehaviour:
     tipo: 0
     prefabsReales:
     - {fileID: 5205576267664954101, guid: 2c208abc10fbf124f90123fd0f1aee74, type: 3}
-    prefabsHologramas:
-    - {fileID: 5205576267664954101, guid: 88bb0c3f59ee2f84ea2a3fbfcf37c8bd, type: 3}
+    prefabsHologramas: []
+    hologramaAutomatico: 1
     offsetPosicion: {x: 0, y: 0, z: 0}
     offsetRotacion: {x: 0, y: 0, z: 0}
   - nombre: Pared
@@ -6662,8 +6662,8 @@ MonoBehaviour:
     tipo: 2
     prefabsReales:
     - {fileID: 6201382076537045778, guid: 067cac843b5fe8a4c8c78b82cc8a0690, type: 3}
-    prefabsHologramas:
-    - {fileID: 6201382076537045778, guid: 1f10b694e9fa9ae4caa481b831c0801a, type: 3}
+    prefabsHologramas: []
+    hologramaAutomatico: 1
     offsetPosicion: {x: 0, y: 0.8, z: 0}
     offsetRotacion: {x: 0, y: 180, z: 0}
   camaraPrincipal: {fileID: 2046494805}
