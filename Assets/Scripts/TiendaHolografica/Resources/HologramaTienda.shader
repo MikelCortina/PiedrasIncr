@@ -13,6 +13,9 @@ Shader "PiedrasIncr/HologramaTienda"
         _Lineas ("Líneas por metro", Float) = 55
         _Banda ("Banda que sube", Range(0, 1)) = 0.6
         _Plano ("Solo color (sin borde ni líneas)", Range(0, 1)) = 0
+        // Dirección (en mundo) en la que avanzan las líneas y la banda. Por defecto, hacia arriba.
+        // La construcción usa una diagonal para que también se vean en superficies planas (rampas).
+        _EjeLineas ("Eje de las líneas (mundo)", Vector) = (0, 1, 0, 0)
     }
 
     SubShader
@@ -37,6 +40,7 @@ Shader "PiedrasIncr/HologramaTienda"
             float _Lineas;
             float _Banda;
             float _Plano;
+            float4 _EjeLineas;
             float _HoloTiempo;
 
             struct appdata
@@ -65,7 +69,9 @@ Shader "PiedrasIncr/HologramaTienda"
                 // Altura relativa al objeto: las líneas no dependen de dónde esté en el mundo.
                 float3 mundo = mul(unity_ObjectToWorld, v.vertex).xyz;
                 float3 origen = mul(unity_ObjectToWorld, float4(0, 0, 0, 1)).xyz;
-                o.alto = mundo.y - origen.y;
+                float3 eje = _EjeLineas.xyz;
+                eje = dot(eje, eje) > 1e-6 ? normalize(eje) : float3(0, 1, 0);
+                o.alto = dot(mundo - origen, eje);
                 o.color = v.color;
                 return o;
             }

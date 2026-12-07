@@ -78,6 +78,33 @@ public class SistemaConstruccion : MonoBehaviour
     public Color colorOutlineDestruccion = Color.red;
     public float grosorOutlineDestruccion = 4f;
 
+    [Header("Preview holográfico (misma estética que la tienda)")]
+    [Tooltip("Usa el color neón del tema común (el mismo que la tienda holográfica).")]
+    public bool usarColorTemaNeon = true;
+    [Tooltip("Color del holograma cuando se puede construir (si no se usa el tema).")]
+    public Color colorHologramaValido = new Color(0.30f, 0.92f, 1f, 1f);
+    [Tooltip("Color del holograma cuando no se puede construir.")]
+    public Color colorHologramaInvalido = new Color(1f, 0.22f, 0.22f, 1f);
+    [Range(0.05f, 1f)] public float opacidadPreview = 0.85f;
+    public float intensidadHolograma = 1.4f;
+    [Tooltip("Líneas de escaneo por metro.")]
+    public float lineasHolograma = 18f;
+    [Tooltip("Inclinación de las líneas: 0 = horizontales como en la tienda (no se ven en suelos planos), 90 = avanzan a lo largo de la pieza.")]
+    [Range(0f, 90f)] public float inclinacionLineas = 45f;
+    [Tooltip("Brillo de la banda de luz que sube.")]
+    [Range(0f, 1f)] public float bandaHolograma = 0.6f;
+
+    [Header("Animación de montaje")]
+    [Tooltip("Al construir, el edificio se monta pieza a pieza. Si se desactiva, se usa el efecto bloop.")]
+    public bool animarMontaje = true;
+    [Min(0.05f)] public float duracionMontaje = 1f;
+    [Min(0.05f)] public float duracionPiezaMontaje = 0.35f;
+    public float alturaCaidaPiezas = 2f;
+    [Min(1)] public int maxPiezasMontaje = 30;
+    [Min(1)] public int piezasMinimasMontaje = 6;
+    [Tooltip("Opcional: efecto (polvo, chispas...) al terminar de montarse.")]
+    public GameObject efectoFinMontaje;
+
     [Header("Ajustes de Construcción")]
     public KeyCode teclaConstruccion = KeyCode.B;
     public KeyCode teclaCambiarTipo = KeyCode.Tab;
@@ -133,6 +160,12 @@ public class SistemaConstruccion : MonoBehaviour
     private Vector3[][] hologramOriginalVerts;
     private List<ConectorCache> conectoresHologramaCache = new List<ConectorCache>();
     private float hologramaMinZ, hologramaMaxZ;
+
+    // --- Apariencia del preview ---
+    private Material materialHoloValido;
+    private Material materialHoloInvalido;
+    private readonly List<Renderer> renderersPreview = new List<Renderer>();
+    private bool? estadoPreviewAplicado;
 
     // --- Variables Internas del Sistema ---
     private GameObject hologramaActual;
@@ -275,6 +308,7 @@ public class SistemaConstruccion : MonoBehaviour
         {
             indiceVarianteActual = Random.Range(0, edificioActual.prefabsHologramas.Length);
             hologramaActual = Instantiate(edificioActual.prefabsHologramas[indiceVarianteActual]);
+            PrepararAparienciaPreview();
         }
         else
         {
@@ -297,6 +331,10 @@ public class SistemaConstruccion : MonoBehaviour
     void DestruirHolograma()
     {
         if (hologramaActual != null) Destroy(hologramaActual);
+        hologramaActual = null;
+
+        renderersPreview.Clear();
+        estadoPreviewAplicado = null;
 
         if (edificioApuntadoAnterior != null)
         {
@@ -673,12 +711,12 @@ public class SistemaConstruccion : MonoBehaviour
     }
 
     // Ahora (con la estructura a tamaño completo, antes de que el bloop la encoja) y otra vez al terminar de crecer.
-    IEnumerator RutinaSubirPiedras(GameObject estructura)
+    IEnumerator RutinaSubirPiedras(GameObject estructura, float repetirTras)
     {
         SubirPiedrasEncima(estructura);
 
-        if (repetirSubidaPiedrasTras <= 0f) yield break;
-        yield return new WaitForSeconds(repetirSubidaPiedrasTras);
+        if (repetirTras <= 0f) yield break;
+        yield return new WaitForSeconds(repetirTras);
 
         if (estructura != null) SubirPiedrasEncima(estructura);
     }
@@ -840,25 +878,118 @@ public class SistemaConstruccion : MonoBehaviour
         }
         else if (hologramaActual.activeSelf)
         {
-            Color colorBaseEstado = PuedeColocarActual() ? new Color(0f, 1f, 0f, 0.5f) : new Color(1f, 0f, 0f, 0.5f);
-            Color colorOutlineActual = PuedeColocarActual() ? colorOutlineValido : colorOutlineInvalido;
-            float grosorOutlineActual = PuedeColocarActual() ? grosorOutlineValido : grosorOutlineInvalido;
+            bool puedeColocar = PuedeColocarActual();
+            Color colorOutlineActual = puedeColocar ? colorOutlineValido : colorOutlineInvalido;
+            float grosorOutlineActual = puedeColocar ? grosorOutlineValido : grosorOutlineInvalido;
 
-            Renderer[] renderizadores = hologramaActual.GetComponentsInChildren<Renderer>();
-            foreach (Renderer r in renderizadores)
-            {
-                foreach (Material mat in r.materials)
-                {
-                    if (mat.HasProperty("_BaseColor")) mat.SetColor("_BaseColor", colorBaseEstado);
-                    if (mat.HasProperty("_Color")) mat.color = colorBaseEstado;
-                }
-            }
+            AplicarAparienciaPreview(puedeColocar);
 
             VariacionAlbedo[] variaciones = hologramaActual.GetComponentsInChildren<VariacionAlbedo>();
             foreach (VariacionAlbedo va in variaciones) va.ForzarContorno(colorOutlineActual, grosorOutlineActual);
         }
 
         edificioApuntadoAnterior = edificioApuntado;
+    }
+
+    // El preview usa el shader holográfico de la tienda: borde brillante, líneas de escaneo y banda que sube.
+    void PrepararAparienciaPreview()
+    {
+        renderersPreview.Clear();
+        estadoPreviewAplicado = null;
+        CrearMaterialesHolograma();
+
+        // El holograma es solo una vista: se apaga la lógica que hereda del edificio real
+        // (cinta transportadora, ventilador...), que si no movería piedras o tocaría el material.
+        foreach (MonoBehaviour mb in hologramaActual.GetComponentsInChildren<MonoBehaviour>(true))
+        {
+            if (mb == null || mb is HologramaColision || mb is VariacionAlbedo) continue;
+            mb.enabled = false;
+        }
+
+        foreach (Renderer r in hologramaActual.GetComponentsInChildren<Renderer>(true))
+        {
+            // Las partículas (humo, viento...) no forman parte del holograma.
+            if (r is ParticleSystemRenderer || r is TrailRenderer || r is LineRenderer)
+            {
+                r.enabled = false;
+                continue;
+            }
+
+            r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            r.receiveShadows = false;
+            renderersPreview.Add(r);
+        }
+
+        if (materialHoloValido != null) AplicarAparienciaPreview(true);
+    }
+
+    void CrearMaterialesHolograma()
+    {
+        if (materialHoloValido == null)
+        {
+            Shader shader = Shader.Find("PiedrasIncr/HologramaTienda");
+            if (shader == null) shader = Resources.Load<Shader>("HologramaTienda");
+            if (shader == null)
+            {
+                Debug.LogWarning("SistemaConstruccion: no encuentro el shader PiedrasIncr/HologramaTienda.", this);
+                return;
+            }
+
+            materialHoloValido = new Material(shader) { name = "HologramaConstruccion (valido)" };
+            materialHoloInvalido = new Material(shader) { name = "HologramaConstruccion (invalido)" };
+        }
+
+        Color valido = colorHologramaValido;
+        if (usarColorTemaNeon && TemaUINeon.Actual != null) valido = TemaUINeon.Actual.colorNeonAlto;
+
+        ConfigurarMaterialHolograma(materialHoloValido, valido);
+        ConfigurarMaterialHolograma(materialHoloInvalido, colorHologramaInvalido);
+    }
+
+    void ConfigurarMaterialHolograma(Material m, Color color)
+    {
+        m.SetColor("_Color", color);
+        m.SetFloat("_Alpha", opacidadPreview);
+        m.SetFloat("_Intensidad", intensidadHolograma);
+        m.SetFloat("_Lineas", lineasHolograma);
+        m.SetFloat("_Banda", bandaHolograma);
+        m.SetFloat("_Plano", 0f);
+    }
+
+    // Cambia todo el holograma al material de "se puede" o "no se puede" construir.
+    void AplicarAparienciaPreview(bool puedeColocar)
+    {
+        // El shader anima las líneas con este tiempo (la tienda lo pone igual, sin escalar).
+        Shader.SetGlobalFloat("_HoloTiempo", Time.unscaledTime);
+
+        // Líneas en diagonal (arriba + a lo largo de la pieza): así cruzan también las superficies planas.
+        if (materialHoloValido != null && hologramaActual != null)
+        {
+            Vector3 largo = Vector3.ProjectOnPlane(hologramaActual.transform.forward, Vector3.up);
+            if (largo.sqrMagnitude < 0.0001f) largo = Vector3.ProjectOnPlane(hologramaActual.transform.up, Vector3.up);
+            if (largo.sqrMagnitude < 0.0001f) largo = Vector3.forward;
+            Vector3 eje = Vector3.Slerp(Vector3.up, largo.normalized, inclinacionLineas / 90f);
+            materialHoloValido.SetVector("_EjeLineas", eje);
+            materialHoloInvalido.SetVector("_EjeLineas", eje);
+        }
+
+        if (materialHoloValido == null || estadoPreviewAplicado == puedeColocar) return;
+        estadoPreviewAplicado = puedeColocar;
+
+        Material m = puedeColocar ? materialHoloValido : materialHoloInvalido;
+        foreach (Renderer r in renderersPreview)
+        {
+            if (r == null) continue;
+            Material[] mats = new Material[Mathf.Max(1, r.sharedMaterials.Length)];
+            for (int i = 0; i < mats.Length; i++) mats[i] = m;
+            r.sharedMaterials = mats;
+        }
+    }
+
+    void OnDestroy()
+    {
+        if (materialHoloValido != null) Destroy(materialHoloValido);
+        if (materialHoloInvalido != null) Destroy(materialHoloInvalido);
     }
 
     void ManejarColocacionODestruccion()
@@ -934,10 +1065,25 @@ public class SistemaConstruccion : MonoBehaviour
                     AplicarCurvaturaAObjetoReal(nuevaEstructura);
                 }
 
-                nuevaEstructura.AddComponent<EfectoBloop>();
+                float finAnimacion = repetirSubidaPiedrasTras;
+                if (animarMontaje)
+                {
+                    AnimacionMontaje montaje = nuevaEstructura.AddComponent<AnimacionMontaje>();
+                    montaje.duracionTotal = duracionMontaje;
+                    montaje.duracionPieza = Mathf.Min(duracionPiezaMontaje, duracionMontaje);
+                    montaje.alturaCaida = alturaCaidaPiezas;
+                    montaje.maxPiezas = maxPiezasMontaje;
+                    montaje.piezasMinimas = piezasMinimasMontaje;
+                    montaje.efectoFinal = efectoFinMontaje;
+                    finAnimacion = Mathf.Max(finAnimacion, duracionMontaje);
+                }
+                else
+                {
+                    nuevaEstructura.AddComponent<EfectoBloop>();
+                }
 
                 if (subirPiedrasAlConstruir)
-                    StartCoroutine(RutinaSubirPiedras(nuevaEstructura));
+                    StartCoroutine(RutinaSubirPiedras(nuevaEstructura, finAnimacion));
 
                 EdificioConstruido id = nuevaEstructura.AddComponent<EdificioConstruido>();
                 id.tipo = actual.tipo;
