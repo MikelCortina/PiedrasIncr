@@ -104,3 +104,9 @@ InitTestScene*.unity*
 
 # Auto-generated cache in Assets folder
 /[Aa]ssets/[Ss]ceneDependencyCache*
+
+# Escenas de recuperación de Unity y restos de merges
+/[Aa]ssets/_Recovery/
+/[Aa]ssets/_Recovery.meta
+*.orig
+*.orig.meta
