@@ -300,9 +300,7 @@ public static class PiedrasIncrFullLoadTests
 
         T[] componentes =
             UnityEngine.Object.FindObjectsByType<T>(
-                FindObjectsInactive.Include,
-                FindObjectsSortMode.None
-            );
+                FindObjectsInactive.Include);
 
         foreach (T componente in componentes)
         {

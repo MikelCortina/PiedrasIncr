@@ -11,7 +11,7 @@ public class ActualizadorNeonesEditor
         int contadorPrefabs = 0;
 
         // 1. ACTUALIZAR OBJETOS EN LA ESCENA ACTUAL (Incluyendo los desactivados)
-        ControladorNeon[] neonesEnEscena = Object.FindObjectsOfType<ControladorNeon>(true);
+        ControladorNeon[] neonesEnEscena = Object.FindObjectsByType<ControladorNeon>(FindObjectsInactive.Include);
         foreach (ControladorNeon neon in neonesEnEscena)
         {
             // Ignoramos los prefabs guardados en proyecto para contarlos luego

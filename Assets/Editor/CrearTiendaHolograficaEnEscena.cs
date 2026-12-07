@@ -21,7 +21,7 @@ public static class CrearTiendaHolograficaEnEscena
             return;
         }
 
-        MesaTrabajo mesa = Object.FindFirstObjectByType<MesaTrabajo>(FindObjectsInactive.Include);
+        MesaTrabajo mesa = Object.FindAnyObjectByType<MesaTrabajo>(FindObjectsInactive.Include);
         if (mesa == null)
         {
             EditorUtility.DisplayDialog(Titulo, "No hay ninguna MesaTrabajo en la escena abierta.", "OK");

@@ -184,15 +184,11 @@ public sealed class PiedrasIncrProcessorSceneTestWindow : EditorWindow
         var construcciones =
             UnityEngine.Object.FindObjectsByType<
                 DesbloqueoProcesadoraMonedas>(
-                FindObjectsInactive.Include,
-                FindObjectsSortMode.None
-            );
+                FindObjectsInactive.Include);
 
         var carteras =
             UnityEngine.Object.FindObjectsByType<Cartera>(
-                FindObjectsInactive.Include,
-                FindObjectsSortMode.None
-            );
+                FindObjectsInactive.Include);
 
         construccion = null;
         maquina = null;

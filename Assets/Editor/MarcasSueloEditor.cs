@@ -21,7 +21,7 @@ public static class MarcasSueloEditor
             return;
         }
 
-        MapaMarcasSuelo mapa = Object.FindFirstObjectByType<MapaMarcasSuelo>();
+        MapaMarcasSuelo mapa = Object.FindAnyObjectByType<MapaMarcasSuelo>();
         GameObject raiz;
         if (mapa != null)
         {

@@ -34,7 +34,7 @@ public class AgarreLanzamiento : MonoBehaviour
     void Start()
     {
         audioSource = GetComponent<AudioSource>();
-        gestorEquipamiento = FindObjectOfType<GestorEquipamiento>();
+        gestorEquipamiento = FindAnyObjectByType<GestorEquipamiento>();
     }
 
     void Update()

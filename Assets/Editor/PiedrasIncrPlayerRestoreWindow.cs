@@ -58,7 +58,7 @@ public sealed class PiedrasIncrPlayerRestoreWindow : EditorWindow
             "Cartera / Player", wallet, typeof(Cartera), true);
         if (GUILayout.Button("Buscar Player"))
         {
-            Cartera[] wallets = UnityEngine.Object.FindObjectsByType<Cartera>(FindObjectsSortMode.None);
+            Cartera[] wallets = UnityEngine.Object.FindObjectsByType<Cartera>();
             wallet = wallets.Length == 1 ? wallets[0] : null;
             status = wallet != null ? "Player localizado: " + wallet.gameObject.name :
                 "No se ha localizado una unica Cartera; seleccionala manualmente.";

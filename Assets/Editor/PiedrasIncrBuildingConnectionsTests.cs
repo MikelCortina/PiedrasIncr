@@ -29,9 +29,7 @@ public static class PiedrasIncrBuildingConnectionsTests
             EdificioConstruido[] encontrados =
                 UnityEngine.Object.FindObjectsByType<
                     EdificioConstruido>(
-                    FindObjectsInactive.Include,
-                    FindObjectsSortMode.None
-                );
+                    FindObjectsInactive.Include);
 
             Dictionary<string, EdificioConstruido> edificios =
                 new Dictionary<string, EdificioConstruido>();

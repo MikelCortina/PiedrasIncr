@@ -281,7 +281,7 @@ namespace PiedrasIncr.Options
         private void SuspendGameplayInput()
         {
             suspended.Clear();
-            MonoBehaviour[] all = FindObjectsByType<MonoBehaviour>(FindObjectsInactive.Exclude, FindObjectsSortMode.None);
+            MonoBehaviour[] all = FindObjectsByType<MonoBehaviour>(FindObjectsInactive.Exclude);
             foreach (MonoBehaviour behaviour in all)
             {
                 if (behaviour == null || !behaviour.enabled || !BlockedGameplayScripts.Contains(behaviour.GetType().Name))

@@ -306,7 +306,7 @@ public class GuardadoPartidaJuego : MonoBehaviour
             yield return new WaitForFixedUpdate();
 
             MovimientoPersonaje movimiento =
-                FindFirstObjectByType<MovimientoPersonaje>();
+                FindAnyObjectByType<MovimientoPersonaje>();
 
             if (movimiento == null)
                 continue;
@@ -1028,8 +1028,7 @@ public class GuardadoPartidaJuego : MonoBehaviour
 
         foreach (T componente in
             UnityEngine.Object.FindObjectsByType<T>(
-                FindObjectsInactive.Include,
-                FindObjectsSortMode.None))
+                FindObjectsInactive.Include))
         {
             if (componente == null ||
                 componente.gameObject.scene != escena)

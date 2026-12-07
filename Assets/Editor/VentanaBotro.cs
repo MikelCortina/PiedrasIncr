@@ -89,7 +89,7 @@ public class VentanaBotro : EditorWindow
         if (estiloTexto == null) estiloTexto = new GUIStyle(EditorStyles.textArea) { wordWrap = true, fontSize = 13 };
         if (estiloTitulo == null) estiloTitulo = new GUIStyle(EditorStyles.boldLabel) { fontSize = 13 };
         if (!Application.isPlaying) guionEnPlay = null;
-        else if (guionEnPlay == null) guionEnPlay = FindFirstObjectByType<SecuenciaIntro>();
+        else if (guionEnPlay == null) guionEnPlay = FindAnyObjectByType<SecuenciaIntro>();
 
         EditorGUILayout.BeginHorizontal(EditorStyles.toolbar);
         pestana = GUILayout.Toolbar(pestana, new[] { "Intro (en orden)", "Durante la partida" }, EditorStyles.toolbarButton, GUILayout.Width(260));
@@ -371,7 +371,7 @@ public class VentanaBotro : EditorWindow
     {
         if (!botroBuscado || (botroDice == null && Application.isPlaying))
         {
-            botroDice = BotroDice.Instancia != null ? BotroDice.Instancia : FindFirstObjectByType<BotroDice>();
+            botroDice = BotroDice.Instancia != null ? BotroDice.Instancia : FindAnyObjectByType<BotroDice>();
             botroBuscado = true;
         }
         int letras = texto != null ? texto.Length : 0;

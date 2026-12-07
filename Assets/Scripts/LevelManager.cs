@@ -59,7 +59,7 @@ public class LevelManager : MonoBehaviour
         Cursor.visible = true;
 
         // 3. Apagar el script del avión para que no vuelva a bloquear el ratón
-        PaperPlaneController plane = FindObjectOfType<PaperPlaneController>();
+        PaperPlaneController plane = FindAnyObjectByType<PaperPlaneController>();
         if (plane != null) plane.enabled = false;
 
         // 4. Congelar el tiempo del juego

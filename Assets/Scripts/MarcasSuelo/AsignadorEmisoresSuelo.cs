@@ -28,7 +28,7 @@ public class AsignadorEmisoresSuelo : MonoBehaviour
     {
         if (marcarJugador)
         {
-            MovimientoPersonaje jugador = FindFirstObjectByType<MovimientoPersonaje>();
+            MovimientoPersonaje jugador = FindAnyObjectByType<MovimientoPersonaje>();
             if (jugador != null)
                 Asignar(jugador.gameObject, perfilJugador);
         }
@@ -42,7 +42,7 @@ public class AsignadorEmisoresSuelo : MonoBehaviour
         var espera = new WaitForSeconds(intervaloBusquedaBots);
         while (true)
         {
-            foreach (BotRecolector bot in FindObjectsByType<BotRecolector>(FindObjectsSortMode.None))
+            foreach (BotRecolector bot in FindObjectsByType<BotRecolector>())
                 if (bot.GetComponent<EmisorMarcaSuelo>() == null)
                     Asignar(bot.gameObject, perfilBots);
 

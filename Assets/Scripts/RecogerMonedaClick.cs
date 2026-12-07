@@ -41,7 +41,7 @@ public class RecogerMonedaClick : MonoBehaviour
         if (cartera == null)
         {
             cartera =
-                FindFirstObjectByType<Cartera>();
+                FindAnyObjectByType<Cartera>();
         }
     }
 

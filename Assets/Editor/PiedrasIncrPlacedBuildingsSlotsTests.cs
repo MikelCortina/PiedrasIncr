@@ -42,9 +42,7 @@ public static class PiedrasIncrPlacedBuildingsSlotsTests
 
             Cartera[] carteras =
                 UnityEngine.Object.FindObjectsByType<Cartera>(
-                    FindObjectsInactive.Include,
-                    FindObjectsSortMode.None
-                );
+                    FindObjectsInactive.Include);
 
             Comprobar(
                 carteras.Length == 1,

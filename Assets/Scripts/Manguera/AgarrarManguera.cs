@@ -155,7 +155,7 @@ public class AgarrarManguera : MonoBehaviour
 
     void Start()
     {
-        gestorEquipamiento = FindFirstObjectByType<GestorEquipamiento>();
+        gestorEquipamiento = FindAnyObjectByType<GestorEquipamiento>();
 
         // La tapa del agujero queda bloqueada hasta que esta manguera se enchufe.
         if (bloquearTapaAgujeroHastaConectar)
@@ -180,7 +180,7 @@ public class AgarrarManguera : MonoBehaviour
         if (agujero == null) return null;
         RuletaInteractivaGasoil mejor = null;
         float mejorDistancia = float.MaxValue;
-        foreach (RuletaInteractivaGasoil r in FindObjectsByType<RuletaInteractivaGasoil>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+        foreach (RuletaInteractivaGasoil r in FindObjectsByType<RuletaInteractivaGasoil>(FindObjectsInactive.Include))
         {
             float d = (r.transform.position - agujero.transform.position).sqrMagnitude;
             if (d < mejorDistancia) { mejorDistancia = d; mejor = r; }
@@ -259,7 +259,7 @@ public class AgarrarManguera : MonoBehaviour
         if (puntoConexionNave == null) return null;
         RuletaInteractivaGasoil mejor = null;
         float mejorDistancia = float.MaxValue;
-        foreach (RuletaInteractivaGasoil r in FindObjectsByType<RuletaInteractivaGasoil>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+        foreach (RuletaInteractivaGasoil r in FindObjectsByType<RuletaInteractivaGasoil>(FindObjectsInactive.Include))
         {
             float d = (r.transform.position - puntoConexionNave.position).sqrMagnitude;
             if (d < mejorDistancia) { mejorDistancia = d; mejor = r; }

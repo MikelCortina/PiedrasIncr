@@ -226,8 +226,6 @@ public class CinturonAsteroides : MonoBehaviour
     {
         if (arrayAsteroides == null || formaObjetivo.cantidadAsteroides == 0) return;
 
-        bool arrayModificado = false;
-
         // Comprobamos si hay algún asteroide destruido en la lista actual
         for (int i = 0; i < arrayAsteroides.Length; i++)
         {
@@ -235,7 +233,6 @@ public class CinturonAsteroides : MonoBehaviour
             {
                 // Si falta, lo volvemos a crear en ese mismo hueco de la lista
                 CrearNuevoAsteroide(i, true);
-                arrayModificado = true;
             }
         }
     }

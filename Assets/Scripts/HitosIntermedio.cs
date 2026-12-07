@@ -132,7 +132,7 @@ public class HitosIntermedio : MonoBehaviour
         // Arma Lunar: la luna reacciona (sin explicación de Botro, salvo que se le ponga un momento).
         if (id == EconomiaDemo.Ids.ArmaLunar && dichos.Add("arma_lunar"))
         {
-            if (gestorLuna == null) gestorLuna = FindFirstObjectByType<GestorFasesLunares>();
+            if (gestorLuna == null) gestorLuna = FindAnyObjectByType<GestorFasesLunares>();
             if (gestorLuna != null) gestorLuna.ReaccionarSinAvanzar();
         }
     }
@@ -163,7 +163,7 @@ public class HitosIntermedio : MonoBehaviour
     {
         if (neonDiana == null)
         {
-            ConstruccionDianaBloopMonedas diana = FindFirstObjectByType<ConstruccionDianaBloopMonedas>();
+            ConstruccionDianaBloopMonedas diana = FindAnyObjectByType<ConstruccionDianaBloopMonedas>();
             if (diana != null) neonDiana = diana.ledAntena;
         }
         if (neonDiana == null) yield break;

@@ -35,7 +35,7 @@ public sealed class NPCDialogueAgent : MonoBehaviour
         {
             if (menuBot == null && Time.unscaledTime >= siguienteBusquedaMenu)
             {
-                menuBot = FindFirstObjectByType<MenuBotUI>();
+                menuBot = FindAnyObjectByType<MenuBotUI>();
                 siguienteBusquedaMenu = Time.unscaledTime + 1f;
             }
             return menuBot;
@@ -164,7 +164,7 @@ public sealed class NPCDialogueAgent : MonoBehaviour
         Cursor.visible = true;
 
         playerMovement =
-            FindFirstObjectByType<MovimientoPersonaje>();
+            FindAnyObjectByType<MovimientoPersonaje>();
 
         if (playerMovement != null)
         {

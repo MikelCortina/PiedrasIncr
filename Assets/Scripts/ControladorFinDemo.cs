@@ -105,7 +105,7 @@ public class ControladorFinDemo : MonoBehaviour
     private IEnumerator RutinaFinal()
     {
         estado = Estado.Lluvia;
-        if (lluvia == null) lluvia = FindFirstObjectByType<LluviaMeteoritos>();
+        if (lluvia == null) lluvia = FindAnyObjectByType<LluviaMeteoritos>();
 
         // 1. Lluvia de nivel 2, cada vez más intensa.
         float t = 0f;
@@ -160,13 +160,13 @@ public class ControladorFinDemo : MonoBehaviour
 
     private void CapturarEstadisticas()
     {
-        GuardadoPartidaJuego guardado = FindFirstObjectByType<GuardadoPartidaJuego>();
+        GuardadoPartidaJuego guardado = FindAnyObjectByType<GuardadoPartidaJuego>();
         segundosJugados = guardado != null ? guardado.SegundosJugados : Time.timeSinceLevelLoad;
 
-        Cartera cartera = FindFirstObjectByType<Cartera>();
+        Cartera cartera = FindAnyObjectByType<Cartera>();
         monedas = cartera != null ? cartera.Monedas : 0;
 
-        ContadorGasolinera tanque = FindFirstObjectByType<ContadorGasolinera>();
+        ContadorGasolinera tanque = FindAnyObjectByType<ContadorGasolinera>();
         litros = tanque != null ? tanque.LitrosActuales : 0f;
     }
 

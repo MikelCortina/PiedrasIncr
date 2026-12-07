@@ -305,7 +305,7 @@ public class MeteoritoInicial : MonoBehaviour
     private bool ObtenerPuntoImpacto(out Vector3 punto)
     {
         if (intro == null && Application.isPlaying)
-            intro = FindFirstObjectByType<CambioCamaraIntro>();
+            intro = FindAnyObjectByType<CambioCamaraIntro>();
 
         // Lo que se verá por el cristal de la cabina al parar: donde la mirada toca el suelo.
         Vector3 ojos, mirada;

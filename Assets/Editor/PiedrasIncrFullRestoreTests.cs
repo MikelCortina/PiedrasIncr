@@ -417,8 +417,7 @@ public static class PiedrasIncrFullRestoreTests
 
         foreach (T componente
             in UnityEngine.Object.FindObjectsByType<T>(
-                FindObjectsInactive.Include,
-                FindObjectsSortMode.None))
+                FindObjectsInactive.Include))
         {
             if (componente == null ||
                 componente.gameObject.scene != escena)

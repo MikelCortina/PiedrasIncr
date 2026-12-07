@@ -96,8 +96,8 @@ public sealed class PiedrasIncrEquipmentRestoreTestWindow : EditorWindow
 
     private void BuscarComponentes()
     {
-        var equipos = UnityEngine.Object.FindObjectsByType<GestorEquipamiento>(FindObjectsSortMode.None);
-        var carteras = UnityEngine.Object.FindObjectsByType<Cartera>(FindObjectsSortMode.None);
+        var equipos = UnityEngine.Object.FindObjectsByType<GestorEquipamiento>();
+        var carteras = UnityEngine.Object.FindObjectsByType<Cartera>();
 
         if (equipos.Length == 1 && carteras.Length == 1)
         {

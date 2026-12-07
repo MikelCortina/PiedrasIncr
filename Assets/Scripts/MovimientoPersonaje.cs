@@ -90,7 +90,7 @@ public class MovimientoPersonaje : MonoBehaviour
         if (sistemaConstruccion == null)
         {
             sistemaConstruccion =
-                FindFirstObjectByType<SistemaConstruccion>();
+                FindAnyObjectByType<SistemaConstruccion>();
         }
 
         combustibleActual = ObtenerCombustibleMaximo();

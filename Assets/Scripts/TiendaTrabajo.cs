@@ -323,7 +323,7 @@ public class TiendaTrabajo : MonoBehaviour
         if (cartera == null)
         {
             cartera =
-                FindFirstObjectByType<Cartera>();
+                FindAnyObjectByType<Cartera>();
         }
 
 
@@ -334,7 +334,7 @@ public class TiendaTrabajo : MonoBehaviour
         if (gestorEquipamiento == null)
         {
             gestorEquipamiento =
-                FindFirstObjectByType<
+                FindAnyObjectByType<
                     GestorEquipamiento
                 >();
         }
@@ -347,7 +347,7 @@ public class TiendaTrabajo : MonoBehaviour
         if (herramientaTorbellino == null)
         {
             herramientaTorbellino =
-                FindFirstObjectByType<
+                FindAnyObjectByType<
                     HerramientaTorbellino
                 >();
         }
@@ -360,7 +360,7 @@ public class TiendaTrabajo : MonoBehaviour
         if (recolectorMagnetico == null)
         {
             recolectorMagnetico =
-                FindFirstObjectByType<
+                FindAnyObjectByType<
                     RecolectorMagnetico
                 >();
         }
@@ -389,7 +389,7 @@ public class TiendaTrabajo : MonoBehaviour
         if (gestorBots == null)
         {
             gestorBots =
-                FindFirstObjectByType<
+                FindAnyObjectByType<
                     GestorBots
                 >();
         }
@@ -398,7 +398,7 @@ public class TiendaTrabajo : MonoBehaviour
         if (generadorAranas == null)
         {
             generadorAranas =
-                FindFirstObjectByType<
+                FindAnyObjectByType<
                     GeneradorAranas
                 >();
         }
@@ -409,7 +409,7 @@ public class TiendaTrabajo : MonoBehaviour
         // =================================================
 
         if (movimientoPersonaje == null)
-            movimientoPersonaje = FindFirstObjectByType<MovimientoPersonaje>();
+            movimientoPersonaje = FindAnyObjectByType<MovimientoPersonaje>();
 
         ActualizarTienda();
     }
@@ -1054,7 +1054,7 @@ public class TiendaTrabajo : MonoBehaviour
         if (cartera == null)
         {
             cartera =
-                FindFirstObjectByType<
+                FindAnyObjectByType<
                     Cartera
                 >();
         }
@@ -1070,7 +1070,7 @@ public class TiendaTrabajo : MonoBehaviour
         if (gestorBots == null)
         {
             gestorBots =
-                FindFirstObjectByType<
+                FindAnyObjectByType<
                     GestorBots
                 >();
         }
@@ -1346,7 +1346,7 @@ public class TiendaTrabajo : MonoBehaviour
         if (gestorBots == null)
             gestorBots = GestorBots.Instancia != null
                 ? GestorBots.Instancia
-                : FindFirstObjectByType<GestorBots>();
+                : FindAnyObjectByType<GestorBots>();
 
         if (gestorBots == null)
             throw new System.InvalidOperationException("No se ha encontrado GestorBots.");
@@ -1450,7 +1450,7 @@ public class TiendaTrabajo : MonoBehaviour
             return;
 
         maquinaErosion =
-            FindFirstObjectByType<MaquinaErosion>(
+            FindAnyObjectByType<MaquinaErosion>(
                 FindObjectsInactive.Include
             );
     }
@@ -1464,13 +1464,13 @@ public class TiendaTrabajo : MonoBehaviour
         BuscarProcesadora();
 
         if (cartera == null)
-            cartera = FindFirstObjectByType<Cartera>();
+            cartera = FindAnyObjectByType<Cartera>();
 
         if (gestorBots == null)
             gestorBots = GestorBots.Instancia;
 
         if (gestorBots == null)
-            gestorBots = FindFirstObjectByType<GestorBots>();
+            gestorBots = FindAnyObjectByType<GestorBots>();
 
         if (GeneradorBloqueado)
         {

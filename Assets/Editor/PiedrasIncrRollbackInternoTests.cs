@@ -345,9 +345,7 @@ public static class PiedrasIncrRollbackInternoTests
         EdificioConstruido[] encontrados =
             UnityEngine.Object.FindObjectsByType<
                 EdificioConstruido>(
-                FindObjectsInactive.Include,
-                FindObjectsSortMode.None
-            );
+                FindObjectsInactive.Include);
 
         foreach (EdificioConstruido edificio in encontrados)
         {
@@ -506,8 +504,7 @@ public static class PiedrasIncrRollbackInternoTests
 
         foreach (T componente
             in UnityEngine.Object.FindObjectsByType<T>(
-                FindObjectsInactive.Include,
-                FindObjectsSortMode.None))
+                FindObjectsInactive.Include))
         {
             if (componente == null ||
                 componente.gameObject.scene != escena)

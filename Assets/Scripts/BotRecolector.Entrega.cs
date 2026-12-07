@@ -255,9 +255,7 @@ public partial class BotRecolector
         }
 
         ZonaPiedras[] zonas =
-            FindObjectsByType<ZonaPiedras>(
-                FindObjectsSortMode.None
-            );
+            FindObjectsByType<ZonaPiedras>();
 
         ZonaPiedras mejorZona = null;
         float mejorDistancia = float.MaxValue;

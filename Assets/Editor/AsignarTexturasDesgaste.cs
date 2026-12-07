@@ -48,7 +48,7 @@ public static class AsignarTexturasDesgaste
                 continue;
             }
 
-            foreach (VariacionAlbedo variacion in Object.FindObjectsByType<VariacionAlbedo>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+            foreach (VariacionAlbedo variacion in Object.FindObjectsByType<VariacionAlbedo>(FindObjectsInactive.Include))
             {
                 if (variacion.configuraciones == null)
                     continue;

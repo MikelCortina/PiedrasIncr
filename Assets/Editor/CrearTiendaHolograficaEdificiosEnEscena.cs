@@ -21,7 +21,7 @@ public static class CrearTiendaHolograficaEdificiosEnEscena
             return;
         }
 
-        TiendaEdificiosTrigger trigger = Object.FindFirstObjectByType<TiendaEdificiosTrigger>(FindObjectsInactive.Include);
+        TiendaEdificiosTrigger trigger = Object.FindAnyObjectByType<TiendaEdificiosTrigger>(FindObjectsInactive.Include);
         if (trigger == null)
         {
             EditorUtility.DisplayDialog(Titulo, "No hay ninguna TiendaEdificiosTrigger en la escena abierta.", "OK");

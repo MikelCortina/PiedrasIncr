@@ -101,7 +101,7 @@ public class AyudaControlesPiedra : MonoBehaviour
 
     private static void Anadir()
     {
-        MeteoritoInicial meteorito = FindFirstObjectByType<MeteoritoInicial>(FindObjectsInactive.Include);
+        MeteoritoInicial meteorito = FindAnyObjectByType<MeteoritoInicial>(FindObjectsInactive.Include);
         if (meteorito != null && meteorito.GetComponent<AyudaControlesPiedra>() == null)
             meteorito.gameObject.AddComponent<AyudaControlesPiedra>();
     }
@@ -121,9 +121,9 @@ public class AyudaControlesPiedra : MonoBehaviour
             enabled = false;
             return;
         }
-        agarre = FindFirstObjectByType<AgarreLanzamiento>();
-        patada = FindFirstObjectByType<SistemaPatada>();
-        equipamiento = FindFirstObjectByType<GestorEquipamiento>();
+        agarre = FindAnyObjectByType<AgarreLanzamiento>();
+        patada = FindAnyObjectByType<SistemaPatada>();
+        equipamiento = FindAnyObjectByType<GestorEquipamiento>();
     }
 
     private void AlPatear(Rigidbody rb) { Aprender(golpear); }
@@ -194,7 +194,7 @@ public class AyudaControlesPiedra : MonoBehaviour
         if (equipamiento != null && !equipamiento.PuedeUsarManos()) return false;
         if (!CambioCamaraIntro.IntroTerminada)
         {
-            if (hayIntro == null) hayIntro = FindFirstObjectByType<CambioCamaraIntro>() != null;
+            if (hayIntro == null) hayIntro = FindAnyObjectByType<CambioCamaraIntro>() != null;
             if (hayIntro.Value) return false;
         }
 

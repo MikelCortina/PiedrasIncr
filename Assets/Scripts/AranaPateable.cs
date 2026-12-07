@@ -222,9 +222,7 @@ public class AranaPateable : MonoBehaviour
         float mejorDistancia = float.MaxValue;
 
         AranaPateable[] candidatas =
-            FindObjectsByType<AranaPateable>(
-                FindObjectsSortMode.None
-            );
+            FindObjectsByType<AranaPateable>();
 
         foreach (AranaPateable candidata in candidatas)
         {

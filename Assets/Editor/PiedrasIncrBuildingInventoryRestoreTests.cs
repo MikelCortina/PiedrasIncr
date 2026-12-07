@@ -45,9 +45,7 @@ public static class PiedrasIncrBuildingInventoryRestoreTests
             // LOCALIZAR INVENTARIO REAL
             var inventarios =
                 UnityEngine.Object.FindObjectsByType<InventarioEdificios>(
-                    FindObjectsInactive.Include,
-                    FindObjectsSortMode.None
-                );
+                    FindObjectsInactive.Include);
 
             Comprobar(
                 inventarios.Length == 1,
@@ -65,9 +63,7 @@ public static class PiedrasIncrBuildingInventoryRestoreTests
             {
                 var carteras =
                     UnityEngine.Object.FindObjectsByType<Cartera>(
-                        FindObjectsInactive.Include,
-                        FindObjectsSortMode.None
-                    );
+                        FindObjectsInactive.Include);
 
                 if (carteras.Length == 1)
                     cartera = carteras[0];

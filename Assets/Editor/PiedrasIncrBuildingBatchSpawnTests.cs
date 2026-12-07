@@ -52,9 +52,7 @@ public static class PiedrasIncrBuildingBatchSpawnTests
             {
                 Cartera[] carteras =
                     UnityEngine.Object.FindObjectsByType<Cartera>(
-                        FindObjectsInactive.Include,
-                        FindObjectsSortMode.None
-                    );
+                        FindObjectsInactive.Include);
 
                 Comprobar(
                     carteras.Length == 1,
@@ -335,9 +333,7 @@ public static class PiedrasIncrBuildingBatchSpawnTests
             EdificioConstruido[] edificios =
                 UnityEngine.Object.FindObjectsByType<
                     EdificioConstruido>(
-                    FindObjectsInactive.Include,
-                    FindObjectsSortMode.None
-                );
+                    FindObjectsInactive.Include);
 
             Scene escena = SceneManager.GetActiveScene();
 
@@ -366,9 +362,7 @@ public static class PiedrasIncrBuildingBatchSpawnTests
         foreach (EdificioConstruido edificio
             in UnityEngine.Object.FindObjectsByType<
                 EdificioConstruido>(
-                FindObjectsInactive.Include,
-                FindObjectsSortMode.None
-            ))
+                FindObjectsInactive.Include))
         {
             if (edificio != null &&
                 edificio.gameObject.scene == escena &&
@@ -390,9 +384,7 @@ public static class PiedrasIncrBuildingBatchSpawnTests
         foreach (EdificioConstruido edificio
             in UnityEngine.Object.FindObjectsByType<
                 EdificioConstruido>(
-                FindObjectsInactive.Include,
-                FindObjectsSortMode.None
-            ))
+                FindObjectsInactive.Include))
         {
             if (edificio != null &&
                 edificio.gameObject.scene == escena)

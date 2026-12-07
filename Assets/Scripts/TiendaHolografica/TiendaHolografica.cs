@@ -307,7 +307,7 @@ public class TiendaHolografica : MonoBehaviour
 
     private static void AnadirATodas()
     {
-        foreach (MesaTrabajo m in FindObjectsByType<MesaTrabajo>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+        foreach (MesaTrabajo m in FindObjectsByType<MesaTrabajo>(FindObjectsInactive.Include))
         {
             if (m != null && m.GetComponent<TiendaHolografica>() == null)
                 m.gameObject.AddComponent<TiendaHolografica>();
@@ -374,7 +374,7 @@ public class TiendaHolografica : MonoBehaviour
             if (maquina == null)
             {
                 float mejor = distanciaBusquedaMaquina * distanciaBusquedaMaquina;
-                foreach (Transform t in FindObjectsByType<Transform>(FindObjectsInactive.Exclude, FindObjectsSortMode.None))
+                foreach (Transform t in FindObjectsByType<Transform>(FindObjectsInactive.Exclude))
                 {
                     if (t == transform || !EsMaquina(t)) continue;
                     float d = (t.position - transform.position).sqrMagnitude;
@@ -1778,7 +1778,7 @@ public class TiendaHolografica : MonoBehaviour
         {
             camaraEstudio.cullingMask = 1 << capaEstudio;
             // Que el resto de cámaras no vean el estudio.
-            foreach (Camera c in FindObjectsByType<Camera>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+            foreach (Camera c in FindObjectsByType<Camera>(FindObjectsInactive.Include))
                 if (c != camaraEstudio) c.cullingMask &= ~(1 << capaEstudio);
         }
 

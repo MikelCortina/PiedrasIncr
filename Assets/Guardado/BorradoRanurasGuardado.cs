@@ -48,13 +48,13 @@ public class BorradoRanurasGuardado : MonoBehaviour
         if (sistemaGuardado == null)
         {
             sistemaGuardado =
-                FindFirstObjectByType<GuardadoPartidaJuego>();
+                FindAnyObjectByType<GuardadoPartidaJuego>();
         }
 
         if (menuRanuras == null)
         {
             menuRanuras =
-                FindFirstObjectByType<MenuRanurasGuardado>();
+                FindAnyObjectByType<MenuRanurasGuardado>();
         }
 
         ranuraPendiente = 0;

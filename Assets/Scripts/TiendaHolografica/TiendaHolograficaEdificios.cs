@@ -208,7 +208,7 @@ public class TiendaHolograficaEdificios : MonoBehaviour
 
     private static void AnadirATodas()
     {
-        foreach (TiendaEdificiosTrigger t in FindObjectsByType<TiendaEdificiosTrigger>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+        foreach (TiendaEdificiosTrigger t in FindObjectsByType<TiendaEdificiosTrigger>(FindObjectsInactive.Include))
         {
             if (t != null && t.GetComponent<TiendaHolograficaEdificios>() == null)
                 t.gameObject.AddComponent<TiendaHolograficaEdificios>();
@@ -949,7 +949,7 @@ public class TiendaHolograficaEdificios : MonoBehaviour
         if (capaEstudio >= 0)
         {
             camaraEstudio.cullingMask = 1 << capaEstudio;
-            foreach (Camera c in FindObjectsByType<Camera>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+            foreach (Camera c in FindObjectsByType<Camera>(FindObjectsInactive.Include))
                 if (c != camaraEstudio && c.targetTexture == null) c.cullingMask &= ~(1 << capaEstudio);
         }
 

@@ -40,7 +40,7 @@ public class EsbirroIA : MonoBehaviour
     void Start()
     {
         agente = GetComponent<NavMeshAgent>();
-        agujeroDestino = FindObjectOfType<AgujeroSimple>();
+        agujeroDestino = FindAnyObjectByType<AgujeroSimple>();
     }
 
     void Update()

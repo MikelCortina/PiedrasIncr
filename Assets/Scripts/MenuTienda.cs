@@ -39,10 +39,10 @@ public static class MenuTienda
         menusAbiertos++;
         if (menusAbiertos > 1) return;
 
-        camara = Object.FindFirstObjectByType<CamaraPrimeraPersona>();
+        camara = Object.FindAnyObjectByType<CamaraPrimeraPersona>();
         if (camara != null) camara.SetBloqueadaPorUI(true);
 
-        arma = Object.FindFirstObjectByType<ArmaLanzadora>();
+        arma = Object.FindAnyObjectByType<ArmaLanzadora>();
         if (arma != null)
         {
             armaEstabaActiva = arma.enabled;

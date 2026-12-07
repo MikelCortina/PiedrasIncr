@@ -103,7 +103,7 @@ public class IndicadorGiroRuleta : MonoBehaviour
 
     private static void AnadirATodas()
     {
-        foreach (RuletaInteractivaGasoil r in FindObjectsByType<RuletaInteractivaGasoil>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+        foreach (RuletaInteractivaGasoil r in FindObjectsByType<RuletaInteractivaGasoil>(FindObjectsInactive.Include))
         {
             if (r != null && r.GetComponent<IndicadorGiroRuleta>() == null)
                 r.gameObject.AddComponent<IndicadorGiroRuleta>();
@@ -174,7 +174,7 @@ public class IndicadorGiroRuleta : MonoBehaviour
         // Durante la intro (vuelo, cabina, aterrizaje) no: aún no se puede girar.
         if (!CambioCamaraIntro.IntroTerminada)
         {
-            if (hayIntro == null) hayIntro = FindFirstObjectByType<CambioCamaraIntro>() != null;
+            if (hayIntro == null) hayIntro = FindAnyObjectByType<CambioCamaraIntro>() != null;
             if (hayIntro.Value) return false;
         }
 

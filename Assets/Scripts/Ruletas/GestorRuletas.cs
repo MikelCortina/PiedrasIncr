@@ -412,7 +412,7 @@ public class GestorRuletasFPS : MonoBehaviour
                            " mirando " + rayo.direction.ToString("F2"));
 
         // 3. Palancas de la escena.
-        PalancaTirador[] palancas = FindObjectsByType<PalancaTirador>(FindObjectsSortMode.None);
+        PalancaTirador[] palancas = FindObjectsByType<PalancaTirador>();
 
         if (palancas.Length == 0)
             informe.AppendLine("  No hay ninguna PalancaTirador activa en la escena.");

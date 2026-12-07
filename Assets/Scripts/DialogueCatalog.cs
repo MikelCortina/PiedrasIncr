@@ -34,16 +34,16 @@ namespace PiedrasIncr.Dialogue
             var state = new DialogueState();
 
             var wallet =
-                Object.FindFirstObjectByType<Cartera>();
+                Object.FindAnyObjectByType<Cartera>();
 
             var equipment =
-                Object.FindFirstObjectByType<GestorEquipamiento>();
+                Object.FindAnyObjectByType<GestorEquipamiento>();
 
             var processing =
-                Object.FindFirstObjectByType<MaquinaErosion>();
+                Object.FindAnyObjectByType<MaquinaErosion>();
 
             var player =
-                Object.FindFirstObjectByType<MovimientoPersonaje>();
+                Object.FindAnyObjectByType<MovimientoPersonaje>();
 
             state.simulation = false;
             state.hasWallet = wallet != null;

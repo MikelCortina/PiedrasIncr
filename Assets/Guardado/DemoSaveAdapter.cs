@@ -55,7 +55,7 @@ public sealed class DemoSceneReferences
     {
         List<T> lista = new List<T>();
         Scene escena = SceneManager.GetActiveScene();
-        foreach (T componente in UnityEngine.Object.FindObjectsByType<T>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+        foreach (T componente in UnityEngine.Object.FindObjectsByType<T>(FindObjectsInactive.Include))
             if (componente != null && componente.gameObject.scene == escena)
                 lista.Add(componente);
         return lista;
@@ -64,7 +64,7 @@ public sealed class DemoSceneReferences
     private static T Primero<T>() where T : Component
     {
         Scene escena = SceneManager.GetActiveScene();
-        foreach (T componente in UnityEngine.Object.FindObjectsByType<T>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+        foreach (T componente in UnityEngine.Object.FindObjectsByType<T>(FindObjectsInactive.Include))
         {
             if (componente != null && componente.gameObject.scene == escena)
                 return componente;
@@ -252,7 +252,7 @@ public static class DemoSaveAdapter
         List<DesgastePiedra> lista = new List<DesgastePiedra>();
         Scene escena = SceneManager.GetActiveScene();
 
-        foreach (DesgastePiedra piedra in UnityEngine.Object.FindObjectsByType<DesgastePiedra>(FindObjectsInactive.Exclude, FindObjectsSortMode.None))
+        foreach (DesgastePiedra piedra in UnityEngine.Object.FindObjectsByType<DesgastePiedra>(FindObjectsInactive.Exclude))
         {
             if (piedra == null || piedra.gameObject.scene != escena) continue;
             if (piedra.GetComponent<PiedraNivel2>() != null) continue;

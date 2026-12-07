@@ -134,9 +134,7 @@ public static class GameSaveFullLoadValidator
         EdificioConstruido[] existentes =
             UnityEngine.Object.FindObjectsByType<
                 EdificioConstruido>(
-                FindObjectsInactive.Include,
-                FindObjectsSortMode.None
-            );
+                FindObjectsInactive.Include);
 
         foreach (EdificioConstruido edificio in existentes)
         {

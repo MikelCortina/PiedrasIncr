@@ -25,7 +25,7 @@ public static class GuardarSitioRecogidaManguera
 
         AgarrarManguera.PoseSitioRecogida pose = JsonUtility.FromJson<AgarrarManguera.PoseSitioRecogida>(json);
         AgarrarManguera destino = null;
-        foreach (AgarrarManguera m in Object.FindObjectsByType<AgarrarManguera>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+        foreach (AgarrarManguera m in Object.FindObjectsByType<AgarrarManguera>(FindObjectsInactive.Include))
         {
             if (m.name == pose.nombre) { destino = m; break; }
             if (destino == null) destino = m;

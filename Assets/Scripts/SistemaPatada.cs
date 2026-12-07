@@ -48,11 +48,11 @@ public class SistemaPatada : MonoBehaviour
     private void Start()
     {
         audioSource = GetComponent<AudioSource>();
-        scriptAgarre = FindObjectOfType<AgarreLanzamiento>();
-        gestorEquipamiento = FindObjectOfType<GestorEquipamiento>();
+        scriptAgarre = FindAnyObjectByType<AgarreLanzamiento>();
+        gestorEquipamiento = FindAnyObjectByType<GestorEquipamiento>();
         recolectorMagnetico = GetComponentInParent<RecolectorMagnetico>();
         if (recolectorMagnetico == null)
-            recolectorMagnetico = FindObjectOfType<RecolectorMagnetico>();
+            recolectorMagnetico = FindAnyObjectByType<RecolectorMagnetico>();
     }
 
     private void Update()

@@ -91,7 +91,7 @@ public sealed class CarasPantallasEditor : EditorWindow
         List<string> informativas = new List<string>();
         int nuevas = 0;
 
-        foreach (Renderer r in Object.FindObjectsByType<Renderer>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+        foreach (Renderer r in Object.FindObjectsByType<Renderer>(FindObjectsInactive.Include))
         {
             if (EditorUtility.IsPersistent(r) || r.GetComponent<CaraLedArana>() != null) continue;
             if (!EsPantalla(r)) continue;

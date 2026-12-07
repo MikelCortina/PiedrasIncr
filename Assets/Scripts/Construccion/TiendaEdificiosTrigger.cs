@@ -70,7 +70,7 @@ public class TiendaEdificiosTrigger : MonoBehaviour
     private void Start()
     {
         if (sistemaConstruccion == null)
-            sistemaConstruccion = FindFirstObjectByType<SistemaConstruccion>();
+            sistemaConstruccion = FindAnyObjectByType<SistemaConstruccion>();
         if (inventario == null && sistemaConstruccion != null)
             inventario = sistemaConstruccion.inventarioEdificios;
 

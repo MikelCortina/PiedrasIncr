@@ -405,9 +405,7 @@ public static class PiedrasIncrBuildingConnectionsSaveTests
         foreach (EdificioConstruido edificio
             in UnityEngine.Object.FindObjectsByType<
                 EdificioConstruido>(
-                FindObjectsInactive.Include,
-                FindObjectsSortMode.None
-            ))
+                FindObjectsInactive.Include))
         {
             if (edificio != null &&
                 edificio.gameObject.scene == escena &&

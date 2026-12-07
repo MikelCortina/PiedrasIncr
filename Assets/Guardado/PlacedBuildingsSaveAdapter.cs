@@ -35,9 +35,7 @@ public static class PlacedBuildingsSaveAdapter
         EdificioConstruido[] edificios =
             UnityEngine.Object.FindObjectsByType<
                 EdificioConstruido>(
-                FindObjectsInactive.Include,
-                FindObjectsSortMode.None
-            );
+                FindObjectsInactive.Include);
 
         foreach (EdificioConstruido edificio in edificios)
         {

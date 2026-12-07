@@ -44,9 +44,7 @@ public static class PiedrasIncrBuildingIdsSceneTests
             EdificioConstruido[] construidos =
                 UnityEngine.Object.FindObjectsByType<
                     EdificioConstruido>(
-                    FindObjectsInactive.Include,
-                    FindObjectsSortMode.None
-                );
+                    FindObjectsInactive.Include);
 
             if (construidos.Length < 2)
             {

@@ -35,9 +35,7 @@ public static class PiedrasIncrBuildingInventorySceneTests
             // Localizar el inventario real de la escena.
             InventarioEdificios[] inventarios =
                 UnityEngine.Object.FindObjectsByType<InventarioEdificios>(
-                    FindObjectsInactive.Include,
-                    FindObjectsSortMode.None
-                );
+                    FindObjectsInactive.Include);
 
             if (inventarios.Length != 1)
             {
@@ -58,9 +56,7 @@ public static class PiedrasIncrBuildingInventorySceneTests
             {
                 Cartera[] carteras =
                     UnityEngine.Object.FindObjectsByType<Cartera>(
-                        FindObjectsInactive.Include,
-                        FindObjectsSortMode.None
-                    );
+                        FindObjectsInactive.Include);
 
                 if (carteras.Length == 1)
                     cartera = carteras[0];

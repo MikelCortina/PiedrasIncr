@@ -48,9 +48,7 @@ public static class PiedrasIncrBuildingSpawnTests
             {
                 Cartera[] carteras =
                     UnityEngine.Object.FindObjectsByType<Cartera>(
-                        FindObjectsInactive.Include,
-                        FindObjectsSortMode.None
-                    );
+                        FindObjectsInactive.Include);
 
                 Comprobar(
                     carteras.Length == 1,
@@ -364,9 +362,7 @@ public static class PiedrasIncrBuildingSpawnTests
         EdificioConstruido[] edificios =
             UnityEngine.Object.FindObjectsByType<
                 EdificioConstruido>(
-                FindObjectsInactive.Include,
-                FindObjectsSortMode.None
-            );
+                FindObjectsInactive.Include);
 
         foreach (EdificioConstruido edificio in edificios)
         {
@@ -389,9 +385,7 @@ public static class PiedrasIncrBuildingSpawnTests
         EdificioConstruido[] edificios =
             UnityEngine.Object.FindObjectsByType<
                 EdificioConstruido>(
-                FindObjectsInactive.Include,
-                FindObjectsSortMode.None
-            );
+                FindObjectsInactive.Include);
 
         foreach (EdificioConstruido edificio in edificios)
         {

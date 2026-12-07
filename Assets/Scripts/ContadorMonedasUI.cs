@@ -12,7 +12,7 @@ public class ContadorMonedasUI : MonoBehaviour
         // Si no se asigna manualmente, intentamos encontrarla
         if (cartera == null)
         {
-            cartera = FindFirstObjectByType<Cartera>();
+            cartera = FindAnyObjectByType<Cartera>();
         }
 
         if (textoMonedas == null)

@@ -1609,7 +1609,7 @@ public class CambioCamaraIntro : MonoBehaviour
 
         Transform mejor = null;
         float mejorDistancia = float.MaxValue;
-        foreach (RuletaInteractivaGasoil ruleta in FindObjectsByType<RuletaInteractivaGasoil>(FindObjectsSortMode.None))
+        foreach (RuletaInteractivaGasoil ruleta in FindObjectsByType<RuletaInteractivaGasoil>())
         {
             float d = (ruleta.transform.position - referencia).sqrMagnitude;
             if (d < mejorDistancia) { mejorDistancia = d; mejor = ruleta.transform; }

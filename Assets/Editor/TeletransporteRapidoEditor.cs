@@ -92,8 +92,7 @@ public class TeletransporteRapidoEditor : EditorWindow
 
         foreach (MovimientoPersonaje movimiento in
             Object.FindObjectsByType<MovimientoPersonaje>(
-                FindObjectsInactive.Exclude,
-                FindObjectsSortMode.None))
+                FindObjectsInactive.Exclude))
         {
             if (movimiento.gameObject.scene !=
                 SceneManager.GetActiveScene())

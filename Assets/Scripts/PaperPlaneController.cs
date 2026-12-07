@@ -113,7 +113,7 @@ public class PaperPlaneController : MonoBehaviour
         rb.useGravity = false;
         rb.interpolation = RigidbodyInterpolation.Interpolate;
 
-        if (cameraRig == null) cameraRig = FindObjectOfType<ThirdPersonSwordCamera>();
+        if (cameraRig == null) cameraRig = FindAnyObjectByType<ThirdPersonSwordCamera>();
         if (planeVisual == null) planeVisual = transform;
         if (swordVisual == null) swordVisual = planeVisual;
 

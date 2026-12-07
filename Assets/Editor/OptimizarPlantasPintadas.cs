@@ -33,7 +33,7 @@ public static class OptimizarPlantasPintadas
     {
         materialesCreados.Clear();
 
-        SceneObjectPainter[] pintores = Object.FindObjectsByType<SceneObjectPainter>(FindObjectsInactive.Include, FindObjectsSortMode.None);
+        SceneObjectPainter[] pintores = Object.FindObjectsByType<SceneObjectPainter>(FindObjectsInactive.Include);
 
         // Prefabs editables: los de las listas de los pintores y los de todo lo que ya está pintado.
         HashSet<GameObject> prefabs = new HashSet<GameObject>();

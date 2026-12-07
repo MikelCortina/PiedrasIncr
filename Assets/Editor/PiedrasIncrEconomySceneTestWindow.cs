@@ -145,7 +145,7 @@ public sealed class PiedrasIncrEconomySceneTestWindow : EditorWindow
 
     private void BuscarCartera()
     {
-        Cartera[] carteras = UnityEngine.Object.FindObjectsByType<Cartera>(FindObjectsSortMode.None);
+        Cartera[] carteras = UnityEngine.Object.FindObjectsByType<Cartera>();
         if (carteras.Length == 1)
         {
             cartera = carteras[0];

@@ -221,7 +221,7 @@ public class Fisionador : MonoBehaviour
     private void Start()
     {
         colliderMaquina = GetComponent<Collider>();
-        if (cartera == null) cartera = FindFirstObjectByType<Cartera>();
+        if (cartera == null) cartera = FindAnyObjectByType<Cartera>();
 
         if (objetoSecundario != null)
         {
@@ -379,7 +379,7 @@ public class Fisionador : MonoBehaviour
     public bool ComprarDesbloqueo()
     {
         if (desbloqueado) return false;
-        if (cartera == null) cartera = FindFirstObjectByType<Cartera>();
+        if (cartera == null) cartera = FindAnyObjectByType<Cartera>();
 
         int precio = PrecioDesbloqueo;
         if (cartera == null || !cartera.GastarMonedas(precio))

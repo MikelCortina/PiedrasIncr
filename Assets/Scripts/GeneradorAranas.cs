@@ -195,7 +195,7 @@ public class GeneradorAranas : MonoBehaviour
 
     private void Start()
     {
-        if (tiendaTrabajo == null) tiendaTrabajo = FindFirstObjectByType<TiendaTrabajo>();
+        if (tiendaTrabajo == null) tiendaTrabajo = FindAnyObjectByType<TiendaTrabajo>();
         if (tiendaTrabajo != null && tiendaTrabajo.generadorAranas == null) tiendaTrabajo.generadorAranas = this;
 
         // Sin asignar: el panel de la escena por su nombre (empieza oculto), y sus botones "Cerrar" y "Comprar".
@@ -229,7 +229,7 @@ public class GeneradorAranas : MonoBehaviour
     private static GameObject BuscarObjetoInactivo(string nombre)
     {
         if (string.IsNullOrEmpty(nombre)) return null;
-        foreach (RectTransform t in FindObjectsByType<RectTransform>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+        foreach (RectTransform t in FindObjectsByType<RectTransform>(FindObjectsInactive.Include))
             if (t.name == nombre && t.gameObject.scene.IsValid()) return t.gameObject;
         return null;
     }

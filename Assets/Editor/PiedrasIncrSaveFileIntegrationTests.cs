@@ -414,9 +414,7 @@ public static class PiedrasIncrSaveFileIntegrationTests
             EdificioConstruido[] edificios =
                 UnityEngine.Object.FindObjectsByType<
                     EdificioConstruido>(
-                    FindObjectsInactive.Include,
-                    FindObjectsSortMode.None
-                );
+                    FindObjectsInactive.Include);
 
             foreach (EdificioConstruido edificio in edificios)
             {
@@ -462,9 +460,7 @@ public static class PiedrasIncrSaveFileIntegrationTests
         foreach (EdificioConstruido edificio
             in UnityEngine.Object.FindObjectsByType<
                 EdificioConstruido>(
-                FindObjectsInactive.Include,
-                FindObjectsSortMode.None
-            ))
+                FindObjectsInactive.Include))
         {
             if (edificio != null &&
                 edificio.gameObject.scene == escena &&

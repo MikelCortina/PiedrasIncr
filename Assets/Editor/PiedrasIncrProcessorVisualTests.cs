@@ -23,15 +23,11 @@ public static class PiedrasIncrProcessorVisualTests
         var construcciones =
             UnityEngine.Object.FindObjectsByType<
                 DesbloqueoProcesadoraMonedas>(
-                FindObjectsInactive.Include,
-                FindObjectsSortMode.None
-            );
+                FindObjectsInactive.Include);
 
         var carteras =
             UnityEngine.Object.FindObjectsByType<Cartera>(
-                FindObjectsInactive.Include,
-                FindObjectsSortMode.None
-            );
+                FindObjectsInactive.Include);
 
         DesbloqueoProcesadoraMonedas construccion = null;
         MaquinaErosion maquina = null;

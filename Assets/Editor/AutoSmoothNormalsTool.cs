@@ -61,7 +61,7 @@ public class AutoSmoothNormalsTool : EditorWindow
         int objetosModificados = 0;
 
         // 1. PROCESAR OBJETOS EN LA ESCENA ACTUAL
-        Renderer[] renderersEscena = FindObjectsByType<Renderer>(FindObjectsInactive.Include, FindObjectsSortMode.None);
+        Renderer[] renderersEscena = FindObjectsByType<Renderer>(FindObjectsInactive.Include);
         objetosModificados += FiltrarYProcesarRenderers(renderersEscena);
 
         // 2. PROCESAR PREFABS EN TODO EL PROYECTO

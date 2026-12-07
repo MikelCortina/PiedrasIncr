@@ -36,13 +36,13 @@ public static class ColocarAntenasYCubos
         List<Object> creados = new List<Object>();
 
         List<GameObject> edificios = new List<GameObject>();
-        foreach (GeneradorAranas g in Object.FindObjectsByType<GeneradorAranas>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+        foreach (GeneradorAranas g in Object.FindObjectsByType<GeneradorAranas>(FindObjectsInactive.Include))
             if (g.gameObject.scene == escena && (!g.Desbloqueado || g.GetComponent<ConstruccionConMonedas>() != null)) edificios.Add(g.gameObject);
-        foreach (Fisionador f in Object.FindObjectsByType<Fisionador>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+        foreach (Fisionador f in Object.FindObjectsByType<Fisionador>(FindObjectsInactive.Include))
             if (f.gameObject.scene == escena && (!f.desbloqueado || f.GetComponent<ConstruccionConMonedas>() != null)) edificios.Add(f.gameObject);
-        foreach (TiendaEdificiosTrigger t in Object.FindObjectsByType<TiendaEdificiosTrigger>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+        foreach (TiendaEdificiosTrigger t in Object.FindObjectsByType<TiendaEdificiosTrigger>(FindObjectsInactive.Include))
             if (t.gameObject.scene == escena) edificios.Add(t.gameObject);
-        foreach (ConstruccionConMonedas c in Object.FindObjectsByType<ConstruccionConMonedas>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+        foreach (ConstruccionConMonedas c in Object.FindObjectsByType<ConstruccionConMonedas>(FindObjectsInactive.Include))
             if (c.gameObject.scene == escena && !edificios.Contains(c.gameObject)) edificios.Add(c.gameObject);
 
         foreach (GameObject edificio in edificios)

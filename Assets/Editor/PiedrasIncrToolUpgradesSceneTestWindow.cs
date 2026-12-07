@@ -167,11 +167,11 @@ public sealed class PiedrasIncrToolUpgradesSceneTestWindow : EditorWindow
     {
         // Incluye objetos inactivos de la escena, pero no assets/prefabs externos.
         var torbellinos = UnityEngine.Object.FindObjectsByType<HerramientaTorbellino>(
-            FindObjectsInactive.Include, FindObjectsSortMode.None);
+            FindObjectsInactive.Include);
         var imanes = UnityEngine.Object.FindObjectsByType<RecolectorMagnetico>(
-            FindObjectsInactive.Include, FindObjectsSortMode.None);
+            FindObjectsInactive.Include);
         var carteras = UnityEngine.Object.FindObjectsByType<Cartera>(
-            FindObjectsInactive.Include, FindObjectsSortMode.None);
+            FindObjectsInactive.Include);
 
         torbellino = torbellinos.Length == 1 ? torbellinos[0] : null;
         iman = imanes.Length == 1 ? imanes[0] : null;

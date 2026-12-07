@@ -325,8 +325,8 @@ public class SecuenciaIntro : MonoBehaviour
         posicion = Vector3.zero;
         rotacion = Quaternion.identity;
 
-        if (intro == null) intro = FindFirstObjectByType<CambioCamaraIntro>();
-        if (agujero == null) agujero = FindFirstObjectByType<AgujeroSimple>();
+        if (intro == null) intro = FindAnyObjectByType<CambioCamaraIntro>();
+        if (agujero == null) agujero = FindAnyObjectByType<AgujeroSimple>();
 
         bool hay = false;
         Bounds caja = new Bounds();
@@ -406,18 +406,18 @@ public class SecuenciaIntro : MonoBehaviour
 
     private void Start()
     {
-        if (intro == null) intro = FindFirstObjectByType<CambioCamaraIntro>();
-        if (agujero == null) agujero = FindFirstObjectByType<AgujeroSimple>();
-        if (gasolinera == null) gasolinera = FindFirstObjectByType<ContadorGasolinera>();
-        if (cartera == null) cartera = FindFirstObjectByType<Cartera>();
+        if (intro == null) intro = FindAnyObjectByType<CambioCamaraIntro>();
+        if (agujero == null) agujero = FindAnyObjectByType<AgujeroSimple>();
+        if (gasolinera == null) gasolinera = FindAnyObjectByType<ContadorGasolinera>();
+        if (cartera == null) cartera = FindAnyObjectByType<Cartera>();
         if (jugador == null)
         {
             GameObject j = GameObject.FindGameObjectWithTag("Player");
             if (j != null) jugador = j.transform;
         }
         BuscarBotro();
-        if (generador == null) generador = FindFirstObjectByType<ConstruccionDianaBloopMonedas>();
-        if (manguera == null) manguera = FindFirstObjectByType<AgarrarManguera>();
+        if (generador == null) generador = FindAnyObjectByType<ConstruccionDianaBloopMonedas>();
+        if (manguera == null) manguera = FindAnyObjectByType<AgarrarManguera>();
         if (cartera != null)
         {
             monedasPrevias = cartera.Monedas;
@@ -686,7 +686,7 @@ public class SecuenciaIntro : MonoBehaviour
     private void LanzarPiedraSiFalta()
     {
         if (MeteoritoInicial.PiedraLanzada != null) return;
-        MeteoritoInicial meteorito = FindFirstObjectByType<MeteoritoInicial>();
+        MeteoritoInicial meteorito = FindAnyObjectByType<MeteoritoInicial>();
         if (meteorito != null) meteorito.LanzarMeteorito();
     }
 
@@ -833,7 +833,7 @@ public class SecuenciaIntro : MonoBehaviour
             siguienteBusquedaMoneda = Time.unscaledTime + 0.25f;
             monedaMarcada = null;
             float mejor = float.MaxValue;
-            foreach (Moneda m in FindObjectsByType<Moneda>(FindObjectsSortMode.None))
+            foreach (Moneda m in FindObjectsByType<Moneda>())
             {
                 if (m == null || !m.isActiveAndEnabled || m.GetComponent<ProyectilArma>() != null) continue;
                 float d = (m.transform.position - jugador.position).sqrMagnitude;
@@ -1023,9 +1023,9 @@ public class SecuenciaIntro : MonoBehaviour
         }
         else
         {
-            MenuBotUI menu = FindFirstObjectByType<MenuBotUI>();
+            MenuBotUI menu = FindAnyObjectByType<MenuBotUI>();
             if (menu != null && menu.controladorMiradaJugador != null) bloqueados.Add(menu.controladorMiradaJugador);
-            MovimientoPersonaje movimiento = FindFirstObjectByType<MovimientoPersonaje>();
+            MovimientoPersonaje movimiento = FindAnyObjectByType<MovimientoPersonaje>();
             if (movimiento != null) bloqueados.Add(movimiento);
         }
 
@@ -1091,7 +1091,7 @@ public class SecuenciaIntro : MonoBehaviour
         RenderTexture textura = lienzo != null && lienzo.worldCamera != null ? lienzo.worldCamera.targetTexture : null;
         if (textura == null) return false;
 
-        foreach (Renderer r in FindObjectsByType<Renderer>(FindObjectsSortMode.None))
+        foreach (Renderer r in FindObjectsByType<Renderer>())
         {
             foreach (Material m in r.sharedMaterials)
             {

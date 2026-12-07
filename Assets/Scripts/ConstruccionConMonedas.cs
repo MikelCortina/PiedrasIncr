@@ -157,15 +157,15 @@ public class ConstruccionConMonedas : MonoBehaviour
 
     private static void AnadirATodos()
     {
-        foreach (GeneradorAranas g in FindObjectsByType<GeneradorAranas>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+        foreach (GeneradorAranas g in FindObjectsByType<GeneradorAranas>(FindObjectsInactive.Include))
             if (g != null && !g.Desbloqueado && g.GetComponent<ConstruccionConMonedas>() == null)
                 g.gameObject.AddComponent<ConstruccionConMonedas>();
 
-        foreach (Fisionador f in FindObjectsByType<Fisionador>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+        foreach (Fisionador f in FindObjectsByType<Fisionador>(FindObjectsInactive.Include))
             if (f != null && !f.desbloqueado && f.GetComponent<ConstruccionConMonedas>() == null)
                 f.gameObject.AddComponent<ConstruccionConMonedas>();
 
-        foreach (TiendaEdificiosTrigger t in FindObjectsByType<TiendaEdificiosTrigger>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+        foreach (TiendaEdificiosTrigger t in FindObjectsByType<TiendaEdificiosTrigger>(FindObjectsInactive.Include))
             if (t != null && t.GetComponent<ConstruccionConMonedas>() == null)
                 t.gameObject.AddComponent<ConstruccionConMonedas>();
     }
@@ -557,12 +557,12 @@ public class ConstruccionConMonedas : MonoBehaviour
     // El material de los cubos de las otras ruinas, para que se vean igual.
     private static Material MaterialDeOtroCubo()
     {
-        foreach (GeneradorAranas g in FindObjectsByType<GeneradorAranas>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+        foreach (GeneradorAranas g in FindObjectsByType<GeneradorAranas>(FindObjectsInactive.Include))
             if (g.objetosBloqueado != null)
                 foreach (GameObject o in g.objetosBloqueado)
                     if (o != null && o.GetComponentInChildren<Renderer>(true) != null)
                         return o.GetComponentInChildren<Renderer>(true).sharedMaterial;
-        foreach (Fisionador f in FindObjectsByType<Fisionador>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+        foreach (Fisionador f in FindObjectsByType<Fisionador>(FindObjectsInactive.Include))
             if (f.objetosBloqueado != null)
                 foreach (GameObject o in f.objetosBloqueado)
                     if (o != null && o.GetComponentInChildren<Renderer>(true) != null)
@@ -687,21 +687,21 @@ public class ConstruccionConMonedas : MonoBehaviour
     private static bool BuscarFuenteAntena(out FuenteAntena f)
     {
         f = default;
-        foreach (ConstruccionAmetralladoraMonedas c in FindObjectsByType<ConstruccionAmetralladoraMonedas>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+        foreach (ConstruccionAmetralladoraMonedas c in FindObjectsByType<ConstruccionAmetralladoraMonedas>(FindObjectsInactive.Include))
             if (c.antenaVisual != null && c.textoPantallaAntena != null)
             {
                 f = new FuenteAntena { raizEdificio = c.transform.root, antenaVisual = c.antenaVisual, led = c.ledAntena, texto = c.textoPantallaAntena,
                                        colorInicio = c.colorInicio, colorFinal = c.colorFinal, intensidadInicio = c.intensidadInicio, intensidadFinal = c.intensidadFinal };
                 return true;
             }
-        foreach (ConstruccionDianaBloopMonedas c in FindObjectsByType<ConstruccionDianaBloopMonedas>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+        foreach (ConstruccionDianaBloopMonedas c in FindObjectsByType<ConstruccionDianaBloopMonedas>(FindObjectsInactive.Include))
             if (c.antenaVisual != null && c.textoPantallaAntena != null)
             {
                 f = new FuenteAntena { raizEdificio = c.transform.root, antenaVisual = c.antenaVisual, led = c.ledAntena, texto = c.textoPantallaAntena,
                                        colorInicio = c.colorInicio, colorFinal = c.colorFinal, intensidadInicio = c.intensidadInicio, intensidadFinal = c.intensidadFinal };
                 return true;
             }
-        foreach (DesbloqueoProcesadoraMonedas c in FindObjectsByType<DesbloqueoProcesadoraMonedas>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+        foreach (DesbloqueoProcesadoraMonedas c in FindObjectsByType<DesbloqueoProcesadoraMonedas>(FindObjectsInactive.Include))
             if (c.antenaVisual != null && c.textoPantallaAntena != null)
             {
                 f = new FuenteAntena { raizEdificio = c.transform.root, antenaVisual = c.antenaVisual, led = c.ledAntena, texto = c.textoPantallaAntena,
@@ -999,7 +999,7 @@ public class ConstruccionConMonedas : MonoBehaviour
         if (string.IsNullOrEmpty(id)) return;
 
         bool encontrado = false;
-        foreach (ConstruccionConMonedas c in FindObjectsByType<ConstruccionConMonedas>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+        foreach (ConstruccionConMonedas c in FindObjectsByType<ConstruccionConMonedas>(FindObjectsInactive.Include))
         {
             if (c == null || c.IdGuardado != id) continue;
             c.RestaurarEstado(nivel, aportadas);

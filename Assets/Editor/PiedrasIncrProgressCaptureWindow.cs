@@ -130,7 +130,7 @@ public sealed class PiedrasIncrProgressCaptureWindow : EditorWindow
 
     private void FindWallet()
     {
-        var wallets = UnityEngine.Object.FindObjectsByType<Cartera>(FindObjectsSortMode.None);
+        var wallets = UnityEngine.Object.FindObjectsByType<Cartera>();
         if (wallets.Length == 1)
         {
             cartera = wallets[0];

@@ -75,8 +75,8 @@ public class LanzamientoMonedaMano : MonoBehaviour
     private void BuscarReferencias()
     {
         if (camara == null) camara = Camera.main;
-        if (cartera == null) cartera = FindFirstObjectByType<Cartera>();
-        if (fusil == null) fusil = FindFirstObjectByType<ArmaLanzadora>(FindObjectsInactive.Include);
+        if (cartera == null) cartera = FindAnyObjectByType<Cartera>();
+        if (fusil == null) fusil = FindAnyObjectByType<ArmaLanzadora>(FindObjectsInactive.Include);
         if (prefabMoneda == null && fusil != null) prefabMoneda = fusil.prefabProyectil;
     }
 
@@ -344,7 +344,7 @@ public class LanzamientoMonedaMano : MonoBehaviour
             if (sol == null || !sol.isActiveAndEnabled)
             {
                 sol = null;
-                foreach (Light l in FindObjectsByType<Light>(FindObjectsSortMode.None))
+                foreach (Light l in FindObjectsByType<Light>())
                     if (l.type == LightType.Directional && l.isActiveAndEnabled && (sol == null || l.intensity > sol.intensity))
                         sol = l;
             }

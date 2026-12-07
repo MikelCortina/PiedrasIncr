@@ -66,7 +66,7 @@ public class RecolectorMagnetico : MonoBehaviour
         cartera = GetComponent<Cartera>();
         gestorEquipamiento = GetComponent<GestorEquipamiento>();
         if (gestorEquipamiento == null)
-            gestorEquipamiento = FindObjectOfType<GestorEquipamiento>();
+            gestorEquipamiento = FindAnyObjectByType<GestorEquipamiento>();
         AplicarNivelAlcance();
     }
 

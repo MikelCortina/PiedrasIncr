@@ -34,7 +34,7 @@ public class PlanoGasolineraEditor : EditorWindow
 
     void OnGUI()
     {
-        if (secuencia == null) secuencia = FindFirstObjectByType<SecuenciaIntro>(FindObjectsInactive.Include);
+        if (secuencia == null) secuencia = FindAnyObjectByType<SecuenciaIntro>(FindObjectsInactive.Include);
         secuencia = (SecuenciaIntro)EditorGUILayout.ObjectField("Secuencia Intro", secuencia, typeof(SecuenciaIntro), true);
         if (secuencia == null)
         {

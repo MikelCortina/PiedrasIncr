@@ -51,7 +51,7 @@ public class MenuRanurasGuardado : MonoBehaviour
         if (sistemaGuardado == null)
         {
             sistemaGuardado =
-                FindFirstObjectByType<GuardadoPartidaJuego>();
+                FindAnyObjectByType<GuardadoPartidaJuego>();
         }
 
         if (panel != null)

@@ -283,9 +283,7 @@ public static class PiedrasIncrRollbackEtapasTests
         foreach (EdificioConstruido edificio
             in UnityEngine.Object.FindObjectsByType<
                 EdificioConstruido>(
-                FindObjectsInactive.Include,
-                FindObjectsSortMode.None
-            ))
+                FindObjectsInactive.Include))
         {
             if (edificio != null &&
                 edificio.gameObject.scene == escena)
@@ -445,9 +443,7 @@ public static class PiedrasIncrRollbackEtapasTests
 
         foreach (T componente
             in UnityEngine.Object.FindObjectsByType<T>(
-                FindObjectsInactive.Include,
-                FindObjectsSortMode.None
-            ))
+                FindObjectsInactive.Include))
         {
             if (componente == null ||
                 componente.gameObject.scene != escena)

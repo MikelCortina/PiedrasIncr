@@ -29,7 +29,7 @@ public class MonitorRendimiento : MonoBehaviour
     void ContarPiedras()
     {
         // Buscamos todas las piedras en el mapa
-        DeformacionPiedra[] piedras = FindObjectsOfType<DeformacionPiedra>();
+        DeformacionPiedra[] piedras = FindObjectsByType<DeformacionPiedra>();
         totalPiedras = piedras.Length;
         piedrasDormidas = 0;
 

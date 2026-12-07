@@ -71,9 +71,7 @@ public static class PlacedBuildingsRestorePlanner
         EdificioConstruido[] encontrados =
             UnityEngine.Object.FindObjectsByType<
                 EdificioConstruido>(
-                FindObjectsInactive.Include,
-                FindObjectsSortMode.None
-            );
+                FindObjectsInactive.Include);
 
         foreach (EdificioConstruido edificio in encontrados)
         {

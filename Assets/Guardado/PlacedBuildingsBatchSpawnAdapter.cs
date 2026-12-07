@@ -97,9 +97,7 @@ public static class PlacedBuildingsBatchSpawnAdapter
         EdificioConstruido[] edificiosActuales =
             UnityEngine.Object.FindObjectsByType<
                 EdificioConstruido>(
-                FindObjectsInactive.Include,
-                FindObjectsSortMode.None
-            );
+                FindObjectsInactive.Include);
 
         foreach (EdificioConstruido edificio
             in edificiosActuales)

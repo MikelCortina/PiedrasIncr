@@ -89,7 +89,7 @@ public class CamaraLibreTrailer : MonoBehaviour
 
         if (ocultarCanvas)
         {
-            foreach (Canvas canvas in FindObjectsByType<Canvas>(FindObjectsSortMode.None))
+            foreach (Canvas canvas in FindObjectsByType<Canvas>())
             {
                 if (!canvas.isRootCanvas || !canvas.enabled || canvas.name != nombreCanvas) continue;
                 canvas.enabled = false;

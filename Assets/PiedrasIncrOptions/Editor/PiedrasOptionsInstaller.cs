@@ -45,7 +45,7 @@ namespace PiedrasIncr.Options.Editor
                 return;
             }
 
-            PiedrasOptionsMenu[] menus = Object.FindObjectsByType<PiedrasOptionsMenu>(FindObjectsInactive.Include, FindObjectsSortMode.None);
+            PiedrasOptionsMenu[] menus = Object.FindObjectsByType<PiedrasOptionsMenu>(FindObjectsInactive.Include);
             int existingCount = 0;
             KeyCode existingShortcut = KeyCode.F10;
             foreach (PiedrasOptionsMenu item in menus)
@@ -109,7 +109,7 @@ namespace PiedrasIncr.Options.Editor
             instance.GetComponent<PiedrasOptionsMenu>().shortcut = existingShortcut;
             PrefabUtility.RecordPrefabInstancePropertyModifications(instance.GetComponent<PiedrasOptionsMenu>());
 
-            if (Object.FindFirstObjectByType<EventSystem>() == null)
+            if (Object.FindAnyObjectByType<EventSystem>() == null)
             {
                 GameObject eventSystem = new GameObject("EventSystem_Options", typeof(EventSystem), typeof(StandaloneInputModule));
                 Undo.RegisterCreatedObjectUndo(eventSystem, "Crear EventSystem");

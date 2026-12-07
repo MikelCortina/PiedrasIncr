@@ -121,7 +121,7 @@ public static class CrearAmbienteSuelo
     private static void QuitarDecals()
     {
         int proyectores = 0;
-        foreach (DecalProjector proyector in Object.FindObjectsByType<DecalProjector>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+        foreach (DecalProjector proyector in Object.FindObjectsByType<DecalProjector>(FindObjectsInactive.Include))
         {
             if (proyector == null) continue;
             Undo.DestroyObjectImmediate(proyector.gameObject);
@@ -129,7 +129,7 @@ public static class CrearAmbienteSuelo
         }
 
         // Los contenedores que quedaron vacíos.
-        foreach (Transform t in Object.FindObjectsByType<Transform>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+        foreach (Transform t in Object.FindObjectsByType<Transform>(FindObjectsInactive.Include))
             if (t != null && t.name == "Decals Suelo" && t.childCount == 0)
                 Undo.DestroyObjectImmediate(t.gameObject);
 

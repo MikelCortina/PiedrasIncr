@@ -258,7 +258,7 @@ public class VariacionAlbedo : MonoBehaviour
 
             UnityEditor.EditorApplication.delayCall += () =>
             {
-                foreach (VariacionAlbedo variacion in Object.FindObjectsByType<VariacionAlbedo>(FindObjectsInactive.Exclude, FindObjectsSortMode.None))
+                foreach (VariacionAlbedo variacion in Object.FindObjectsByType<VariacionAlbedo>(FindObjectsInactive.Exclude))
                     variacion.AplicarMaterial();
             };
         }
