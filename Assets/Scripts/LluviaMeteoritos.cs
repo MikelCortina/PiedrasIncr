@@ -261,7 +261,7 @@ public class LluviaMeteoritos : MonoBehaviour
     // =======================================================
     public void SpawnearMeteoritoDesdeAsteroideRoto(Vector3 posicionRotura)
     {
-        Debug.Log("[LLUVIA] Generando nuevo meteorito desde los restos del asteroide en: " + posicionRotura);
+        LogJuego.Info("[LLUVIA] Generando nuevo meteorito desde los restos del asteroide en: " + posicionRotura);
 
         if (prefabPiedra == null) return;
 

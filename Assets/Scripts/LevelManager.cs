@@ -39,7 +39,7 @@ public class LevelManager : MonoBehaviour
     {
         isLevelActive = true;
         currentTime = 0f;
-        Debug.Log("¡Nivel Iniciado!");
+        LogJuego.Info("¡Nivel Iniciado!");
     }
 
     public void EndLevel()

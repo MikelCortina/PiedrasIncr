@@ -124,7 +124,7 @@ public class GestorFasesLunares : MonoBehaviour
             }
             else
             {
-                Debug.Log("La Luna ya está en su fase máxima.");
+                LogJuego.Info("La Luna ya está en su fase máxima.");
             }
         }
 
@@ -157,7 +157,7 @@ public class GestorFasesLunares : MonoBehaviour
 
         AplicarFaseActual();
 
-        Debug.Log("Simulación reseteada. Volviendo a la fase: " + fases[faseActual].nombreFase);
+        LogJuego.Info("Simulación reseteada. Volviendo a la fase: " + fases[faseActual].nombreFase);
         OnFaseCambiada?.Invoke(faseActual);
     }
 
@@ -366,7 +366,7 @@ public class GestorFasesLunares : MonoBehaviour
             cinturonAsteroides.rotacionPausada = false;
         }
 
-        Debug.Log("Luna avanzada a: " + fases[faseActual].nombreFase);
+        LogJuego.Info("Luna avanzada a: " + fases[faseActual].nombreFase);
         OnFaseCambiada?.Invoke(faseActual);
 
         enTransicion = false;

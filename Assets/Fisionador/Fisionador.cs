@@ -384,7 +384,7 @@ public class Fisionador : MonoBehaviour
         int precio = PrecioDesbloqueo;
         if (cartera == null || !cartera.GastarMonedas(precio))
         {
-            Debug.Log("Fisionador: necesitas " + precio + " monedas.", this);
+            LogJuego.Info("Fisionador: necesitas " + precio + " monedas.", this);
             if (!string.IsNullOrEmpty(sonidoRechazo)) AudioManager.Play(sonidoRechazo, transform.position);
             return false;
         }

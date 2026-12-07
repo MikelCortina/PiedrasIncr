@@ -173,7 +173,7 @@ public class SwordSpinDetector : MonoBehaviour
                 break;
         }
 
-        Debug.Log(
+        LogJuego.Info(
             $"[SwordSpinDetector] {mensaje} " +
             $"Velocidad angular: {VelocidadAngular:F2}",
             this

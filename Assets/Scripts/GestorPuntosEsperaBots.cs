@@ -174,7 +174,7 @@ public class GestorPuntosEsperaBots : MonoBehaviour
         );
 
 
-        Debug.Log(
+        LogJuego.Info(
             bot.name +
             " ha reservado " +
             mejorPlaza.name

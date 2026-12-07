@@ -1738,7 +1738,7 @@ MonoBehaviour:
   exigirNavMeshEnSalida: 1
   usarConexionesEscaladaParaPiedras: 1
   distanciaLlegadaConexionEscalada: 0.55
-  debugConexionesEscalada: 1
+  debugConexionesEscalada: 0
   permitirDescensoAutomatico: 1
   distanciaLlegadaBordeDescenso: 0.35
   duracionEntradaDescenso: 0.8
@@ -1749,7 +1749,7 @@ MonoBehaviour:
   duracionSalidaDescenso: 0.75
   toleranciaLlegadaSueloDescenso: 0.1
   radioNavMeshDescenso: 1.5
-  debugEscalada: 1
+  debugEscalada: 0
   debugBusqueda: 0
   distanciaRecorridaEscalada: 0
   paredPresenteDuranteEscalada: 0

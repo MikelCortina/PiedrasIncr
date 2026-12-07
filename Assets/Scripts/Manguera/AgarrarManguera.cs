@@ -470,7 +470,7 @@ public class AgarrarManguera : MonoBehaviour
         {
             UnityEditor.SessionState.SetString("AgarrarManguera.SitioPendiente",
                 JsonUtility.ToJson(new PoseSitioRecogida { nombre = name, posicion = transform.position, rotacion = transform.rotation }));
-            Debug.Log("[Manguera] Sitio de recogida apuntado: se creará al salir de Play.", this);
+            LogJuego.Info("[Manguera] Sitio de recogida apuntado: se creará al salir de Play.", this);
         }
         else
         {
@@ -496,7 +496,7 @@ public class AgarrarManguera : MonoBehaviour
         UnityEditor.EditorUtility.SetDirty(this);
         UnityEditor.EditorUtility.SetDirty(sitioRecogida);
         UnityEditor.SceneManagement.EditorSceneManager.MarkSceneDirty(gameObject.scene);
-        Debug.Log("[Manguera] Sitio de recogida guardado en " + posicion, sitioRecogida);
+        LogJuego.Info("[Manguera] Sitio de recogida guardado en " + posicion, sitioRecogida);
     }
 #endif
 
@@ -715,7 +715,7 @@ public class AgarrarManguera : MonoBehaviour
         if (mangueraFisica != null)
             mangueraFisica.TensarAlConectar();
 
-        Debug.Log("MANGUERA CONECTADA A LA NAVE");
+        LogJuego.Info("MANGUERA CONECTADA A LA NAVE");
         OnMangueraConectada?.Invoke();
 
         if (retrasoCambioAlConectar > 0f && !inmediato)

@@ -478,7 +478,7 @@ public class ConstruccionDianaBloopMonedas : MonoBehaviour
             AplicarEstadisticas();
             ReproducirParticulas(particulasConstruccion);
             ReproducirSonido(sonidoConstruccion);
-            Debug.Log("DianaBloop construida: nivel 1", this);
+            LogJuego.Info("DianaBloop construida: nivel 1", this);
         }
         else if (nivelActual < 3)
         {
@@ -489,7 +489,7 @@ public class ConstruccionDianaBloopMonedas : MonoBehaviour
 
             ApagarPiezasFuturas();
             StartCoroutine(AnimarMejora(nivelActual == 2 ? nivel2 : nivel3));
-            Debug.Log("DianaBloop mejorada al nivel " + nivelActual, this);
+            LogJuego.Info("DianaBloop mejorada al nivel " + nivelActual, this);
         }
     }
 

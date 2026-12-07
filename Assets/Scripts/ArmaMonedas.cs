@@ -521,7 +521,7 @@ public class ArmaLanzadora : MonoBehaviour
 
         if (!cartera.GastarMonedas(costePorDisparo))
         {
-            Debug.Log("No hay monedas suficientes para disparar.");
+            LogJuego.Info("No hay monedas suficientes para disparar.");
             return;
         }
 

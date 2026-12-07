@@ -648,7 +648,7 @@ public class SecuenciaIntro : MonoBehaviour
 
     private void Registrar(string mensaje)
     {
-        if (registrarEnConsola) Debug.Log("[GUION] " + mensaje, this);
+        if (registrarEnConsola) LogJuego.Info("[GUION] " + mensaje, this);
     }
 
     private void Terminar()

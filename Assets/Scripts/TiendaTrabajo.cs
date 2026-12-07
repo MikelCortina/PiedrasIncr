@@ -444,7 +444,7 @@ public class TiendaTrabajo : MonoBehaviour
         if (!cartera.GastarMonedas(
                 precioArmaLuna))
         {
-            Debug.Log(
+            LogJuego.Info(
                 "No tienes monedas suficientes " +
                 "para comprar el Arma de la Luna."
             );
@@ -460,7 +460,7 @@ public class TiendaTrabajo : MonoBehaviour
         EventosEconomia.NotificarCompra(EconomiaDemo.Ids.FusilMonedas, 1, precioArmaLuna);
 
 
-        Debug.Log(
+        LogJuego.Info(
             "¡Arma de la Luna comprada!"
         );
 
@@ -492,7 +492,7 @@ public class TiendaTrabajo : MonoBehaviour
         if (!cartera.GastarMonedas(
                 Ep_precioTorbellino))
         {
-            Debug.Log(
+            LogJuego.Info(
                 "No tienes monedas suficientes " +
                 "para comprar el Torbellino."
             );
@@ -511,7 +511,7 @@ public class TiendaTrabajo : MonoBehaviour
         EventosEconomia.NotificarCompra(EconomiaDemo.Ids.Torbellino, 1, Ep_precioTorbellino);
 
 
-        Debug.Log(
+        LogJuego.Info(
             "¡Torbellino comprado!"
         );
 
@@ -543,7 +543,7 @@ public class TiendaTrabajo : MonoBehaviour
         if (!gestorEquipamiento
             .TorbellinoDesbloqueado())
         {
-            Debug.Log(
+            LogJuego.Info(
                 "Primero tienes que comprar el Torbellino."
             );
 
@@ -554,7 +554,7 @@ public class TiendaTrabajo : MonoBehaviour
         if (herramientaTorbellino
             .RadioAlMaximo())
         {
-            Debug.Log(
+            LogJuego.Info(
                 "El radio del Torbellino ya está al máximo."
             );
 
@@ -594,7 +594,7 @@ public class TiendaTrabajo : MonoBehaviour
         if (!cartera.GastarMonedas(
                 precio))
         {
-            Debug.Log(
+            LogJuego.Info(
                 "No tienes monedas suficientes " +
                 "para mejorar el radio."
             );
@@ -607,7 +607,7 @@ public class TiendaTrabajo : MonoBehaviour
             .MejorarRadio();
 
 
-        Debug.Log(
+        LogJuego.Info(
             "Radio mejorado a nivel " +
             herramientaTorbellino
                 .NivelRadio
@@ -635,7 +635,7 @@ public class TiendaTrabajo : MonoBehaviour
         if (!gestorEquipamiento
             .TorbellinoDesbloqueado())
         {
-            Debug.Log(
+            LogJuego.Info(
                 "Primero tienes que comprar el Torbellino."
             );
 
@@ -646,7 +646,7 @@ public class TiendaTrabajo : MonoBehaviour
         if (herramientaTorbellino
             .AlcanceAlMaximo())
         {
-            Debug.Log(
+            LogJuego.Info(
                 "El alcance del Torbellino ya está al máximo."
             );
 
@@ -679,7 +679,7 @@ public class TiendaTrabajo : MonoBehaviour
         if (!cartera.GastarMonedas(
                 precio))
         {
-            Debug.Log(
+            LogJuego.Info(
                 "No tienes monedas suficientes " +
                 "para mejorar el alcance."
             );
@@ -695,7 +695,7 @@ public class TiendaTrabajo : MonoBehaviour
         EventosEconomia.NotificarCompra(EconomiaDemo.Ids.TorbellinoAlcance, herramientaTorbellino.NivelAlcance, precio);
 
 
-        Debug.Log(
+        LogJuego.Info(
             "Alcance mejorado a nivel " +
             herramientaTorbellino
                 .NivelAlcance
@@ -723,7 +723,7 @@ public class TiendaTrabajo : MonoBehaviour
         if (!gestorEquipamiento
             .TorbellinoDesbloqueado())
         {
-            Debug.Log(
+            LogJuego.Info(
                 "Primero tienes que comprar el Torbellino."
             );
 
@@ -734,7 +734,7 @@ public class TiendaTrabajo : MonoBehaviour
         if (herramientaTorbellino
             .MovilidadAlMaximo())
         {
-            Debug.Log(
+            LogJuego.Info(
                 "La movilidad del Torbellino " +
                 "ya está al máximo."
             );
@@ -768,7 +768,7 @@ public class TiendaTrabajo : MonoBehaviour
         if (!cartera.GastarMonedas(
                 precio))
         {
-            Debug.Log(
+            LogJuego.Info(
                 "No tienes monedas suficientes " +
                 "para mejorar la movilidad."
             );
@@ -784,7 +784,7 @@ public class TiendaTrabajo : MonoBehaviour
         EventosEconomia.NotificarCompra(EconomiaDemo.Ids.TorbellinoMovilidad, herramientaTorbellino.NivelMovilidad, precio);
 
 
-        Debug.Log(
+        LogJuego.Info(
             "Movilidad mejorada a nivel " +
             herramientaTorbellino
                 .NivelMovilidad
@@ -818,7 +818,7 @@ public class TiendaTrabajo : MonoBehaviour
         if (!cartera.GastarMonedas(
                 Ep_precioIman))
         {
-            Debug.Log(
+            LogJuego.Info(
                 "No tienes monedas suficientes " +
                 "para comprar el Imán."
             );
@@ -834,7 +834,7 @@ public class TiendaTrabajo : MonoBehaviour
         EventosEconomia.NotificarCompra(EconomiaDemo.Ids.Iman, 1, Ep_precioIman);
 
 
-        Debug.Log(
+        LogJuego.Info(
             "¡Imán comprado!"
         );
 
@@ -859,7 +859,7 @@ public class TiendaTrabajo : MonoBehaviour
         if (!recolectorMagnetico
             .EstaImanDesbloqueado())
         {
-            Debug.Log(
+            LogJuego.Info(
                 "Primero tienes que comprar el Imán."
             );
 
@@ -870,7 +870,7 @@ public class TiendaTrabajo : MonoBehaviour
         if (recolectorMagnetico
             .AlcanceAlMaximo())
         {
-            Debug.Log(
+            LogJuego.Info(
                 "El alcance del Imán ya está al máximo."
             );
 
@@ -903,7 +903,7 @@ public class TiendaTrabajo : MonoBehaviour
         if (!cartera.GastarMonedas(
                 precio))
         {
-            Debug.Log(
+            LogJuego.Info(
                 "No tienes monedas suficientes " +
                 "para mejorar el Imán."
             );
@@ -919,7 +919,7 @@ public class TiendaTrabajo : MonoBehaviour
         EventosEconomia.NotificarCompra(EconomiaDemo.Ids.ImanAlcance, recolectorMagnetico.NivelAlcance, precio);
 
 
-        Debug.Log(
+        LogJuego.Info(
             "Imán mejorado a nivel " +
             recolectorMagnetico
                 .NivelAlcance
@@ -944,7 +944,7 @@ public class TiendaTrabajo : MonoBehaviour
          * físicamente en el mundo.
          */
 
-        Debug.Log(
+        LogJuego.Info(
             "La Procesadora se desbloquea " +
             "disparándole monedas."
         );
@@ -969,7 +969,7 @@ public class TiendaTrabajo : MonoBehaviour
 
         if (!ProcesadoraDisponible)
         {
-            Debug.Log(
+            LogJuego.Info(
                 "Primero tienes que desbloquear " +
                 "la Procesadora."
             );
@@ -981,7 +981,7 @@ public class TiendaTrabajo : MonoBehaviour
         if (maquinaErosion
             .ProcesadoAlMaximo())
         {
-            Debug.Log(
+            LogJuego.Info(
                 "La Procesadora ya está al máximo."
             );
 
@@ -1014,7 +1014,7 @@ public class TiendaTrabajo : MonoBehaviour
         if (!cartera.GastarMonedas(
                 precio))
         {
-            Debug.Log(
+            LogJuego.Info(
                 "No tienes monedas suficientes " +
                 "para mejorar la Procesadora."
             );
@@ -1127,7 +1127,7 @@ public class TiendaTrabajo : MonoBehaviour
 
         if (GeneradorBloqueado)
         {
-            Debug.Log(
+            LogJuego.Info(
                 "El generador de arañas está bloqueado."
             );
 
@@ -1142,7 +1142,7 @@ public class TiendaTrabajo : MonoBehaviour
 
         if (BotBloqueadoPorProcesadora)
         {
-            Debug.Log(
+            LogJuego.Info(
                 "Primero tienes que desbloquear " +
                 "la Procesadora."
             );
@@ -1166,7 +1166,7 @@ public class TiendaTrabajo : MonoBehaviour
         if (cantidadActual >=
             maximoBots)
         {
-            Debug.Log(
+            LogJuego.Info(
                 "Ya has alcanzado el máximo de Bots: " +
                 cantidadActual +
                 "/" +
@@ -1197,7 +1197,7 @@ public class TiendaTrabajo : MonoBehaviour
         if (!cartera.GastarMonedas(
                 precio))
         {
-            Debug.Log(
+            LogJuego.Info(
                 "No tienes monedas suficientes " +
                 "para comprar el Bot."
             );
@@ -1315,7 +1315,7 @@ public class TiendaTrabajo : MonoBehaviour
         }
 
 
-        Debug.Log(
+        LogJuego.Info(
             "¡Bot comprado! " +
             nombreBot +
             " | Precio: " +
@@ -1578,7 +1578,7 @@ public class TiendaTrabajo : MonoBehaviour
             int coste = Eco.Coste(EconomiaDemo.Ids.FusilMonedas, 1);
             if (coste > 0 && !cartera.GastarMonedas(coste))
             {
-                Debug.Log("No tienes monedas suficientes para el Fusil Monedas.");
+                LogJuego.Info("No tienes monedas suficientes para el Fusil Monedas.");
                 return;
             }
             gestorEquipamiento.DesbloquearArmaLanzadora();
@@ -1592,7 +1592,7 @@ public class TiendaTrabajo : MonoBehaviour
             int coste = Eco.Coste(EconomiaDemo.Ids.FusilMonedas, nivel);
             if (!cartera.GastarMonedas(coste))
             {
-                Debug.Log("No tienes monedas suficientes para mejorar el Fusil Monedas.");
+                LogJuego.Info("No tienes monedas suficientes para mejorar el Fusil Monedas.");
                 return;
             }
             fusil.MejorarFusil();
@@ -1611,7 +1611,7 @@ public class TiendaTrabajo : MonoBehaviour
         int coste = Eco.Coste(EconomiaDemo.Ids.Torbellino, nivel);
         if (!cartera.GastarMonedas(coste))
         {
-            Debug.Log("No tienes monedas suficientes para mejorar el Torbellino.");
+            LogJuego.Info("No tienes monedas suficientes para mejorar el Torbellino.");
             return;
         }
 
@@ -1640,7 +1640,7 @@ public class TiendaTrabajo : MonoBehaviour
 
         if (precio > 0 && !cartera.GastarMonedas(precio))
         {
-            Debug.Log("No tienes monedas suficientes para las botas.");
+            LogJuego.Info("No tienes monedas suficientes para las botas.");
             ActualizarTienda();
             return;
         }
@@ -1669,7 +1669,7 @@ public class TiendaTrabajo : MonoBehaviour
 
         if (precio > 0 && !cartera.GastarMonedas(precio))
         {
-            Debug.Log("No tienes monedas suficientes para el jetpack.");
+            LogJuego.Info("No tienes monedas suficientes para el jetpack.");
             ActualizarTienda();
             return;
         }

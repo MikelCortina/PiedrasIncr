@@ -482,7 +482,7 @@ public static class DemoSaveAdapter
             if (r.luna != null && d.hasFaseLunar) r.luna.RestaurarFase(d.faseLunar);
         });
 
-        Debug.Log("[CARGA] Demo restaurada: " + d.piedras.Count + " piedras, tanque " +
+        LogJuego.Info("[CARGA] Demo restaurada: " + d.piedras.Count + " piedras, tanque " +
                   (d.tanqueFraccion * 100f).ToString("0.###") + " %, Fusil " + d.nivelFusil +
                   ", Torbellino " + d.nivelCapacidadTorbellino + ", fase lunar " + d.faseLunar +
                   (fallos > 0 ? " · " + fallos + " parte(s) con avisos" : ""));

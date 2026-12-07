@@ -113,7 +113,7 @@ public class GestorBots : MonoBehaviour
             );
 
 
-        Debug.Log(
+        LogJuego.Info(
             "Bot registrado: " +
             bot.nombreBot
         );

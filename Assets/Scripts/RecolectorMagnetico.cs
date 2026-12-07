@@ -311,7 +311,7 @@ public class RecolectorMagnetico : MonoBehaviour
         if (nivelAlcance >= 3) return false;
         nivelAlcance++;
         AplicarNivelAlcance();
-        Debug.Log("Imán mejorado a nivel " + nivelAlcance +
+        LogJuego.Info("Imán mejorado a nivel " + nivelAlcance +
                   " | Radio: " + radioAtraccion);
         return true;
     }
@@ -337,7 +337,7 @@ public class RecolectorMagnetico : MonoBehaviour
     public void DesbloquearIman()
     {
         imanDesbloqueado = true;
-        Debug.Log("¡Imán desbloqueado!");
+        LogJuego.Info("¡Imán desbloqueado!");
     }
 
 

@@ -133,7 +133,7 @@ public class RecogerMonedaClick : MonoBehaviour
         );
 
 
-        Debug.Log(
+        LogJuego.Info(
             "Moneda recogida: +" +
             valor
         );

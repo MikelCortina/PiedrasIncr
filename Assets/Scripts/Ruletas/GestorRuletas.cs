@@ -83,7 +83,7 @@ public class GestorRuletasFPS : MonoBehaviour
         }
         else if (depurarRayo)
         {
-            Debug.Log("[GestorRuletasFPS] Activo en '" + name + "' | rayo desde '" + camaraPrincipal.name +
+            LogJuego.Info("[GestorRuletasFPS] Activo en '" + name + "' | rayo desde '" + camaraPrincipal.name +
                       "' | capas: " + NombresCapas(capasDetectables) + " | distancia: " + distanciaInteraccion, this);
         }
 
@@ -355,12 +355,12 @@ public class GestorRuletasFPS : MonoBehaviour
         {
             if (sinFiltro == null)
             {
-                Debug.Log("[GestorRuletasFPS] El rayo no toca nada, ni en las capas detectables ni ignorando capas (hasta " +
+                LogJuego.Info("[GestorRuletasFPS] El rayo no toca nada, ni en las capas detectables ni ignorando capas (hasta " +
                           (distanciaInteraccion * 3f).ToString("0.0") + " m).");
             }
             else
             {
-                Debug.Log("[GestorRuletasFPS] El rayo no toca nada en las capas detectables (" + NombresCapas(capasDetectables) +
+                LogJuego.Info("[GestorRuletasFPS] El rayo no toca nada en las capas detectables (" + NombresCapas(capasDetectables) +
                           "). Ignorando capas tocaría '" + sinFiltro.name + "' (capa " + LayerMask.LayerToName(sinFiltro.gameObject.layer) +
                           ", " + hitSinFiltro.distance.ToString("0.00") + " m)" + InfoPalanca(sinFiltro), sinFiltro);
             }
@@ -368,7 +368,7 @@ public class GestorRuletasFPS : MonoBehaviour
             return;
         }
 
-        Debug.Log("[GestorRuletasFPS] El rayo toca '" + actual.name + "' (capa " + LayerMask.LayerToName(actual.gameObject.layer) +
+        LogJuego.Info("[GestorRuletasFPS] El rayo toca '" + actual.name + "' (capa " + LayerMask.LayerToName(actual.gameObject.layer) +
                   ", distancia " + hit.distance.ToString("0.00") + ")" + InfoPalanca(actual), actual);
     }
 
@@ -444,7 +444,7 @@ public class GestorRuletasFPS : MonoBehaviour
             }
         }
 
-        Debug.Log(informe.ToString(), this);
+        LogJuego.Info(informe.ToString(), this);
     }
 
     static string InfoPalanca(Collider collider)

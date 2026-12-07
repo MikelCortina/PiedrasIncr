@@ -1118,7 +1118,7 @@ public class MaquinaErosion : MonoBehaviour
             true;
 
 
-        Debug.Log(
+        LogJuego.Info(
             "¡Procesadora desbloqueada!"
         );
     }
@@ -1139,7 +1139,7 @@ public class MaquinaErosion : MonoBehaviour
         AplicarNivelProcesado();
 
 
-        Debug.Log(
+        LogJuego.Info(
             "Procesadora mejorada a nivel " +
             nivelProcesado +
             " | Tiempo: " +

@@ -125,7 +125,7 @@ public class SuenoArana : MonoBehaviour
         if (agente != null && agente.enabled && agente.isOnNavMesh)
             agente.isStopped = false;
 
-        Debug.Log("[SUEÑO] " + name + " se ha despertado y se pone a trabajar.");
+        LogJuego.Info("[SUEÑO] " + name + " se ha despertado y se pone a trabajar.");
     }
 
     // ---------------------------------------------------------------- Zetas por defecto

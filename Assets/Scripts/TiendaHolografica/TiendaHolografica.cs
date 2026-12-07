@@ -383,7 +383,7 @@ public class TiendaHolografica : MonoBehaviour
             }
 
             if (maquina == null)
-                Debug.Log("TiendaHolografica: no encuentro la máquina '" + nombreMaquina + "'; el holograma sale del proyector del suelo. " +
+                LogJuego.Info("TiendaHolografica: no encuentro la máquina '" + nombreMaquina + "'; el holograma sale del proyector del suelo. " +
                           "Arrastrad el ATM al campo 'Maquina' para elegirla.", this);
         }
 

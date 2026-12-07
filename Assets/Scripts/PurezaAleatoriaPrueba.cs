@@ -135,7 +135,7 @@ public class PurezaAleatoriaPrueba : MonoBehaviour
 
         if (mostrarDebug)
         {
-            Debug.Log(
+            LogJuego.Info(
                 gameObject.name +
                 " | Objetivo: " +
                 purezaObjetivo.ToString("0") +

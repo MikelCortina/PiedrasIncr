@@ -119,7 +119,7 @@ public class BorradoRanurasGuardado : MonoBehaviour
 
         if (!TieneArchivos(numeroRanura))
         {
-            Debug.Log(
+            LogJuego.Info(
                 "[BORRADO] PASO 90: " +
                 "ranura " + numeroRanura +
                 " ya esta vacia."
@@ -145,7 +145,7 @@ public class BorradoRanurasGuardado : MonoBehaviour
 
             panelConfirmacion.SetActive(true);
 
-            Debug.Log(
+            LogJuego.Info(
                 "[BORRADO] PASO 90 CONFIRMACION SOLICITADA: " +
                 "ranura=" + numeroRanura
             );
@@ -220,7 +220,7 @@ public class BorradoRanurasGuardado : MonoBehaviour
                 );
             }
 
-            Debug.Log(
+            LogJuego.Info(
                 "[BORRADO] PASO 90 SUPERADO: " +
                 "ranura=" + numeroRanura +
                 ", principal=eliminado" +
@@ -259,7 +259,7 @@ public class BorradoRanurasGuardado : MonoBehaviour
 
         if (anterior != 0)
         {
-            Debug.Log(
+            LogJuego.Info(
                 "[BORRADO] PASO 90 CONFIRMACION CERRADA: " +
                 "ranura=" + anterior
             );

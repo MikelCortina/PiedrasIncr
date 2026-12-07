@@ -185,7 +185,7 @@ public class MenuRanurasGuardado : MonoBehaviour
             out partida,
             out desdeRespaldo))
         {
-            Debug.Log(
+            LogJuego.Info(
                 "[GUARDADO] PASO 89 CARGAR RANURA: " +
                 numero
             );
@@ -215,7 +215,7 @@ public class MenuRanurasGuardado : MonoBehaviour
         }
 
         // CASO 3: RANURA COMPLETAMENTE VACIA
-        Debug.Log(
+        LogJuego.Info(
             "[NUEVA PARTIDA] PASO 89 SOLICITADA: " +
             "ranura=" + numero
         );

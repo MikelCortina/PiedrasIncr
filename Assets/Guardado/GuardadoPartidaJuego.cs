@@ -265,7 +265,7 @@ public class GuardadoPartidaJuego : MonoBehaviour
 
             EmpezarDesdeCero();
 
-            Debug.Log(
+            LogJuego.Info(
                 "[NUEVA PARTIDA] PASO 89 SUPERADO: " +
                 "ranura=" + nuevaRanura +
                 ", escena=" + escenaEsperada +
@@ -322,7 +322,7 @@ public class GuardadoPartidaJuego : MonoBehaviour
                 continue;
             }
 
-            Debug.Log(
+            LogJuego.Info(
                 "[CARGA] PASO 88 ESCENA PREPARADA: " +
                 escenaCargada
             );
@@ -431,7 +431,7 @@ public class GuardadoPartidaJuego : MonoBehaviour
             RanuraTieneArchivos(new SaveStorage(), destino))
             return;
 
-        Debug.Log("[GUARDADO] Guardado automático: ranura=" + destino);
+        LogJuego.Info("[GUARDADO] Guardado automático: ranura=" + destino);
         GuardarEnRanura(destino);
     }
 
@@ -578,7 +578,7 @@ public class GuardadoPartidaJuego : MonoBehaviour
             idPartidaActiva = guardada.saveId;
             revisionActiva = guardada.savedUtc;
 
-            Debug.Log(
+            LogJuego.Info(
                 "[GUARDADO] PASO 89 GUARDADO OK: " +
                 "ranura=" + numeroRanura +
                 ", monedas=" + guardada.economy.coins +
@@ -587,7 +587,7 @@ public class GuardadoPartidaJuego : MonoBehaviour
                 ", escena=" + guardada.sceneName
             );
 
-            Debug.Log(
+            LogJuego.Info(
                 "[GUARDADO] Archivo: " +
                 almacenamiento.GetPrimaryPathForDiagnostics(
                     numeroRanura
@@ -664,7 +664,7 @@ public class GuardadoPartidaJuego : MonoBehaviour
         // Por si se pide con el juego pausado.
         Time.timeScale = 1f;
 
-        Debug.Log(
+        LogJuego.Info(
             "[NUEVA PARTIDA] PASO 89 INICIANDO: " +
             "ranura=" + numeroRanura +
             ", escena=" + escenaNuevaPartida
@@ -743,7 +743,7 @@ public class GuardadoPartidaJuego : MonoBehaviour
         // Por si se pide con el juego pausado.
         Time.timeScale = 1f;
 
-        Debug.Log(
+        LogJuego.Info(
             "[CARGA] PASO 88 INICIANDO: " +
             "ranura=" + numeroRanura +
             ", escena=" + partida.sceneName
@@ -841,7 +841,7 @@ public class GuardadoPartidaJuego : MonoBehaviour
             int conexiones =
                 resultado.construcciones.conexionesRestauradas;
 
-            Debug.Log(
+            LogJuego.Info(
                 "[CARGA] PASO 89 CARGA OK: " +
                 "ranura=" + numeroRanura +
                 ", monedas=" +
@@ -891,7 +891,7 @@ public class GuardadoPartidaJuego : MonoBehaviour
 
         ranura = nuevaRanura;
 
-        Debug.Log(
+        LogJuego.Info(
             "[GUARDADO] PASO 89 RANURA SELECCIONADA: " +
             ranura
         );
@@ -1075,7 +1075,7 @@ public class GuardadoPartidaJuego : MonoBehaviour
                 : 0;
         }
 
-        Debug.Log(
+        LogJuego.Info(
             "[GUARDADO] PASO 90 ESTADO ACTUALIZADO: " +
             "ranura eliminada=" + numeroRanura
         );

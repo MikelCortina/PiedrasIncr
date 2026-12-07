@@ -188,7 +188,7 @@ public class TiendaEdificiosTrigger : MonoBehaviour
         if (!abierta || inventario == null || !PuedeUsarTienda()) return;
         bool exito = inventario.ComprarUnidad(tipo, out string mensaje);
         if (textoResultado != null) textoResultado.text = mensaje;
-        if (!exito) Debug.Log("Tienda edificios: " + mensaje, this);
+        if (!exito) LogJuego.Info("Tienda edificios: " + mensaje, this);
         ActualizarFilas();
     }
 

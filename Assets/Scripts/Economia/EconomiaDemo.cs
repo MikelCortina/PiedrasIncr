@@ -233,7 +233,7 @@ public class EconomiaDemo : ScriptableObject
     private void AnadirPreciosQueFaltanMenu()
     {
         int n = AnadirPreciosQueFaltan();
-        Debug.Log("EconomiaDemo: " + n + " precios añadidos.", this);
+        LogJuego.Info("EconomiaDemo: " + n + " precios añadidos.", this);
 #if UNITY_EDITOR
         if (n > 0) UnityEditor.EditorUtility.SetDirty(this);
 #endif

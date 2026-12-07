@@ -394,7 +394,7 @@ public class RescateVacioPiedra : MonoBehaviour
             rb.detectCollisions = true;
 
             if (mensajesDebug)
-                Debug.Log(name +
+                LogJuego.Info(name +
                     ": rescate curvo terminado; colisiones reactivadas para permitir agarrarla.", this);
         }
         else
@@ -532,7 +532,7 @@ public class RescateVacioPiedra : MonoBehaviour
         OnPiedraCaida?.Invoke(this);
 
         if (mensajesDebug)
-            Debug.Log(name + ": frenada progresiva; despues comenzara la trayectoria gravitatoria curva.");
+            LogJuego.Info(name + ": frenada progresiva; despues comenzara la trayectoria gravitatoria curva.");
         return true;
     }
 
@@ -672,7 +672,7 @@ public class RescateVacioPiedra : MonoBehaviour
     private void CederControlAQuienRecoge()
     {
         if (estado != Estado.Normal && mensajesDebug)
-            Debug.Log(name + ": recogida; el rescate libera el Rigidbody.");
+            LogJuego.Info(name + ": recogida; el rescate libera el Rigidbody.");
 
         estado = Estado.Normal;
         enManosOProcesamiento = true;

@@ -663,7 +663,7 @@ public class BotRecolector : MonoBehaviour
         "Muestra mensajes de selección y uso de rutas mediante conexiones de escalada."
     )]
     public bool debugConexionesEscalada =
-        true;
+        false;
 
 
     [Header("Escalada - Descenso (Paso 6)")]
@@ -757,7 +757,7 @@ public class BotRecolector : MonoBehaviour
         "y entra en PreparandoEscalada."
     )]
     public bool debugEscalada =
-        true;
+        false;
 
 
     // =====================================================
@@ -1240,7 +1240,7 @@ public class BotRecolector : MonoBehaviour
 
         if (debugBusqueda)
         {
-            Debug.Log(
+            LogJuego.Info(
                 name +
                 " | GestorPiedras: " +
                 (gestorPiedras != null) +
@@ -2028,7 +2028,7 @@ public class BotRecolector : MonoBehaviour
             {
                 if (debugBusqueda)
                 {
-                    Debug.Log(
+                    LogJuego.Info(
                         name +
                         " descarta " +
                         piedra.name +
@@ -2092,7 +2092,7 @@ public class BotRecolector : MonoBehaviour
 
                 if (debugBusqueda)
                 {
-                    Debug.Log(
+                    LogJuego.Info(
                         name +
                         " descarta " +
                         piedra.name +
@@ -2164,7 +2164,7 @@ public class BotRecolector : MonoBehaviour
             if (debugConexionesEscalada &&
                 conexionEscaladaObjetivo != null)
             {
-                Debug.Log(
+                LogJuego.Info(
                     name +
                     " | PIEDRA EN OTRA ISLA: " +
                     piedra.name +
@@ -2178,7 +2178,7 @@ public class BotRecolector : MonoBehaviour
 
             if (debugBusqueda)
             {
-                Debug.Log(
+                LogJuego.Info(
                     name +
                     " ELIGE " +
                     piedra.name +
@@ -2973,7 +2973,7 @@ public class BotRecolector : MonoBehaviour
                 agente.isStopped = false;
                 agente.SetDestination(nuevaEntrada);
                 if (debugConexionesEscalada)
-                    Debug.Log(name + " | RUTA MULTINIVEL: siguiente conexión " +
+                    LogJuego.Info(name + " | RUTA MULTINIVEL: siguiente conexión " +
                         nuevaConexion.name + " (" + nuevoSentido + ")");
                 return;
             }
@@ -3142,7 +3142,7 @@ public class BotRecolector : MonoBehaviour
             agente.isStopped = false;
             agente.SetDestination(puntoDirecto.position);
             if (debugConexionesEscalada)
-                Debug.Log(name + " | RUTA MULTINIVEL: NavMesh directo recuperado.");
+                LogJuego.Info(name + " | RUTA MULTINIVEL: NavMesh directo recuperado.");
             return false;
         }
 
@@ -3417,7 +3417,7 @@ public class BotRecolector : MonoBehaviour
 
         if (debugConexionesEscalada)
         {
-            Debug.Log(
+            LogJuego.Info(
                 name +
                 " | CONEXION ESCALADA: descenso preparado desde " +
                 conexion.name
@@ -3549,7 +3549,7 @@ public class BotRecolector : MonoBehaviour
 
         if (debugEscalada)
         {
-            Debug.Log(
+            LogJuego.Info(
                 name +
                 " | PREPARANDO ESCALADA | mantiene objetivo: " +
                 piedraObjetivo.name
@@ -3624,7 +3624,7 @@ public class BotRecolector : MonoBehaviour
 
         if (debugEscalada)
         {
-            Debug.Log(
+            LogJuego.Info(
                 name +
                 " | ESCALADA: patas cambian normal " +
                 "suelo -> pared en " +
@@ -3771,7 +3771,7 @@ public class BotRecolector : MonoBehaviour
 
         if (debugEscalada)
         {
-            Debug.Log(
+            LogJuego.Info(
                 name +
                 " | ESCALADA: transición visual preparada. " +
                 "SpiderVisual rotará y se acercará a la pared."
@@ -3967,7 +3967,7 @@ public class BotRecolector : MonoBehaviour
 
                 if (debugEscalada)
                 {
-                    Debug.Log(
+                    LogJuego.Info(
                         name +
                         " | ESCALADA: patas delanteras apoyadas, " +
                         "entrada natural completada. Empieza la subida."
@@ -3991,7 +3991,7 @@ public class BotRecolector : MonoBehaviour
 
             if (debugEscalada)
             {
-                Debug.Log(
+                LogJuego.Info(
                     name +
                     " | ESCALADA: transición terminada. " +
                     "Empieza el movimiento vertical por la pared. " +
@@ -4392,7 +4392,7 @@ public class BotRecolector : MonoBehaviour
 
         if (debugEscalada)
         {
-            Debug.Log(
+            LogJuego.Info(
                 name +
                 " | ESCALANDO | NavMesh desactivado temporalmente. " +
                 "Velocidad: " +
@@ -4481,7 +4481,7 @@ public class BotRecolector : MonoBehaviour
             escaladaDetenidaEnPrueba = true;
 
             if (debugEscalada)
-                Debug.Log(name + " | CORONACIÓN: suelo superior detectado " +
+                LogJuego.Info(name + " | CORONACIÓN: suelo superior detectado " +
                     "por las patas delanteras. El cuerpo espera sus apoyos.");
 
             if (salirAutomaticamenteAlDetectarBorde)
@@ -4541,7 +4541,7 @@ public class BotRecolector : MonoBehaviour
                     mensajeFinPruebaEscaladaMostrado =
                         true;
 
-                    Debug.Log(
+                    LogJuego.Info(
                         name +
                         " | ESCALADA PASO 5A: BORDE SUPERIOR DETECTADO. " +
                         "Punto = " +
@@ -4608,7 +4608,7 @@ public class BotRecolector : MonoBehaviour
                     true;
 
 
-                Debug.Log(
+                LogJuego.Info(
                     name +
                     " | ESCALADA: distancia de prueba completada (" +
                     distanciaRecorridaEscalada.ToString("0.00") +
@@ -5167,7 +5167,7 @@ public class BotRecolector : MonoBehaviour
 
         if (debugEscalada)
         {
-            Debug.Log(
+            LogJuego.Info(
                 name +
                 " | ESCALADA PASO 5B: empieza salida pared -> suelo. " +
                 "NavMesh superior encontrado = " +
@@ -5223,7 +5223,7 @@ public class BotRecolector : MonoBehaviour
                 gestorPatasArana.IniciarTransicionASueloPorGrupos(
                     duracionTransicionSalidaSuelo);
                 if (debugEscalada)
-                    Debug.Log(name + " | CORONACIÓN: ambas patas delanteras " +
+                    LogJuego.Info(name + " | CORONACIÓN: ambas patas delanteras " +
                         "apoyadas; ahora avanza el cuerpo.");
             }
             else if (temporizadorApoyoDelantero >= tiempoMaximoApoyoDelantero)
@@ -5536,7 +5536,7 @@ public class BotRecolector : MonoBehaviour
 
         if (debugEscalada)
         {
-            Debug.Log(
+            LogJuego.Info(
                 name +
                 " | ESCALADA PASO 5B COMPLETADO: suelo recuperado, " +
                 "NavMesh reactivado y objetivo conservado."
@@ -5636,7 +5636,7 @@ public class BotRecolector : MonoBehaviour
 
         if (debugEscalada)
         {
-            Debug.Log(
+            LogJuego.Info(
                 name +
                 " | DESCENSO PASO 6: destino inferior en otra isla de NavMesh. " +
                 "Regresa al borde de la misma pared."
@@ -5806,7 +5806,7 @@ public class BotRecolector : MonoBehaviour
 
         if (debugEscalada)
         {
-            Debug.Log(
+            LogJuego.Info(
                 name +
                 " | DESCENSO PASO 6B: transición suelo superior -> pared."
             );
@@ -5955,7 +5955,7 @@ public class BotRecolector : MonoBehaviour
 
             if (debugEscalada)
             {
-                Debug.Log(
+                LogJuego.Info(
                     name +
                     " | DESCENSO PASO 6C: empieza la bajada manual por la pared. " +
                     (bajarCabezaPrimero
@@ -6143,7 +6143,7 @@ public class BotRecolector : MonoBehaviour
 
         if (debugEscalada)
         {
-            Debug.Log(
+            LogJuego.Info(
                 name +
                 " | DESCENSO PASO 6D: empieza salida natural. " +
                 "Primero apoyan patas delanteras; después baja el cuerpo."
@@ -6581,7 +6581,7 @@ public class BotRecolector : MonoBehaviour
 
         if (debugEscalada)
         {
-            Debug.Log(
+            LogJuego.Info(
                 name +
                 " | DESCENSO PASO 6 COMPLETADO: NavMesh inferior recuperado. " +
                 "Continúa con la misma piedra hacia su destino."
@@ -6948,7 +6948,7 @@ public class BotRecolector : MonoBehaviour
         puntoLlegadaReservado = mejorZona.PuntoLlegada;
         puntoReservadoEsZonaPiedras = true;
 
-        Debug.Log(
+        LogJuego.Info(
             "[BOT] " + name +
             " | Zona seleccionada: " +
             zonaPiedras.name
@@ -7151,7 +7151,7 @@ public class BotRecolector : MonoBehaviour
                 agente.isStopped = false;
                 agente.SetDestination(entradaRuta);
                 if (debugConexionesEscalada)
-                    Debug.Log(name + " | ENTREGA MULTINIVEL: usando " +
+                    LogJuego.Info(name + " | ENTREGA MULTINIVEL: usando " +
                         conexionRuta.name + " (" + sentidoConexionEscaladaObjetivo + ")");
                 return false;
             }
@@ -9358,7 +9358,7 @@ public class BotRecolector : MonoBehaviour
 
         if (debugBusqueda)
         {
-            Debug.Log(
+            LogJuego.Info(
                 name +
                 ": piedra aceptada por la procesadora. " +
                 "Esperando su salida."
@@ -9583,7 +9583,7 @@ public class BotRecolector : MonoBehaviour
 
         if (debugBusqueda)
         {
-            Debug.Log(
+            LogJuego.Info(
                 name +
                 ": su piedra ha salido de la procesadora. " +
                 "Va a recogerla y llevarla al agujero."
@@ -9970,7 +9970,7 @@ public class BotRecolector : MonoBehaviour
             Time.time +
             Mathf.Max(0f, tiempoIgnorarPiedraInaccesible);
 
-        Debug.Log(
+        LogJuego.Info(
             "[PATADA] " + name +
             " | Piedra desprendida: " +
             piedraSoltada.name

@@ -229,14 +229,14 @@ public class MenuPrincipalGuardado : MonoBehaviour
     private void Cargar(int numero)
     {
         MostrarMensaje(Formato(mensajeCargando, numero));
-        Debug.Log("[MENU] Cargar: ranura=" + numero);
+        LogJuego.Info("[MENU] Cargar: ranura=" + numero);
         sistemaGuardado.CargarDesdeMenu(numero);
     }
 
     private void Empezar(int numero)
     {
         MostrarMensaje(mensajeEmpezando);
-        Debug.Log("[MENU] Nueva partida: ranura=" + numero);
+        LogJuego.Info("[MENU] Nueva partida: ranura=" + numero);
         sistemaGuardado.IniciarNuevaPartidaDesdeMenu(numero);
     }
 

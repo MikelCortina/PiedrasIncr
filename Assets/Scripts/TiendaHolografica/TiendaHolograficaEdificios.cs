@@ -471,7 +471,7 @@ public class TiendaHolograficaEdificios : MonoBehaviour
         {
             t.temblor = 1f;
             Sonar(sonidoError);
-            Debug.Log("Tienda de estructuras: " + mensaje, this);
+            LogJuego.Info("Tienda de estructuras: " + mensaje, this);
         }
         Refrescar();
     }

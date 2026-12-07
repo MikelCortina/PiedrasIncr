@@ -61,7 +61,7 @@ public class LimiteBoquillaManguera : MonoBehaviour
         union.projectionMode = JointProjectionMode.PositionAndRotation;
         union.projectionDistance = 0.05f;
 
-        Debug.Log("Longitud máxima de manguera: " + longitudMaxima);
+        LogJuego.Info("Longitud máxima de manguera: " + longitudMaxima);
     }
 
     void FixedUpdate()

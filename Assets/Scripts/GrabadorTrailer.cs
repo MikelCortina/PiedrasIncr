@@ -170,7 +170,7 @@ public class GrabadorTrailer : MonoBehaviour
 
         pasoFisicaOriginal = Time.fixedDeltaTime;
         if (sincronizarFisicaConVideo) Time.fixedDeltaTime = 1f / fotogramasPorSegundo;
-        Debug.Log($"[GrabadorTrailer] ● GRABANDO {ancho}x{alto} a {fotogramasPorSegundo} fps ({calidad}) → {rutaActual}");
+        LogJuego.Info($"[GrabadorTrailer] ● GRABANDO {ancho}x{alto} a {fotogramasPorSegundo} fps ({calidad}) → {rutaActual}");
         Notificar("● GRABANDO");
     }
 
@@ -185,7 +185,7 @@ public class GrabadorTrailer : MonoBehaviour
             CrearCopiaMP4(rutaActual + ".mov", rutaActual + "_preview.mp4", rutaFfmpeg);
 
         ActualizarIndicador(null);
-        Debug.Log($"[GrabadorTrailer] ■ Clip guardado ({FormatoTiempo(duracion)}): {rutaActual}");
+        LogJuego.Info($"[GrabadorTrailer] ■ Clip guardado ({FormatoTiempo(duracion)}): {rutaActual}");
         Notificar("■ Clip guardado");
     }
 
@@ -218,7 +218,7 @@ public class GrabadorTrailer : MonoBehaviour
                     proceso.WaitForExit();
 
                     if (proceso.ExitCode == 0)
-                        UnityEngine.Debug.Log($"[GrabadorTrailer] Copia MP4 lista: {destino}");
+                        LogJuego.Info($"[GrabadorTrailer] Copia MP4 lista: {destino}");
                     else
                         UnityEngine.Debug.LogWarning($"[GrabadorTrailer] ffmpeg ha fallado al crear la copia MP4:\n{errores}");
                 }
@@ -334,7 +334,7 @@ public class GrabadorTrailer : MonoBehaviour
         int multiplicador = Mathf.Clamp(multiplicadorResolucion, 1, 4);
         ScreenCapture.CaptureScreenshot(ruta, multiplicador);
 
-        Debug.Log($"[GrabadorTrailer] 📷 Captura ({Screen.width * multiplicador}x{Screen.height * multiplicador}): {ruta}");
+        LogJuego.Info($"[GrabadorTrailer] 📷 Captura ({Screen.width * multiplicador}x{Screen.height * multiplicador}): {ruta}");
 #if UNITY_EDITOR
         Notificar("📷 Captura guardada");
 #endif

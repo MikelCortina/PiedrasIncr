@@ -32,7 +32,7 @@ public class Cartera : MonoBehaviour
         OnMonedasCambiadas?.Invoke(monedas);
         OnMonedasGanadas?.Invoke(cantidad);
 
-        Debug.Log("Monedas: " + monedas);
+        LogJuego.Info("Monedas: " + monedas);
     }
 
     public bool PuedeGastar(int cantidad)
@@ -57,7 +57,7 @@ public class Cartera : MonoBehaviour
         OnMonedasCambiadas?.Invoke(monedas);
         OnMonedasGastadas?.Invoke(cantidad);
 
-        Debug.Log("Monedas: " + monedas);
+        LogJuego.Info("Monedas: " + monedas);
 
         return true;
     }

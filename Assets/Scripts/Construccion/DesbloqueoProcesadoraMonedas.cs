@@ -435,7 +435,7 @@ public class DesbloqueoProcesadoraMonedas : MonoBehaviour
         nivelDeMejoraEnPago = maquinaErosion.NivelProcesado + 1;
         monedasMejoraRecibidas = 0;
         GuardadoPartidaJuego.PedirGuardadoTrasCompra();
-        Debug.Log("¡Desgastadora construida! Ahora acepta mejoras por disparos o tienda.", this);
+        LogJuego.Info("¡Desgastadora construida! Ahora acepta mejoras por disparos o tienda.", this);
     }
 
     private void CompletarMejora()
@@ -452,7 +452,7 @@ public class DesbloqueoProcesadoraMonedas : MonoBehaviour
         nivelDeMejoraEnPago = maquinaErosion.NivelProcesado + 1;
         monedasMejoraRecibidas = 0;
         GuardadoPartidaJuego.PedirGuardadoTrasCompra();
-        Debug.Log("Desgastadora mejorada al nivel " + maquinaErosion.NivelProcesado, this);
+        LogJuego.Info("Desgastadora mejorada al nivel " + maquinaErosion.NivelProcesado, this);
     }
 
     private void SincronizarNivelPagado()
@@ -488,7 +488,7 @@ public class DesbloqueoProcesadoraMonedas : MonoBehaviour
 
         if (!cartera.GastarMonedas(restante))
         {
-            Debug.Log("Faltan monedas para completar la mejora: " + restante, this);
+            LogJuego.Info("Faltan monedas para completar la mejora: " + restante, this);
             return;
         }
         AceptarPago(restante);

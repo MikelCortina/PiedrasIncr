@@ -246,7 +246,7 @@ public class CaraLedArana : MonoBehaviour
         MeshFilter filtro = GetComponent<MeshFilter>();
         Mesh malla = filtro != null ? filtro.sharedMesh : null;
         if (malla == null && r is SkinnedMeshRenderer piel) malla = piel.sharedMesh;
-        if (malla == null) { Debug.Log(sb.Append("  sin malla"), this); return; }
+        if (malla == null) { LogJuego.Info(sb.Append("  sin malla"), this); return; }
 
         sb.Append("  malla ").Append(malla.name).Append(" legible ").Append(malla.isReadable)
           .Append(" submallas ").Append(malla.subMeshCount).Append(" vértices ").Append(malla.vertexCount).Append('\n');
@@ -306,7 +306,7 @@ public class CaraLedArana : MonoBehaviour
             sb.Append("\n  (no se pudo guardar el diagnóstico: ").Append(e.Message).Append(')');
         }
 
-        if (aConsola) Debug.Log(sb.ToString(), this);
+        if (aConsola) LogJuego.Info(sb.ToString(), this);
     }
 
     // ---------------------------------------------------------------- Juego

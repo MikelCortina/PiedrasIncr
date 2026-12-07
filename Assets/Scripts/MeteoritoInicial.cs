@@ -183,7 +183,7 @@ public class MeteoritoInicial : MonoBehaviour
         meteoritoLanzado = true;
         PiedraLanzada = rb;
         StartCoroutine(SecuenciaCaida(rb, meteorito, visual, origen, entrada, destino, radio));
-        Debug.Log("[METEORITO INICIAL] Salida Luna: " + origen + " | Entrada atmosfera: " + entrada + " | Impacto: " + destino);
+        LogJuego.Info("[METEORITO INICIAL] Salida Luna: " + origen + " | Entrada atmosfera: " + entrada + " | Impacto: " + destino);
     }
 
     private IEnumerator SecuenciaCaida(Rigidbody rb, GameObject meteorito, MeteoritoVisual visual, Vector3 origen, Vector3 entrada, Vector3 destino, float radio)
@@ -278,7 +278,7 @@ public class MeteoritoInicial : MonoBehaviour
             visual.enabled = true;
         }
 
-        Debug.Log("[METEORITO INICIAL] Llegada al suelo: " + destino);
+        LogJuego.Info("[METEORITO INICIAL] Llegada al suelo: " + destino);
     }
 
     // El prefab de la caída (el de los VFX) no lleva rescate del vacío: se le añade uno con la
@@ -391,7 +391,7 @@ public class MeteoritoInicial : MonoBehaviour
             if (hay)
             {
                 suelo = elegido;
-                Debug.Log("[METEORITO INICIAL] Sin suelo en el punto pedido; cae en el suelo más cercano: " + suelo, this);
+                LogJuego.Info("[METEORITO INICIAL] Sin suelo en el punto pedido; cae en el suelo más cercano: " + suelo, this);
                 return true;
             }
         }

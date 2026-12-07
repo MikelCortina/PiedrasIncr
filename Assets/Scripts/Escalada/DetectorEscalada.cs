@@ -210,7 +210,7 @@ public class DetectorEscalada : MonoBehaviour
 
             if (mostrarMensajes)
             {
-                Debug.Log(
+                LogJuego.Info(
                     name +
                     " | Pared: " +
                     hit.collider.name +

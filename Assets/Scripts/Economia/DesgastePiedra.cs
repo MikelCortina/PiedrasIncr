@@ -96,7 +96,7 @@ public class DesgastePiedra : MonoBehaviour
         desgasteTotalPatadas += desgaste - desgasteInicioPatada;
         if (Debug.isDebugBuild && PatadasMedidas % 10 == 0)
         {
-            Debug.Log("DesgastePiedra: " + PatadasMedidas + " patadas medidas · media " + MediaMetrosPorPatada.ToString("0.0") + " m rodando · " + (MediaDesgastePorPatada * 100f).ToString("0.00") + " % de desgaste por patada (Excel: 20 m · 2,5 %).");
+            LogJuego.Info("DesgastePiedra: " + PatadasMedidas + " patadas medidas · media " + MediaMetrosPorPatada.ToString("0.0") + " m rodando · " + (MediaDesgastePorPatada * 100f).ToString("0.00") + " % de desgaste por patada (Excel: 20 m · 2,5 %).");
         }
     }
 

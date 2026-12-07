@@ -825,7 +825,7 @@ public class GestorPatasArana : MonoBehaviour
             ) >
             1f)
         {
-            Debug.Log(
+            LogJuego.Info(
                 name +
                 " | Giro futuro NavMesh: " +
                 anguloDeseadoSuavizado.ToString("0.0") +
@@ -948,7 +948,7 @@ public class GestorPatasArana : MonoBehaviour
                 patasMovidas;
 
 
-            Debug.Log(
+            LogJuego.Info(
                 mensaje
             );
         }
@@ -1015,7 +1015,7 @@ public class GestorPatasArana : MonoBehaviour
                 patasMovidas;
 
 
-            Debug.Log(
+            LogJuego.Info(
                 mensaje
             );
         }

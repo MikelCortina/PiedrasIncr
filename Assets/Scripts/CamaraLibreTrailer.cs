@@ -108,7 +108,7 @@ public class CamaraLibreTrailer : MonoBehaviour
         Cursor.visible = false;
 
         Activa = true;
-        Debug.Log("[CamaraLibreTrailer] Cámara libre ACTIVADA (" + teclaActivar + " para volver).");
+        LogJuego.Info("[CamaraLibreTrailer] Cámara libre ACTIVADA (" + teclaActivar + " para volver).");
     }
 
     void Desactivar()
@@ -134,7 +134,7 @@ public class CamaraLibreTrailer : MonoBehaviour
         Cursor.lockState = cursorOriginal;
         Cursor.visible = cursorVisibleOriginal;
 
-        Debug.Log("[CamaraLibreTrailer] Cámara libre desactivada.");
+        LogJuego.Info("[CamaraLibreTrailer] Cámara libre desactivada.");
     }
 
     void DesactivarSiActivo(Behaviour componente)

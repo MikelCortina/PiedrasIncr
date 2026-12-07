@@ -66,7 +66,7 @@ public static class ArranqueTemaUI
                 }
         }
 
-        Debug.Log($"[TemaUI] Escena '{escena.name}': tema aplicado a {paneles} paneles y {contenidos} zonas de contenido " +
+        LogJuego.Info($"[TemaUI] Escena '{escena.name}': tema aplicado a {paneles} paneles y {contenidos} zonas de contenido " +
                   $"(fuente {(tema.fuenteTMP != null ? tema.fuenteTMP.name : "sin cambiar")}).");
     }
 
@@ -86,7 +86,7 @@ public static class ArranqueTemaUI
             }
 
         if (cambiados > 0)
-            Debug.Log($"[TemaUI] Escena '{nombreEscena}': {cambiados} textos pasados a la fuente {tema.fuenteTMP.name}.");
+            LogJuego.Info($"[TemaUI] Escena '{nombreEscena}': {cambiados} textos pasados a la fuente {tema.fuenteTMP.name}.");
     }
 
     // Busca "Raiz/Hijo/Nieto" incluyendo objetos inactivos (GameObject.Find no los encuentra).

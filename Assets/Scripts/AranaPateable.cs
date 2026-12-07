@@ -412,7 +412,7 @@ public class AranaPateable : MonoBehaviour
         // Dormida vale siempre (ya se comprueba abajo que no lleve piedra).
         if (!estadoSeguro && !(sueno != null && sueno.Dormida))
         {
-            Debug.Log(
+            LogJuego.Info(
                 "[PATADA] Bloqueada durante: " + estado
             );
             return false;
@@ -428,7 +428,7 @@ public class AranaPateable : MonoBehaviour
             recolector.puntoAgarre
                 .GetComponentInChildren<Rigidbody>(true) != null)
         {
-            Debug.Log(
+            LogJuego.Info(
                 "[PATADA] Bloqueada mientras transporta una piedra."
             );
             return false;
@@ -477,7 +477,7 @@ public class AranaPateable : MonoBehaviour
                 : "Voltereta hacia atras";
         }
 
-        Debug.Log("[PATADA] " + name + " | " + ultimaCaida);
+        LogJuego.Info("[PATADA] " + name + " | " + ultimaCaida);
     }
 
 
@@ -1218,7 +1218,7 @@ public class AranaPateable : MonoBehaviour
 
         animando = false;
 
-        Debug.Log(
+        LogJuego.Info(
             "[PATADA] " + name +
             " | Recuperada | Reaccion: " +
             ultimaReaccion

@@ -274,12 +274,12 @@ public class SistemaConstruccion : MonoBehaviour
         if (modoConstruccion)
         {
             if (cooldownHolograma <= 0f) CrearHolograma();
-            Debug.Log("Modo construcción ACTIVADO");
+            LogJuego.Info("Modo construcción ACTIVADO");
         }
         else
         {
             DestruirHolograma();
-            Debug.Log("Modo construcción DESACTIVADO");
+            LogJuego.Info("Modo construcción DESACTIVADO");
         }
     }
 

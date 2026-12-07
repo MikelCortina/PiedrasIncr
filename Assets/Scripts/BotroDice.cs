@@ -92,7 +92,7 @@ public class BotroDice : MonoBehaviour
 
         if (Instancia == null)
         {
-            Debug.Log("BOTRO: " + texto);
+            LogJuego.Info("BOTRO: " + texto);
             OnLineaTerminada?.Invoke(id);
             return;
         }

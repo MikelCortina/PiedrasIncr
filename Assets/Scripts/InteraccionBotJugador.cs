@@ -135,7 +135,7 @@ public class InteraccionBotJugador : MonoBehaviour
         }
 
 
-        Debug.Log(
+        LogJuego.Info(
             "Abriendo configuración de " +
             botMirado.nombreBot
         );

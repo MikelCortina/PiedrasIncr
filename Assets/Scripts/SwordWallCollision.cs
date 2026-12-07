@@ -148,7 +148,7 @@ public class SwordWallCollision : MonoBehaviour
 
         if (mostrarMensajes)
         {
-            Debug.Log(
+            LogJuego.Info(
                 $"La espada se ha clavado con el {zona.Tipo}.",
                 this
             );
@@ -202,7 +202,7 @@ public class SwordWallCollision : MonoBehaviour
 
         if (mostrarMensajes)
         {
-            Debug.Log(
+            LogJuego.Info(
                 $"La espada ha rebotado con el {zona.Tipo}. " +
                 $"Velocidad de impacto: {velocidadContraLaPared:F2}. " +
                 $"Impulso de rebote: {impulsoRebote:F2}.",

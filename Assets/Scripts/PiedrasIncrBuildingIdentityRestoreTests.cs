@@ -158,7 +158,7 @@ public static class PiedrasIncrBuildingIdentityRestoreTests
                     "Se ha modificado la identidad original."
                 );
 
-                Debug.Log(
+                LogJuego.Info(
                     "[GUARDADO] IDENTIDAD RESTAURADA OK: " +
                     "tipo=" + tipo +
                     ", variante=" + variante +
@@ -229,7 +229,7 @@ public static class PiedrasIncrBuildingIdentityRestoreTests
                 "Un registro invalido ha cambiado la identidad."
             );
 
-            Debug.Log(
+            LogJuego.Info(
                 "[GUARDADO] RESTAURACION IDENTIDAD EDIFICIOS SUPERADA: " +
                 "5 tipos, IDs originales conservados, variantes, " +
                 "curvaturas, JSON y proteccion contra sobrescritura."

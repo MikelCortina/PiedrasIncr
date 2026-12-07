@@ -194,7 +194,7 @@ public class RescateVacioJugador : MonoBehaviour
         IniciarTramo(metaVertical, velocidadAscenso);
 
         if (mostrarMensajes)
-            Debug.Log("Rescate: ascendiendo desde el vacío...", this);
+            LogJuego.Info("Rescate: ascendiendo desde el vacío...", this);
     }
 
     private void IniciarTramo(Vector3 destino, float velocidad)
@@ -242,7 +242,7 @@ public class RescateVacioJugador : MonoBehaviour
         estabaEnSuelo = false;
 
         if (mostrarMensajes)
-            Debug.Log("Rescate: de vuelta en suelo seguro.", this);
+            LogJuego.Info("Rescate: de vuelta en suelo seguro.", this);
     }
 
     private bool TieneSueloALaAlturaSegura(Vector3 candidato)

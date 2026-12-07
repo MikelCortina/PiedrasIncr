@@ -68,7 +68,7 @@ public class GestorEquipamiento : MonoBehaviour
             }
             else
             {
-                Debug.Log("El Arma de la Luna todavía no está desbloqueada.");
+                LogJuego.Info("El Arma de la Luna todavía no está desbloqueada.");
             }
         }
 
@@ -81,7 +81,7 @@ public class GestorEquipamiento : MonoBehaviour
             }
             else
             {
-                Debug.Log("El Torbellino todavía no está desbloqueado.");
+                LogJuego.Info("El Torbellino todavía no está desbloqueado.");
             }
         }
 
@@ -154,7 +154,7 @@ public class GestorEquipamiento : MonoBehaviour
     public void DesbloquearArmaLanzadora()
     {
         armaLanzadoraDesbloqueada = true;
-        Debug.Log("¡Arma de la Luna desbloqueada!");
+        LogJuego.Info("¡Arma de la Luna desbloqueada!");
     }
 
     public bool ArmaLanzadoraDesbloqueada()
@@ -165,7 +165,7 @@ public class GestorEquipamiento : MonoBehaviour
     public void DesbloquearTorbellino()
     {
         torbellinoDesbloqueado = true;
-        Debug.Log("¡Torbellino desbloqueado!");
+        LogJuego.Info("¡Torbellino desbloqueado!");
     }
 
     public bool TorbellinoDesbloqueado()

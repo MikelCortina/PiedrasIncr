@@ -306,7 +306,7 @@ public class MovimientoPersonaje : MonoBehaviour
     {
         nivelBotas++;
 
-        Debug.Log(
+        LogJuego.Info(
             "Botas nivel " + nivelBotas +
             " - Velocidad: " + VelocidadActual
         );
@@ -325,7 +325,7 @@ public class MovimientoPersonaje : MonoBehaviour
     {
         EstablecerNivelJetpack(nivelJetpack + 1);
 
-        Debug.Log("Jetpack nivel " + nivelJetpack);
+        LogJuego.Info("Jetpack nivel " + nivelJetpack);
         return true;
     }
 

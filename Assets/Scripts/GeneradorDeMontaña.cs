@@ -47,7 +47,7 @@ public class GeneradorMontana : MonoBehaviour
 #endif
         }
 
-        Debug.Log("Montaña generada y pre-calculada. ¡Lista para jugar sin lag!");
+        LogJuego.Info("Montaña generada y pre-calculada. ¡Lista para jugar sin lag!");
     }
 
     [ContextMenu("2. LIMPIAR MONTAÑA")]

@@ -140,7 +140,7 @@ public class LanzamientoMonedaMano : MonoBehaviour
         }
         if (cartera == null || !cartera.GastarMonedas(valorMoneda))
         {
-            Debug.Log("No tienes monedas para lanzar.");
+            LogJuego.Info("No tienes monedas para lanzar.");
             return;
         }
 

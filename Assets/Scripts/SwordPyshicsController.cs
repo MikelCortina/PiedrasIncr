@@ -374,7 +374,7 @@ public class SwordPhysicsController : MonoBehaviour
 
 
 
-        Debug.Log(
+        LogJuego.Info(
             vaAChocarConEnemigo
                 ? "Dash hacia enemigo: fuerza reducida."
                 : "Dash normal: no se ha detectado un enemigo."

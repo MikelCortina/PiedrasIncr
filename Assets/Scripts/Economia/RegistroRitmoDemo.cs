@@ -160,7 +160,7 @@ public class RegistroRitmoDemo : MonoBehaviour
         rutaCsv = Path.Combine(carpeta, "ritmo_" + DateTime.Now.ToString("yyyyMMdd_HHmmss", CultureInfo.InvariantCulture) + ".csv");
 
         Hito("Inicio de la sesión");
-        Debug.Log("[RITMO] Registrando el ritmo en " + rutaCsv);
+        LogJuego.Info("[RITMO] Registrando el ritmo en " + rutaCsv);
     }
 
     private void Update()

@@ -106,7 +106,7 @@ public class VentiladorPiedras : MonoBehaviour
             {
                 if (collidersEnViento.Length > 0)
                 {
-                    Debug.Log($"[Ventilador] Empujando {collidersEnViento.Length} objetos.");
+                    LogJuego.Info($"[Ventilador] Empujando {collidersEnViento.Length} objetos.");
                 }
                 timerDebug = 0f;
             }

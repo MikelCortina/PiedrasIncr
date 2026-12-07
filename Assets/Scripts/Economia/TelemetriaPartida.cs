@@ -141,7 +141,7 @@ public class TelemetriaPartida : MonoBehaviour
             try { Directory.CreateDirectory(carpeta); }
             catch (Exception ex) { Debug.LogWarning("[TELEMETRIA] No se puede crear la carpeta: " + ex.Message); activa = false; }
         }
-        if (activa) Debug.Log("[TELEMETRIA] Registrando en " + carpeta);
+        if (activa) LogJuego.Info("[TELEMETRIA] Registrando en " + carpeta);
     }
 
     private void Update()
