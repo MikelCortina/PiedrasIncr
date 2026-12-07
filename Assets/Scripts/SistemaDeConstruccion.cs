@@ -32,6 +32,11 @@ public class SistemaConstruccion : MonoBehaviour
         public GameObject[] prefabsReales;
         public GameObject[] prefabsHologramas;
 
+        [Tooltip("Genera el holograma a partir del prefab real (sin scripts ni física) en vez de usar Prefabs Hologramas. " +
+                 "Así no hay que mantener una copia del edificio. Si Prefabs Hologramas está vacío se genera siempre. " +
+                 "Ojo: el holograma generado no detecta choques (HologramaColision); deja los prefabs de holograma en las paredes.")]
+        public bool hologramaAutomatico;
+
         [Header("Ajustes de Offset")]
         [Tooltip("Desplazamiento extra (Ej: subirlo un poco en Y)")]
         public Vector3 offsetPosicion;
@@ -304,15 +309,28 @@ public class SistemaConstruccion : MonoBehaviour
 
         InfoEdificio edificioActual = edificios[indiceEdificioActual];
 
-        if (edificioActual.prefabsHologramas.Length > 0)
+        bool hayHologramas = edificioActual.prefabsHologramas != null && edificioActual.prefabsHologramas.Length > 0;
+        bool hayReales = edificioActual.prefabsReales != null && edificioActual.prefabsReales.Length > 0;
+
+        if ((edificioActual.hologramaAutomatico || !hayHologramas) && hayReales)
+        {
+            indiceVarianteActual = Random.Range(0, edificioActual.prefabsReales.Length);
+            hologramaActual = CrearHologramaDesdeReal(edificioActual.prefabsReales[indiceVarianteActual]);
+        }
+        else if (hayHologramas)
         {
             indiceVarianteActual = Random.Range(0, edificioActual.prefabsHologramas.Length);
             hologramaActual = Instantiate(edificioActual.prefabsHologramas[indiceVarianteActual]);
+        }
+
+        if (hologramaActual != null)
+        {
             PrepararAparienciaPreview();
         }
         else
         {
-            Debug.LogError("No hay hologramas asignados para el edificio: " + edificioActual.nombre);
+            Debug.LogError("No hay hologramas ni prefabs reales asignados para el edificio: " + edificioActual.nombre);
+            return;
         }
 
         slotBloqueado = null;
@@ -326,6 +344,81 @@ public class SistemaConstruccion : MonoBehaviour
             tiempoCurvado = 0f;
             InicializarCurvaturaHolograma();
         }
+    }
+
+    // Copia del prefab real que solo sirve para ver dónde va: sin scripts, sin física y sin sonido.
+    // Se monta dentro de un contenedor desactivado para que ningún script llegue a ejecutar su Awake
+    // (Unity llama a Awake aunque el componente esté desactivado, así que hay que quitarlos antes de activarla).
+    GameObject CrearHologramaDesdeReal(GameObject prefabReal)
+    {
+        if (prefabReal == null) return null;
+
+        GameObject contenedor = new GameObject("ContenedorHolograma");
+        contenedor.SetActive(false);
+
+        GameObject copia = Instantiate(prefabReal, contenedor.transform);
+        copia.name = prefabReal.name + " (Holograma)";
+
+        QuitarScripts(copia);
+
+        foreach (Collider c in copia.GetComponentsInChildren<Collider>(true)) c.enabled = false;
+        foreach (Rigidbody rb in copia.GetComponentsInChildren<Rigidbody>(true)) { rb.isKinematic = true; rb.detectCollisions = false; }
+        foreach (AudioSource a in copia.GetComponentsInChildren<AudioSource>(true)) a.enabled = false;
+        foreach (Animator an in copia.GetComponentsInChildren<Animator>(true)) an.enabled = false;
+        foreach (UnityEngine.AI.NavMeshObstacle o in copia.GetComponentsInChildren<UnityEngine.AI.NavMeshObstacle>(true)) o.enabled = false;
+        foreach (ParticleSystem ps in copia.GetComponentsInChildren<ParticleSystem>(true))
+        {
+            var main = ps.main;
+            main.playOnAwake = false;
+            ps.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+        }
+
+        // Fuera de los raycasts: el ratón no debe "ver" el propio holograma ni sus conectores.
+        int capaIgnorar = LayerMask.NameToLayer("Ignore Raycast");
+        if (capaIgnorar >= 0)
+            foreach (Transform t in copia.GetComponentsInChildren<Transform>(true)) t.gameObject.layer = capaIgnorar;
+
+        copia.transform.SetParent(null, false);
+        Destroy(contenedor);
+        return copia;
+    }
+
+    // Borra todos los scripts. Si uno depende de otro (RequireComponent) se reintenta hasta que no quede ninguno.
+    static void QuitarScripts(GameObject raiz)
+    {
+        for (int intento = 0; intento < 5; intento++)
+        {
+            MonoBehaviour[] scripts = raiz.GetComponentsInChildren<MonoBehaviour>(true);
+            if (scripts.Length == 0) return;
+
+            for (int i = scripts.Length - 1; i >= 0; i--)
+            {
+                if (scripts[i] == null) continue;
+                // Se comprueba antes si otro componente lo requiere, para no provocar errores en consola.
+                if (EsRequerido(scripts[i])) continue;
+                DestroyImmediate(scripts[i]);
+            }
+        }
+
+        // Lo que no se haya podido borrar, al menos desactivado.
+        foreach (MonoBehaviour mb in raiz.GetComponentsInChildren<MonoBehaviour>(true)) if (mb != null) mb.enabled = false;
+    }
+
+    static bool EsRequerido(Component componente)
+    {
+        System.Type tipo = componente.GetType();
+        foreach (Component otro in componente.GetComponents<Component>())
+        {
+            if (otro == null || otro == componente) continue;
+            foreach (RequireComponent req in otro.GetType().GetCustomAttributes(typeof(RequireComponent), true))
+            {
+                if ((req.m_Type0 != null && req.m_Type0.IsAssignableFrom(tipo)) ||
+                    (req.m_Type1 != null && req.m_Type1.IsAssignableFrom(tipo)) ||
+                    (req.m_Type2 != null && req.m_Type2.IsAssignableFrom(tipo)))
+                    return true;
+            }
+        }
+        return false;
     }
 
     void DestruirHolograma()
