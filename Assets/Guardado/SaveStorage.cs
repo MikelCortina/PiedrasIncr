@@ -149,6 +149,26 @@ public sealed class SaveStorage
         DeleteIfExists(PrimaryPath(slot));
         DeleteIfExists(BackupPath(slot));
         DeleteIfExists(TemporaryPath(slot));
+
+        // Archivos adjuntos de la ranura (p. ej. slot_1_marcas_suelo.png).
+        if (Directory.Exists(directory))
+        {
+            foreach (string adjunto in Directory.GetFiles(directory, AttachmentPrefix(slot) + "*"))
+                File.Delete(adjunto);
+        }
+    }
+
+    /// <summary>
+    /// Ruta de un archivo adjunto de la ranura (datos que no van en el JSON, como imágenes).
+    /// Se borra junto con la ranura en DeleteSlot.
+    /// </summary>
+    public string GetAttachmentPath(int slot, string fileName)
+    {
+        CheckSlot(slot);
+        if (string.IsNullOrEmpty(fileName) || fileName.IndexOfAny(Path.GetInvalidFileNameChars()) >= 0)
+            throw new ArgumentException("Nombre de adjunto no válido.", nameof(fileName));
+
+        return Path.Combine(directory, AttachmentPrefix(slot) + fileName);
     }
 
     public string GetPrimaryPathForDiagnostics(int slot)
@@ -235,6 +255,7 @@ public sealed class SaveStorage
     private static string UtcNow() => DateTime.UtcNow.ToString("O", CultureInfo.InvariantCulture);
     private string PrimaryPath(int slot) => Path.Combine(directory, "slot_" + slot + ".json");
     private string BackupPath(int slot) => PrimaryPath(slot) + ".bak";
+    private static string AttachmentPrefix(int slot) => "slot_" + slot + "_";
     private string TemporaryPath(int slot) => PrimaryPath(slot) + ".tmp";
 
     private static void DeleteIfExists(string path)

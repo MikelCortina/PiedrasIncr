@@ -26,13 +26,19 @@ public class TiendaTrabajo : MonoBehaviour
         return usarEconomiaDemo ? Eco.CosteOPorDefecto(id, nivel, respaldo) : respaldo;
     }
 
-    private int Ep_precioBotasNivel1 => P(EconomiaDemo.Ids.Botas, 1, precioBotasNivel1);
-    private int Ep_precioBotasNivel2 => P(EconomiaDemo.Ids.Botas, 2, precioBotasNivel2);
-    private int Ep_precioBotasNivel3 => P(EconomiaDemo.Ids.Botas, 3, precioBotasNivel3);
-    private int Ep_precioJetpackNivel1 => P(EconomiaDemo.Ids.Jetpack, 1, precioJetpackNivel1);
-    private int Ep_precioJetpackNivel2 => P(EconomiaDemo.Ids.Jetpack, 2, precioJetpackNivel2);
-    private int Ep_precioJetpackNivel3 => P(EconomiaDemo.Ids.Jetpack, 3, precioJetpackNivel3);
-    private int Ep_precioJetpackNivel4 => P(EconomiaDemo.Ids.Jetpack, 4, precioJetpackNivel4);
+
+    // Botas y Jetpack: tantos niveles como tenga su fila en EconomiaDemo (sin ella, 3 y 4 como antes).
+    public int NivelMaxBotas => usarEconomiaDemo && Eco.Tiene(EconomiaDemo.Ids.Botas) ? Eco.NivelesMax(EconomiaDemo.Ids.Botas) : 3;
+    public int NivelMaxJetpack => usarEconomiaDemo && Eco.Tiene(EconomiaDemo.Ids.Jetpack) ? Eco.NivelesMax(EconomiaDemo.Ids.Jetpack) : 4;
+
+    // Precio de pasar del nivel actual al siguiente.
+    private int ObtenerPrecioBotas(int nivel)
+    {
+        int n = nivel + 1;
+        int respaldo = n == 1 ? precioBotasNivel1 : n == 2 ? precioBotasNivel2 : precioBotasNivel3;
+        return P(EconomiaDemo.Ids.Botas, n, respaldo);
+    }
+
     private int Ep_precioTorbellino => P(EconomiaDemo.Ids.Torbellino, 1, precioTorbellino);
     private int Ep_precioAlcanceNivel2 => P(EconomiaDemo.Ids.TorbellinoAlcance, 2, precioAlcanceNivel2);
     private int Ep_precioAlcanceNivel3 => P(EconomiaDemo.Ids.TorbellinoAlcance, 3, precioAlcanceNivel3);
@@ -65,9 +71,6 @@ public class TiendaTrabajo : MonoBehaviour
     [Header("Arma de la Luna")]
 
     public int precioArmaLuna = 1;
-
-    [Tooltip("El primer nivel del Fusil de monedas no cuesta nada (lo activa MesaTrabajo al abrirse la tienda).")]
-    public bool fusilGratis = false;
 
 
     // =====================================================
@@ -438,7 +441,7 @@ public class TiendaTrabajo : MonoBehaviour
         }
 
 
-        if (!fusilGratis && !cartera.GastarMonedas(
+        if (!cartera.GastarMonedas(
                 precioArmaLuna))
         {
             Debug.Log(
@@ -454,7 +457,7 @@ public class TiendaTrabajo : MonoBehaviour
             .DesbloquearArmaLanzadora();
 
 
-        EventosEconomia.NotificarCompra(EconomiaDemo.Ids.FusilMonedas, 1, fusilGratis ? 0 : precioArmaLuna);
+        EventosEconomia.NotificarCompra(EconomiaDemo.Ids.FusilMonedas, 1, precioArmaLuna);
 
 
         Debug.Log(
@@ -1572,7 +1575,7 @@ public class TiendaTrabajo : MonoBehaviour
 
         if (!gestorEquipamiento.ArmaLanzadoraDesbloqueada())
         {
-            int coste = fusilGratis ? 0 : Eco.Coste(EconomiaDemo.Ids.FusilMonedas, 1);
+            int coste = Eco.Coste(EconomiaDemo.Ids.FusilMonedas, 1);
             if (coste > 0 && !cartera.GastarMonedas(coste))
             {
                 Debug.Log("No tienes monedas suficientes para el Fusil Monedas.");
@@ -1627,19 +1630,15 @@ public class TiendaTrabajo : MonoBehaviour
         }
 
         int nivel = movimientoPersonaje.NivelBotas;
-        if (nivel >= 3)
+        if (nivel >= NivelMaxBotas)
             return;
 
-        int precio = nivel == 0 ? Ep_precioBotasNivel1 :
-                     nivel == 1 ? Ep_precioBotasNivel2 : Ep_precioBotasNivel3;
+        int precio = ObtenerPrecioBotas(nivel);
 
-        if (precio <= 0)
-        {
-            Debug.LogWarning("TiendaTrabajo: configura un precio positivo para las botas.");
+        if (precio < 0)
             return;
-        }
 
-        if (!cartera.GastarMonedas(precio))
+        if (precio > 0 && !cartera.GastarMonedas(precio))
         {
             Debug.Log("No tienes monedas suficientes para las botas.");
             ActualizarTienda();
@@ -1661,17 +1660,14 @@ public class TiendaTrabajo : MonoBehaviour
         }
 
         int nivel = movimientoPersonaje.NivelJetpack;
-        if (nivel >= 4)
+        if (nivel >= NivelMaxJetpack)
             return;
 
         int precio = ObtenerPrecioJetpack(nivel);
-        if (precio <= 0)
-        {
-            Debug.LogWarning("TiendaTrabajo: configura un precio positivo para el jetpack.");
+        if (precio < 0)
             return;
-        }
 
-        if (!cartera.GastarMonedas(precio))
+        if (precio > 0 && !cartera.GastarMonedas(precio))
         {
             Debug.Log("No tienes monedas suficientes para el jetpack.");
             ActualizarTienda();
@@ -1685,14 +1681,9 @@ public class TiendaTrabajo : MonoBehaviour
 
     private int ObtenerPrecioJetpack(int nivel)
     {
-        switch (nivel)
-        {
-            case 0: return Ep_precioJetpackNivel1;
-            case 1: return Ep_precioJetpackNivel2;
-            case 2: return Ep_precioJetpackNivel3;
-            case 3: return Ep_precioJetpackNivel4;
-            default: return 0;
-        }
+        int n = nivel + 1;
+        int respaldo = n == 1 ? precioJetpackNivel1 : n == 2 ? precioJetpackNivel2 : n == 3 ? precioJetpackNivel3 : precioJetpackNivel4;
+        return P(EconomiaDemo.Ids.Jetpack, n, respaldo);
     }
 
 
@@ -1760,11 +1751,6 @@ public class TiendaTrabajo : MonoBehaviour
                 e.nivel = comprado ? (FusilMonedas != null ? FusilMonedas.NivelFusil : 1) : 0;
                 if (!e.Maximo)
                     e.precio = usarEconomiaDemo ? Eco.Coste(EconomiaDemo.Ids.FusilMonedas, e.nivel + 1) : precioArmaLuna;
-                if (e.nivel == 0 && fusilGratis)
-                {
-                    e.precio = 0;
-                    e.gratis = true;
-                }
                 break;
             }
             case Articulo.Torbellino:
@@ -1821,16 +1807,16 @@ public class TiendaTrabajo : MonoBehaviour
             case Articulo.Botas:
             {
                 e.noDisponible = movimientoPersonaje == null;
-                e.nivelMax = 3;
+                e.nivelMax = NivelMaxBotas;
                 e.nivel = movimientoPersonaje != null ? movimientoPersonaje.NivelBotas : 0;
                 if (!e.Maximo)
-                    e.precio = e.nivel == 0 ? Ep_precioBotasNivel1 : e.nivel == 1 ? Ep_precioBotasNivel2 : Ep_precioBotasNivel3;
+                    e.precio = ObtenerPrecioBotas(e.nivel);
                 break;
             }
             case Articulo.Jetpack:
             {
                 e.noDisponible = movimientoPersonaje == null;
-                e.nivelMax = 4;
+                e.nivelMax = NivelMaxJetpack;
                 e.nivel = movimientoPersonaje != null ? movimientoPersonaje.NivelJetpack : 0;
                 if (!e.Maximo) e.precio = ObtenerPrecioJetpack(e.nivel);
                 break;
@@ -1838,6 +1824,8 @@ public class TiendaTrabajo : MonoBehaviour
         }
 
         if (e.Maximo) e.precio = 0;
+        // Precio 0 en la matriz de economía = se puede coger gratis.
+        else if (e.precio == 0) e.gratis = true;
         return e;
     }
 

@@ -297,8 +297,8 @@ public class ConstruccionConMonedas : MonoBehaviour
         if (nivel < 1 || nivel > niveles.Count) return 0;
         int respaldo = Mathf.Max(1, niveles[nivel - 1].precio);
         if (string.IsNullOrEmpty(idEconomia)) return respaldo;
-        int delExcel = ProveedorEconomia.Actual.CosteOPorDefecto(idEconomia, nivel, respaldo);
-        return delExcel > 0 ? delExcel : respaldo;
+        // Lo que diga la matriz de economía (mínimo 1: hay que lanzarle al menos una moneda).
+        return Mathf.Max(1, ProveedorEconomia.Actual.CosteOPorDefecto(idEconomia, nivel, respaldo));
     }
 
     // =====================================================

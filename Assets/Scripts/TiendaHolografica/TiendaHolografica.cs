@@ -8,10 +8,14 @@ using UnityEngine.UI;
 /// <summary>
 /// Tienda holográfica: la única interfaz de la tienda principal (la lógica está en TiendaTrabajo).
 ///
-/// - En el suelo, junto a la MesaTrabajo, hay un PROYECTOR: un disco con anillos cian que laten.
-///   Al acercarte se encienden unos rayos en abanico y un haz de luz.
-/// - Al pulsar E (MesaTrabajo) el holograma sale del proyector, crece con parpadeo y se queda a
-///   pantalla completa. Con X o Esc se encoge y vuelve al proyector.
+/// - La pantalla del ATM que hay junto a la tienda (campo 'maquina'; vacío = se busca sola) es el proyector:
+///   al acercarte echa destellos y brilla como un holograma (la cara de CaraLedArana se sigue viendo).
+/// - Al pulsar E (MesaTrabajo) el menú se despliega desde esa pantalla: empieza del tamaño de la pantalla
+///   y crece, con un haz de luz, hasta su sitio. Al cerrar hace lo mismo al revés.
+///   Si no hay ATM, sale del proyector del suelo como antes.
+/// - Colores propios en amarillo ámbar (solo esta tienda; el resto del juego sigue con el TemaUINeon).
+/// - Al jugar, el panel y las tarjetas toman el aspecto de los bloques de diálogo (radio de Botro) y
+///   las tarjetas se colocan en rejilla centrada (4 objetos = 2 x 2). Se desactiva con 'estiloDialogo'.
 /// - Panel "TIENDA HOLOGRÁFICA" con las monedas y una tarjeta por objeto: nombre, modelo 3D
 ///   girando con efecto holograma, nivel, precio y botón (COMPRAR / MEJORAR / SIN FONDOS / MÁX).
 /// - Las compras las hace TiendaTrabajo (precios del Excel, guardado, eventos, panel de ritmo).
@@ -49,8 +53,8 @@ public class TiendaHolografica : MonoBehaviour
     public string nombreMoneda = "MONEDAS";
     [Tooltip("Contador de arriba a la derecha. {moneda} = nombre de la moneda, {monedas} = las que tienes.")]
     public string plantillaMonedas = "{moneda}: {monedas}";
-    [Tooltip("Ayuda de abajo del todo.")]
-    public string textoAyuda = "E / ESC  ·  CERRAR";
+    [Tooltip("Ayuda de abajo del todo. {tecla} = la tecla de la tienda (la de MesaTrabajo, ahora Q).")]
+    public string textoAyuda = "{tecla} / ESC  ·  CERRAR";
     [Tooltip("Texto del botón de cerrar (arriba a la derecha).")]
     public string textoBotonCerrar = "X";
 
@@ -99,7 +103,57 @@ public class TiendaHolografica : MonoBehaviour
     public GameObject modeloBotas;
     public GameObject modeloJetpack;
 
+    [Header("Máquina ATM (de su pantalla sale el holograma)")]
+    [Tooltip("La máquina ATM que hay junto a la tienda. Vacío = se busca sola por su nombre ('nombreMaquina').")]
+    public Transform maquina;
+    [Tooltip("Nombre del objeto de la máquina que se busca solo si el campo de arriba está vacío.")]
+    public string nombreMaquina = "ATM";
+    [Tooltip("Si la máquina no es hermana de la tienda en la jerarquía, se busca la más cercana dentro de esta distancia (metros).")]
+    [Min(0f)] public float distanciaBusquedaMaquina = 25f;
+    [Tooltip("Objeto de la cara que CaraLedArana pone sobre la pantalla: marca exactamente dónde está la pantalla.")]
+    public string nombrePantallaCara = "CaraLedQuad";
+
+    [Header("Efectos en la pantalla del ATM")]
+    [Tooltip("Brillo de holograma y destellos en la pantalla del ATM.")]
+    public bool efectosPantalla = true;
+    [Tooltip("Fuerza del brillo de holograma sobre la pantalla cuando te acercas (0 = nada). Suave para que se vea la cara.")]
+    [Range(0f, 1f)] public float brilloPantallaCerca = 0.3f;
+    [Tooltip("Destellos por segundo alrededor de la pantalla mientras estás cerca (para llamar la atención).")]
+    [Min(0f)] public float destellosPorSegundo = 7f;
+    [Tooltip("Tamaño de los destellos (1 = el alto de la pantalla).")]
+    [Range(0.05f, 1f)] public float tamanoDestellos = 0.22f;
+    [Tooltip("Haz de luz entre la pantalla y el menú mientras se despliega y se recoge.")]
+    public bool hazAlAbrir = true;
+
+    [Header("Colores de la tienda (amarillo)")]
+    [Tooltip("Usa estos colores en esta tienda (panel, tarjetas, holograma y destellos). Desactivado = los del TemaUINeon.")]
+    public bool coloresPropios = true;
+    [Tooltip("Color principal: títulos, botones, esquinas, hologramas.")]
+    public Color colorPrincipal = new Color(1f, 0.74f, 0.16f, 1f);
+    [Tooltip("Textos y bordes.")]
+    public Color colorClaro = new Color(1f, 0.9f, 0.62f, 1f);
+    [Tooltip("Segundo tono: esquinas de las tarjetas, brillo de los textos, 'comprado'.")]
+    public Color colorSecundario = new Color(0.96f, 0.5f, 0.08f, 1f);
+    [Tooltip("Fondo de las placas.")]
+    public Color colorPlaca = new Color(0.025f, 0.025f, 0.03f, 0.9f);
+    [Tooltip("Sin fondos / aviso.")]
+    public Color colorAlerta = new Color(0.95f, 0.18f, 0.15f, 1f);
+
+    [Header("Aspecto (como los bloques de diálogo)")]
+    [Tooltip("Al darle a Play: marco de los diálogos (placa, sombra, scanlines, borde neón y esquinas), LED en la cabecera " +
+             "y el panel ajustado a las tarjetas. Desactivado = se ve tal cual está en la escena.")]
+    public bool estiloDialogo = true;
+    [Tooltip("Columnas de la rejilla de tarjetas. 0 = automático (4 objetos = 2 x 2; 5 o 6 = 3 por fila).")]
+    [Range(0, 3)] public int columnasRejilla = 0;
+    [Tooltip("Hueco entre tarjetas (unidades de Canvas a 1080p).")]
+    public Vector2 huecoTarjetas = new Vector2(36f, 30f);
+    [Tooltip("Margen entre las tarjetas y el borde del panel: izquierda/derecha (x) y abajo (y).")]
+    public Vector2 margenPanel = new Vector2(56f, 64f);
+    [Tooltip("Alto de la cabecera (título, monedas y X).")]
+    public float altoCabecera = 118f;
+
     [Header("Proyector del suelo")]
+    [Tooltip("Solo se crea si no hay pantalla de máquina: con pantalla, el holograma sale de ella y no hace falta.")]
     public bool crearProyector = true;
     [Tooltip("Desplazamiento desde el punto del suelo bajo la MesaTrabajo (metros, en el mundo).")]
     public Vector3 desplazamientoProyector = Vector3.zero;
@@ -196,8 +250,41 @@ public class TiendaHolografica : MonoBehaviour
     private float intensidadProyector;
     private MaterialPropertyBlock bloque;
 
+    // Máquina ATM y su pantalla (origen del holograma).
+    private Renderer[] renderersMaquina;
+    private Transform pantallaCara;               // el quad de la cara (CaraLedArana)
+    private readonly Vector3[] esquinasPantalla = new Vector3[4]; // locales de pantallaCara: abajo-izq, arriba-izq, arriba-der, abajo-der
+    private Vector3 normalPantalla;               // local de pantallaCara
+    private float siguienteBusquedaCara;
+    private Image ledCabecera;
+    private HazHologramaUI hazUI;
+    private readonly Vector2[] esquinasOrigen = new Vector2[4];
+    private readonly Vector2[] esquinasPanel = new Vector2[4];
+    private static readonly Vector3[] esquinasMundo = new Vector3[4];
+
+    // Efectos sobre la pantalla del ATM.
+    private Transform efectosPantallaRaiz;
+    private Transform raizDestellos;   // en la raíz de la escena (sin la escala de la máquina)
+    private Renderer brilloPantalla;
+    private Renderer haloPantalla;
+    private float intensidadPantalla;
+    private float fogonazo;          // parpadeo fuerte al abrir/cerrar
+    private float acumuladorDestellos;
+    private Mesh mallaDestello;
+    private Material materialPlano;
+    private class Destello
+    {
+        public Transform t;
+        public Renderer r;
+        public float vida, duracion, tamano, giro, velocidadGiro;
+        public Vector3 velocidad;
+    }
+    private readonly List<Destello> destellos = new List<Destello>();
+
+    private TemaUINeon temaTienda;
+
+    // Rejilla del estudio de modelos 3D (no cambia: la de las tarjetas en pantalla es otra, ver ColumnasUI).
     private const int Columnas = 3;
-    private const int Filas = 2;
     private static readonly Vector2 TamPanel = new Vector2(1500f, 860f);
     private static readonly Vector2 TamTarjeta = new Vector2(440f, 330f);
 
@@ -258,10 +345,110 @@ public class TiendaHolografica : MonoBehaviour
         }
 
         DefinirTarjetas();
-        if (crearProyector) CrearProyector();
+        BuscarMaquina();
+        if (crearProyector && maquina == null) CrearProyector();
 
         // Si el panel de la escena se quedó encendido al editarlo, que no tape el juego al empezar.
         if (interfaz != null) interfaz.gameObject.SetActive(false);
+    }
+
+    // =====================================================
+    // PANTALLA DE LA MÁQUINA
+    // =====================================================
+
+    private void BuscarMaquina()
+    {
+        if (maquina == null && !string.IsNullOrEmpty(nombreMaquina))
+        {
+            // 1) Hermana de la tienda en la jerarquía (la máquina de al lado).
+            Transform padre = transform.parent;
+            if (padre != null)
+            {
+                foreach (Transform hermano in padre)
+                {
+                    if (hermano != transform && EsMaquina(hermano)) { maquina = hermano; break; }
+                }
+            }
+
+            // 2) La más cercana con ese nombre.
+            if (maquina == null)
+            {
+                float mejor = distanciaBusquedaMaquina * distanciaBusquedaMaquina;
+                foreach (Transform t in FindObjectsByType<Transform>(FindObjectsInactive.Exclude, FindObjectsSortMode.None))
+                {
+                    if (t == transform || !EsMaquina(t)) continue;
+                    float d = (t.position - transform.position).sqrMagnitude;
+                    if (d <= mejor) { mejor = d; maquina = t; }
+                }
+            }
+
+            if (maquina == null)
+                Debug.Log("TiendaHolografica: no encuentro la máquina '" + nombreMaquina + "'; el holograma sale del proyector del suelo. " +
+                          "Arrastrad el ATM al campo 'Maquina' para elegirla.", this);
+        }
+
+        renderersMaquina = maquina != null ? maquina.GetComponentsInChildren<Renderer>() : null;
+    }
+
+    private bool EsMaquina(Transform t)
+    {
+        return string.Equals(t.name, nombreMaquina, System.StringComparison.OrdinalIgnoreCase) ||
+               t.name.StartsWith(nombreMaquina + " ", System.StringComparison.OrdinalIgnoreCase);
+    }
+
+    // El quad de la cara lo crea CaraLedArana al empezar (puede ser después de este Start): se busca hasta encontrarlo.
+    private void BuscarPantallaCara()
+    {
+        if (pantallaCara != null || maquina == null || Time.unscaledTime < siguienteBusquedaCara) return;
+        siguienteBusquedaCara = Time.unscaledTime + 0.5f;
+
+        Transform quad = BuscarTransform(maquina, nombrePantallaCara);
+        MeshFilter filtro = quad != null ? quad.GetComponent<MeshFilter>() : null;
+        Mesh malla = filtro != null ? filtro.sharedMesh : null;
+        if (malla == null || !malla.isReadable || malla.vertexCount < 4) return;
+
+        Vector3[] v = malla.vertices;
+        for (int i = 0; i < 4; i++) esquinasPantalla[i] = v[i];
+        Vector3[] n = malla.normals;
+        normalPantalla = n != null && n.Length > 0 ? n[0].normalized
+                       : Vector3.Cross(v[1] - v[0], v[3] - v[0]).normalized;
+        pantallaCara = quad;
+
+        if (efectosPantalla) CrearEfectosPantalla();
+    }
+
+    // Esquinas de la pantalla en el mundo (sin el quad de la cara: un rectángulo pequeño en el centro del ATM).
+    private bool EsquinasPantallaMundo(Vector3[] salida)
+    {
+        if (pantallaCara != null)
+        {
+            for (int i = 0; i < 4; i++) salida[i] = pantallaCara.TransformPoint(esquinasPantalla[i]);
+            return true;
+        }
+        if (maquina == null) return false;
+
+        Vector3 centro = maquina.position;
+        float radio = 0.3f;
+        if (renderersMaquina != null && renderersMaquina.Length > 0)
+        {
+            bool hay = false;
+            Bounds b = default;
+            foreach (Renderer r in renderersMaquina)
+            {
+                if (r == null || !r.enabled || !r.gameObject.activeInHierarchy) continue;
+                if (!hay) { b = r.bounds; hay = true; }
+                else b.Encapsulate(r.bounds);
+            }
+            if (hay) { centro = b.center; radio = b.extents.magnitude * 0.15f; }
+        }
+        Camera cam = Camera.main;
+        Vector3 der = cam != null ? cam.transform.right : Vector3.right;
+        Vector3 arr = cam != null ? cam.transform.up : Vector3.up;
+        salida[0] = centro - der * radio - arr * radio * 0.75f;
+        salida[1] = centro - der * radio + arr * radio * 0.75f;
+        salida[2] = centro + der * radio + arr * radio * 0.75f;
+        salida[3] = centro + der * radio - arr * radio * 0.75f;
+        return true;
     }
 
     private void OnDestroy()
@@ -270,6 +457,9 @@ public class TiendaHolografica : MonoBehaviour
         if (texturaEstudio != null) texturaEstudio.Release();
         if (estudio != null) Destroy(estudio.gameObject);
         if (lienzo != null) Destroy(lienzo.gameObject);
+        if (efectosPantallaRaiz != null) Destroy(efectosPantallaRaiz.gameObject);
+        if (raizDestellos != null) Destroy(raizDestellos.gameObject);
+        if (temaTienda != null) Destroy(temaTienda);
     }
 
     private void Update()
@@ -278,12 +468,23 @@ public class TiendaHolografica : MonoBehaviour
         Shader.SetGlobalFloat("_HoloTiempo", Time.unscaledTime);
 
         ActualizarProyector(dt);
+        BuscarPantallaCara();
+        ActualizarEfectosPantalla(dt);
 
         if (estado == Estado.Cerrada) return;
 
         tEstado += dt;
         AnimarPanel();
         AnimarTarjetas(dt);
+
+        // LED de la cabecera, como el de la radio de Botro: parpadea mientras se abre y luego late suave.
+        if (ledCabecera != null)
+        {
+            float encendido = estado == Estado.Abriendo
+                ? (Mathf.Repeat(Time.unscaledTime * 6f, 1f) < 0.5f ? 1f : 0.25f)
+                : 0.7f + 0.3f * Mathf.Sin(Time.unscaledTime * 3f);
+            ledCabecera.color = ConAlfa(ledCabecera.color, encendido);
+        }
 
         if (barrido != null)
         {
@@ -315,6 +516,8 @@ public class TiendaHolografica : MonoBehaviour
         }
         estado = Estado.Abriendo;
         tEstado = 0f;
+        fogonazo = 1f;
+        RafagaDestellos(10);
         Refrescar();
         Sonar(sonidoAbrir);
     }
@@ -424,7 +627,7 @@ public class TiendaHolografica : MonoBehaviour
     {
         if (raiz == null) return;
         PonerTexto(Buscar<TextMeshProUGUI>(raiz, "Titulo"), titulo);
-        PonerTexto(Buscar<TextMeshProUGUI>(raiz, "Ayuda"), textoAyuda);
+        PonerTexto(Buscar<TextMeshProUGUI>(raiz, "Ayuda"), TextoAyudaFinal);
         Button cerrar = Buscar<Button>(raiz, "Cerrar");
         if (cerrar != null) PonerTexto(cerrar.GetComponentInChildren<TextMeshProUGUI>(true), textoBotonCerrar);
 
@@ -432,6 +635,30 @@ public class TiendaHolografica : MonoBehaviour
         {
             Transform tarjeta = BuscarTransform(raiz, NombreTarjeta(a));
             if (tarjeta != null) PonerTexto(Buscar<TextMeshProUGUI>(tarjeta, "Nombre"), (NombreArticulo(a) ?? "").ToUpperInvariant());
+        }
+    }
+
+    // La ayuda con la tecla de verdad de la tienda. El texto antiguo guardado en la escena ("E / ESC...")
+    // también se corrige: la tienda se abre y se cierra con la tecla de MesaTrabajo, no con la E.
+    private string TextoAyudaFinal
+    {
+        get
+        {
+            MesaTrabajo m = mesa != null ? mesa : GetComponent<MesaTrabajo>();
+            string tecla = m != null ? m.teclaInteractuar.ToString().ToUpperInvariant() : "Q";
+            string texto = textoAyuda ?? "";
+            if (texto.StartsWith("E /")) texto = "{tecla}" + texto.Substring(1);
+            return texto.Replace("{tecla}", tecla);
+        }
+    }
+
+    /// <summary>Centro de la pantalla del ATM en el mundo (null si no hay ATM). Lo usa MesaTrabajo para la distancia.</summary>
+    public Vector3? CentroPantallaMundo
+    {
+        get
+        {
+            if (!EsquinasPantallaMundo(esquinasMundo)) return null;
+            return (esquinasMundo[0] + esquinasMundo[2]) * 0.5f;
         }
     }
 
@@ -633,6 +860,7 @@ public class TiendaHolografica : MonoBehaviour
                 estado = Estado.Cerrada;
                 lienzo.gameObject.SetActive(false);
                 if (camaraEstudio != null) camaraEstudio.enabled = false;
+                fogonazo = Mathf.Max(fogonazo, 0.8f); // el holograma "vuelve" a la pantalla
                 return;
             }
         }
@@ -641,20 +869,91 @@ public class TiendaHolografica : MonoBehaviour
             k = 1f;
         }
 
-        // Sale del proyector (su punto en pantalla) y crece hasta el centro.
-        Vector2 origen = PuntoProyectorEnLienzo();
-        float salida = EaseOutBack(k);
-        panel.anchoredPosition = Vector2.LerpUnclamped(origen, panelPosicionBase, Mathf.Clamp01(k * 1.15f));
-        panel.localScale = Vector3.Scale(panelEscalaBase,
-            new Vector3(Mathf.Lerp(0.04f, 1f, salida), Mathf.Lerp(0.01f, 1f, Mathf.Clamp01(k * 1.6f)) * Mathf.Lerp(0.04f, 1f, salida), 1f));
+        // Se despliega desde la pantalla del ATM: empieza con el tamaño que la pantalla ocupa en la vista
+        // y crece hasta su sitio (al cerrar, lo mismo al revés).
+        bool desdePantalla = OrigenEnLienzo(esquinasOrigen, out Vector2 centroOrigen, out Vector2 tamOrigen);
+        if (!desdePantalla)
+        {
+            centroOrigen = PuntoProyectorEnLienzo();
+            tamOrigen = new Vector2(60f, 8f);
+        }
+
+        Vector2 tamPanel = Vector2.Scale(panel.sizeDelta, panelEscalaBase);
+        Vector2 escalaInicio = new Vector2(Mathf.Max(0.004f, tamOrigen.x / Mathf.Max(1f, tamPanel.x)),
+                                           Mathf.Max(0.004f, tamOrigen.y / Mathf.Max(1f, tamPanel.y)));
+        float avance = TemaUINeon.EaseOutCubico(k);
+        float crecer = EaseOutBack(k);
+        panel.anchoredPosition = Vector2.LerpUnclamped(centroOrigen, panelPosicionBase, avance);
+        panel.localScale = new Vector3(Mathf.LerpUnclamped(escalaInicio.x, 1f, crecer) * panelEscalaBase.x,
+                                       Mathf.LerpUnclamped(escalaInicio.y, 1f, crecer) * panelEscalaBase.y,
+                                       panelEscalaBase.z);
 
         // Parpadeo de holograma al encenderse/apagarse y un leve temblor de señal.
         float parpadeo = k < 1f ? (Mathf.PerlinNoise(Time.unscaledTime * 40f, 0f) > 0.35f ? 1f : 0.35f) : 1f;
         float senal = 0.96f + 0.04f * Mathf.Sin(Time.unscaledTime * 31f) * Mathf.Sin(Time.unscaledTime * 7.7f);
-        grupoPanel.alpha = Mathf.Clamp01(k * 1.4f) * parpadeo * senal;
+        grupoPanel.alpha = Mathf.Lerp(0.35f, 1f, Mathf.Clamp01(k * 1.6f)) * parpadeo * senal;
         if (velo != null) velo.color = ConAlfa(colorVeloBase, colorVeloBase.a * k);
         grupoPanel.interactable = estado == Estado.Abierta;
         grupoPanel.blocksRaycasts = estado != Estado.Cerrando;
+
+        ActualizarHaz(desdePantalla, k);
+    }
+
+    // Esquinas de la pantalla del ATM en el lienzo (las 4, para el haz) y su caja (centro y tamaño).
+    private bool OrigenEnLienzo(Vector2[] esquinas, out Vector2 centro, out Vector2 tam)
+    {
+        centro = Vector2.zero;
+        tam = Vector2.zero;
+        Camera cam = Camera.main;
+        RectTransform padre = panel != null ? panel.parent as RectTransform : null;
+        if (cam == null || padre == null || !EsquinasPantallaMundo(esquinasMundo)) return false;
+
+        Vector2 min = Vector2.positiveInfinity, max = Vector2.negativeInfinity;
+        for (int i = 0; i < 4; i++)
+        {
+            Vector3 p = cam.WorldToScreenPoint(esquinasMundo[i]);
+            if (p.z <= 0f) return false; // la pantalla está detrás de la cámara
+            RectTransformUtility.ScreenPointToLocalPointInRectangle(padre, p, null, out Vector2 local);
+            esquinas[i] = local;
+            min = Vector2.Min(min, local);
+            max = Vector2.Max(max, local);
+        }
+        centro = (min + max) * 0.5f;
+        tam = max - min;
+        return true;
+    }
+
+    // Haz de luz entre la pantalla y el menú mientras se despliega o se recoge; con el menú abierto se apaga.
+    private void ActualizarHaz(bool desdePantalla, float k)
+    {
+        if (!hazAlAbrir || !desdePantalla || panel == null)
+        {
+            if (hazUI != null) hazUI.Poner(null, null, 0f);
+            return;
+        }
+        if (hazUI == null) CrearHaz();
+        if (hazUI == null) return;
+
+        RectTransform padre = (RectTransform)panel.parent;
+        panel.GetWorldCorners(esquinasMundo);
+        for (int i = 0; i < 4; i++) esquinasPanel[i] = padre.InverseTransformPoint(esquinasMundo[i]);
+
+        float fuerza = estado == Estado.Abierta ? 0f : Mathf.Pow(1f - k, 0.6f) * 0.6f + Mathf.Sin(k * Mathf.PI) * 0.25f;
+        hazUI.colorHaz = colorHolograma;
+        hazUI.Poner(esquinasOrigen, esquinasPanel, fuerza);
+    }
+
+    private void CrearHaz()
+    {
+        RectTransform padre = panel.parent as RectTransform;
+        if (padre == null) return;
+        GameObject go = new GameObject("HazHolograma", typeof(RectTransform), typeof(CanvasRenderer), typeof(HazHologramaUI));
+        go.layer = padre.gameObject.layer;
+        go.transform.SetParent(padre, false);
+        Estirar((RectTransform)go.transform);
+        go.transform.SetSiblingIndex(panel.GetSiblingIndex()); // detrás del panel, delante del velo
+        hazUI = go.GetComponent<HazHologramaUI>();
+        hazUI.raycastTarget = false;
     }
 
     private void AnimarTarjetas(float dt)
@@ -771,7 +1070,7 @@ public class TiendaHolografica : MonoBehaviour
         Colocar(linea.rectTransform, new Vector2(0f, TamPanel.y * 0.5f - 108f), new Vector2(TamPanel.x - 120f, 2f), new Vector2(0.5f, 0.5f));
         linea.color = ConAlfa(colorHolograma, 0.6f);
 
-        TextMeshProUGUI ayuda = Texto("Ayuda", panelNuevo, textoAyuda, 18f, ConAlfa(colorHolograma, 0.6f), TextAlignmentOptions.Center, FontStyles.Normal);
+        TextMeshProUGUI ayuda = Texto("Ayuda", panelNuevo, TextoAyudaFinal, 18f, ConAlfa(colorHolograma, 0.6f), TextAlignmentOptions.Center, FontStyles.Normal);
         Colocar(ayuda.rectTransform, new Vector2(0f, -TamPanel.y * 0.5f + 26f), new Vector2(600f, 30f), new Vector2(0.5f, 0.5f));
         ayuda.characterSpacing = 4f;
 
@@ -780,11 +1079,27 @@ public class TiendaHolografica : MonoBehaviour
         return c;
     }
 
+    // Columnas de la rejilla de tarjetas en pantalla: 4 objetos = 2 x 2, 5 o 6 = 3 por fila.
+    private int ColumnasUI(int cantidad)
+    {
+        if (columnasRejilla > 0) return Mathf.Max(1, Mathf.Min(columnasRejilla, cantidad));
+        if (cantidad <= 2 || cantidad == 4) return Mathf.Max(1, Mathf.Min(2, cantidad));
+        return 3;
+    }
+
+    // Rejilla centrada; la última fila, si tiene menos tarjetas, también va centrada.
+    private static Vector2 PosicionEnRejilla(int indice, int cantidad, int columnas, Vector2 paso, Vector2 centro)
+    {
+        int filas = Mathf.Max(1, Mathf.CeilToInt(cantidad / (float)columnas));
+        int fila = indice / columnas, col = indice % columnas;
+        int enFila = Mathf.Min(columnas, cantidad - fila * columnas);
+        return centro + new Vector2((col - (enFila - 1) * 0.5f) * paso.x, -(fila - (filas - 1) * 0.5f) * paso.y);
+    }
+
     private Vector2 PosicionTarjeta(int indice)
     {
-        int col = indice % Columnas, fila = indice / Columnas;
-        float separacionX = TamTarjeta.x + 30f, separacionY = TamTarjeta.y + 26f;
-        return new Vector2((col - (Columnas - 1) * 0.5f) * separacionX, -40f - (fila - (Filas - 1) * 0.5f) * separacionY);
+        Vector2 paso = TamTarjeta + huecoTarjetas;
+        return PosicionEnRejilla(indice, tarjetas.Count, ColumnasUI(tarjetas.Count), paso, new Vector2(0f, -40f));
     }
 
     private void ConstruirTarjeta(Tarjeta t, int indice, RectTransform padre)
@@ -903,11 +1218,176 @@ public class TiendaHolografica : MonoBehaviour
 
         AplicarTextosFijos(raiz);
         AplicarBrilloTexto(raiz);
+        if (estiloDialogo) EstiloDialogo();
 
         if (FindAnyObjectByType<EventSystem>() == null)
             new GameObject("EventSystem", typeof(EventSystem), typeof(StandaloneInputModule));
 
         c.gameObject.SetActive(false);
+    }
+
+    // =====================================================
+    // ESTILO DE LOS BLOQUES DE DIÁLOGO (solo jugando; la escena no se toca)
+    // - Panel y tarjetas con el marco de la radio de Botro: sombra, placa violeta, scanlines,
+    //   borde neón con halo y esquinas de visor (MarcoNeonUI, el mismo dibujo en uGUI).
+    // - LED en la cabecera, junto al título, como el de la radio.
+    // - Tarjetas en rejilla centrada (4 = 2 x 2) y el panel ajustado a ellas, para que queden enmarcadas.
+    // =====================================================
+
+    private void EstiloDialogo()
+    {
+        if (panel == null || tarjetas.Count == 0) return;
+        TemaUINeon tema = TemaTienda;
+        if (coloresPropios) RecolorearPanel();
+
+        // --- Medidas: rejilla de tarjetas y panel ajustado a ella ---
+        Vector2 tamTarjeta = tarjetas[0].raiz.sizeDelta;
+        int columnas = ColumnasUI(tarjetas.Count);
+        int filas = Mathf.CeilToInt(tarjetas.Count / (float)columnas);
+        Vector2 paso = tamTarjeta + huecoTarjetas;
+        Vector2 rejilla = new Vector2(columnas * tamTarjeta.x + (columnas - 1) * huecoTarjetas.x,
+                                      filas * tamTarjeta.y + (filas - 1) * huecoTarjetas.y);
+
+        Vector2 tam = new Vector2(Mathf.Max(rejilla.x + 2f * margenPanel.x, 820f), altoCabecera + rejilla.y + margenPanel.y + 18f);
+        panel.sizeDelta = tam;
+        float arriba = tam.y * 0.5f, abajo = -tam.y * 0.5f, izq = -tam.x * 0.5f, der = tam.x * 0.5f;
+
+        Vector2 centroRejilla = new Vector2(0f, arriba - altoCabecera - 18f - rejilla.y * 0.5f);
+        for (int i = 0; i < tarjetas.Count; i++)
+        {
+            Tarjeta t = tarjetas[i];
+            t.raiz.anchorMin = t.raiz.anchorMax = new Vector2(0.5f, 0.5f);
+            t.raiz.pivot = new Vector2(0.5f, 0.5f);
+            t.raiz.anchoredPosition = PosicionEnRejilla(i, tarjetas.Count, columnas, paso, centroRejilla);
+            t.posicionBase = t.raiz.anchoredPosition;
+        }
+
+        // --- Panel: fuera el fondo, las líneas móviles y el marco antiguo (estaba hecho para el tamaño viejo) ---
+        foreach (Transform hijo in panel)
+        {
+            if (hijo.name == "Borde" || hijo.name == "Esquina") hijo.gameObject.SetActive(false);
+        }
+        Image fondoPanel = Buscar<Image>(panel, "Fondo");
+        if (fondoPanel != null && fondoPanel.transform.parent == panel) fondoPanel.color = ConAlfa(fondoPanel.color, 0f);
+        if (barrido != null) { barrido.gameObject.SetActive(false); barrido = null; }
+
+        MarcoNeonUI marcoPanel = CrearMarcoDialogo(panel, "MarcoDialogo", tema);
+        marcoPanel.usarColorEsquinasPropio = true;
+        marcoPanel.colorEsquinas = tema.colorNeonAlto; // las de la radio de Botro
+        marcoPanel.Refrescar();
+
+        // --- Cabecera: LED + título a la izquierda, monedas y X a la derecha, línea debajo ---
+        float yCabecera = arriba - altoCabecera * 0.5f;
+        if (etiquetaTitulo != null)
+        {
+            Colocar(etiquetaTitulo.rectTransform, new Vector2(izq + 66f, yCabecera), new Vector2(Mathf.Max(200f, tam.x * 0.55f), 64f), new Vector2(0f, 0.5f));
+            etiquetaTitulo.alignment = TextAlignmentOptions.Left;
+            etiquetaTitulo.color = tema.colorNeonAlto;
+            etiquetaTitulo.fontSize = Mathf.Min(etiquetaTitulo.fontSize, 38f);
+        }
+
+        ledCabecera = Crear<Image>("LedCabecera", panel);
+        Colocar(ledCabecera.rectTransform, new Vector2(izq + 44f, yCabecera), new Vector2(12f, 12f), new Vector2(0.5f, 0.5f));
+        ledCabecera.color = tema.colorNeonAlto;
+        ledCabecera.raycastTarget = false;
+
+        Button cerrar = Buscar<Button>(panel, "Cerrar");
+        if (cerrar != null)
+            ((RectTransform)cerrar.transform).anchoredPosition = new Vector2(der - 52f, yCabecera);
+        if (textoMonedas != null)
+        {
+            Colocar(textoMonedas.rectTransform, new Vector2(der - 104f, yCabecera), new Vector2(Mathf.Max(200f, tam.x * 0.4f), 56f), new Vector2(1f, 0.5f));
+            textoMonedas.alignment = TextAlignmentOptions.Right;
+            textoMonedas.color = tema.colorNeon;
+            textoMonedas.fontSize = Mathf.Min(textoMonedas.fontSize, 30f);
+        }
+
+        Image linea = Buscar<Image>(panel, "LineaCabecera");
+        if (linea != null)
+        {
+            Colocar(linea.rectTransform, new Vector2(0f, arriba - altoCabecera), new Vector2(tam.x - 2f * margenPanel.x, 1.5f), new Vector2(0.5f, 0.5f));
+            linea.color = ConAlfa(tema.colorNeon, 0.35f);
+        }
+
+        // Ayuda abajo a la derecha y tenue, como el "[G] OMITIR" de los diálogos.
+        if (etiquetaAyuda != null)
+        {
+            Colocar(etiquetaAyuda.rectTransform, new Vector2(der - margenPanel.x, abajo + margenPanel.y * 0.5f - 4f), new Vector2(tam.x - 2f * margenPanel.x, 26f), new Vector2(1f, 0.5f));
+            etiquetaAyuda.alignment = TextAlignmentOptions.Right;
+            etiquetaAyuda.color = ConAlfa(tema.colorNeon, 0.45f);
+        }
+
+        // --- Tarjetas: cada una es un bloque de diálogo pequeño ---
+        foreach (Tarjeta t in tarjetas)
+        {
+            if (t.fondo != null)
+            {
+                t.fondo.color = ConAlfa(t.fondo.color, 0f);
+                t.colorFondoBase = t.fondo.color;
+            }
+
+            // El borde nítido son los "Borde" de la tarjeta (los usa el destello al comprar): lavanda como los diálogos.
+            for (int j = 0; j < t.marco.Length; j++)
+            {
+                t.marco[j].color = ConAlfa(tema.colorNeon, tema.alfaBorde);
+                t.coloresMarco[j] = t.marco[j].color;
+            }
+
+            MarcoNeonUI marco = CrearMarcoDialogo(t.raiz, "MarcoDialogo", tema);
+            marco.borde = false; // ya lo dibujan los "Borde"
+            marco.Refrescar();
+
+            if (t.etiquetaNombre != null) t.etiquetaNombre.color = tema.colorNeonAlto;
+        }
+    }
+
+    // Marco de los bloques de diálogo detrás de todo el contenido de 'padre'.
+    private static MarcoNeonUI CrearMarcoDialogo(RectTransform padre, string nombre, TemaUINeon tema)
+    {
+        Transform existente = padre.Find(nombre);
+        MarcoNeonUI marco = existente != null ? existente.GetComponent<MarcoNeonUI>() : null;
+        if (marco == null)
+        {
+            GameObject go = new GameObject(nombre, typeof(RectTransform), typeof(CanvasRenderer), typeof(MarcoNeonUI));
+            go.layer = padre.gameObject.layer;
+            go.transform.SetParent(padre, false);
+            marco = go.GetComponent<MarcoNeonUI>();
+        }
+        marco.temaPropio = tema;
+        RectTransform r = (RectTransform)marco.transform;
+        r.SetAsFirstSibling();
+        Estirar(r);
+        marco.raycastTarget = false;
+        return marco;
+    }
+
+    // El panel de la escena se creó con los colores de entonces (violeta del tema o cian): cada color
+    // que coincide con uno de esos pasa a su equivalente amarillo, conservando su transparencia.
+    private void RecolorearPanel()
+    {
+        TemaUINeon general = TemaUINeon.Actual;
+        Color[] viejos =
+        {
+            general.colorNeonAlto, general.colorNeon, general.colorNeonMedio, general.colorPlaca, general.colorNeonListo,
+            new Color(0.30f, 0.92f, 1f), new Color(0.86f, 1f, 1f), new Color(0.45f, 1f, 0.72f), new Color(0.02f, 0.07f, 0.11f)
+        };
+        Color[] nuevos =
+        {
+            colorPrincipal, colorClaro, colorSecundario, colorPlaca, colorClaro,
+            colorPrincipal, colorClaro, colorSecundario, colorPlaca
+        };
+
+        foreach (Graphic g in lienzo.GetComponentsInChildren<Graphic>(true))
+        {
+            if (g is RawImage) continue; // vistas 3D y líneas: van con su propia textura
+            Color c = g.color;
+            for (int i = 0; i < viejos.Length; i++)
+            {
+                if (Mathf.Abs(c.r - viejos[i].r) + Mathf.Abs(c.g - viejos[i].g) + Mathf.Abs(c.b - viejos[i].b) > 0.12f) continue;
+                g.color = ConAlfa(nuevos[i], c.a);
+                break;
+            }
+        }
     }
 
     private bool EnlazarTarjeta(Tarjeta t)
@@ -1020,14 +1500,41 @@ public class TiendaHolografica : MonoBehaviour
     // escena). Se pone solo a los textos que siguen con el material normal de su fuente.
     private void AplicarBrilloTexto(Transform raiz)
     {
-        if (!usarTemaUINeon) return;
-        Material brillo = TemaUINeon.Actual.MaterialTexto;
+        if (!usarTemaUINeon && !coloresPropios) return;
+        TemaUINeon tema = TemaTienda;
+        Material brillo = tema.MaterialTexto;
         if (brillo == null) return;
+        Material brilloGeneral = TemaUINeon.Actual.MaterialTexto;
 
         foreach (TextMeshProUGUI texto in raiz.GetComponentsInChildren<TextMeshProUGUI>(true))
         {
-            if (texto.font == TemaUINeon.Actual.fuenteTMP && texto.fontSharedMaterial == texto.font.material)
+            if (texto.font != tema.fuenteTMP) continue;
+            // Con el material normal de la fuente o con el brillo violeta del resto del juego: el brillo de esta tienda.
+            if (texto.fontSharedMaterial == texto.font.material || texto.fontSharedMaterial == brilloGeneral)
                 texto.fontSharedMaterial = brillo;
+        }
+    }
+
+    // Tema de esta tienda: una copia del TemaUINeon (misma fuente y medidas) con los colores amarillos.
+    // Solo existe jugando y solo la usa esta tienda: el resto del juego no cambia.
+    private TemaUINeon TemaTienda
+    {
+        get
+        {
+            if (!coloresPropios) return TemaUINeon.Actual;
+            if (temaTienda != null) return temaTienda;
+
+            temaTienda = Instantiate(TemaUINeon.Actual);
+            temaTienda.name = "TemaTiendaHolografica";
+            temaTienda.hideFlags = HideFlags.DontSave;
+            temaTienda.colorPlaca = colorPlaca;
+            temaTienda.colorNeon = colorClaro;
+            temaTienda.colorNeonAlto = colorPrincipal;
+            temaTienda.colorNeonMedio = colorSecundario;
+            temaTienda.colorNeonListo = colorClaro;
+            temaTienda.colorNeonBajo = colorAlerta;
+            temaTienda.colorRellenoBoton = ConAlfa(colorPrincipal, 0.12f);
+            return temaTienda;
         }
     }
 
@@ -1111,6 +1618,15 @@ public class TiendaHolografica : MonoBehaviour
     // Toma los colores y la fuente del tema común (los mismos del panel de escaneo de piedras).
     private void AplicarTema()
     {
+        if (coloresPropios)
+        {
+            colorHolograma = colorPrincipal;
+            colorTexto = colorClaro;
+            colorFondo = colorPlaca;
+            colorListo = colorSecundario;
+            colorAviso = colorAlerta;
+            return;
+        }
         if (!usarTemaUINeon) return;
 
         TemaUINeon tema = TemaUINeon.Actual;
@@ -1126,7 +1642,7 @@ public class TiendaHolografica : MonoBehaviour
         TextMeshProUGUI t = Crear<TextMeshProUGUI>(nombre, padre);
         if (usarTemaUINeon)
         {
-            TemaUINeon tema = TemaUINeon.Actual;
+            TemaUINeon tema = TemaTienda;
             if (tema.fuenteTMP != null) t.font = tema.fuenteTMP;
             // El brillo es un material que solo existe jugando: no se guarda en la escena.
             if (Application.isPlaying && tema.MaterialTexto != null) t.fontSharedMaterial = tema.MaterialTexto;
@@ -1524,6 +2040,232 @@ public class TiendaHolografica : MonoBehaviour
         modelo.localRotation = Quaternion.identity;
         modelo.localScale = Vector3.one;
         centro.transform.localScale = Vector3.one * escala;
+    }
+
+    // =====================================================
+    // EFECTOS EN LA PANTALLA DEL ATM
+    // - Brillo de holograma (líneas y banda que sube) por encima de la cara, suave para que se siga viendo.
+    // - Halo alrededor de la pantalla que late.
+    // - Destellos en estrella que saltan de los bordes cuando estás cerca (y una ráfaga al abrir).
+    // Todo cuelga del quad de la cara, así que sigue a la máquina.
+    // =====================================================
+
+    private const int MaxDestellos = 24;
+
+    private void CrearEfectosPantalla()
+    {
+        if (materialHolo == null || pantallaCara == null || efectosPantallaRaiz != null) return;
+
+        efectosPantallaRaiz = new GameObject("EfectosPantallaATM").transform;
+        efectosPantallaRaiz.SetParent(pantallaCara, false);
+
+        Vector3 centro = (esquinasPantalla[0] + esquinasPantalla[2]) * 0.5f;
+        float tamLocal = Mathf.Max((esquinasPantalla[1] - esquinasPantalla[0]).magnitude, (esquinasPantalla[3] - esquinasPantalla[0]).magnitude);
+        Vector3 delante = normalPantalla * tamLocal * 0.01f;
+        float altoMundo = Mathf.Max(0.0001f, (pantallaCara.TransformPoint(esquinasPantalla[1]) - pantallaCara.TransformPoint(esquinasPantalla[0])).magnitude);
+
+        // Brillo encima de la cara: el holograma con sus líneas, unas 16 a lo alto de la pantalla.
+        Material matBrillo = new Material(materialHolo) { name = "BrilloPantallaATM" };
+        matBrillo.SetFloat("_Plano", 0f);
+        matBrillo.SetFloat("_Intensidad", 1.3f);
+        matBrillo.SetFloat("_Banda", 0.7f);
+        matBrillo.SetFloat("_Lineas", 16f / altoMundo);
+
+        Mesh mBrillo = new Mesh { name = "BrilloPantallaATM" };
+        mBrillo.vertices = new[] { esquinasPantalla[0] + delante, esquinasPantalla[1] + delante, esquinasPantalla[2] + delante, esquinasPantalla[3] + delante };
+        mBrillo.normals = new[] { normalPantalla, normalPantalla, normalPantalla, normalPantalla };
+        mBrillo.colors = new[] { Color.white, Color.white, Color.white, Color.white };
+        mBrillo.triangles = new[] { 0, 1, 2, 0, 2, 3 };
+        mBrillo.RecalculateBounds();
+        brilloPantalla = ObjetoEfecto("Brillo", mBrillo, matBrillo);
+
+        // Halo: un marco que se difumina hacia fuera.
+        materialPlano = new Material(materialHolo) { name = "PlanoPantallaATM" };
+        materialPlano.SetFloat("_Plano", 1f);
+        materialPlano.SetFloat("_Intensidad", 2f);
+
+        Vector3[] v = new Vector3[8];
+        Color[] c = new Color[8];
+        for (int i = 0; i < 4; i++)
+        {
+            v[i] = esquinasPantalla[i] + delante * 0.5f;
+            v[i + 4] = centro + (esquinasPantalla[i] - centro) * 1.16f + delante * 0.5f;
+            c[i] = new Color(1f, 1f, 1f, 0.9f);
+            c[i + 4] = new Color(1f, 1f, 1f, 0f);
+        }
+        List<int> tri = new List<int>();
+        for (int i = 0; i < 4; i++)
+        {
+            int j = (i + 1) % 4;
+            tri.AddRange(new[] { i, i + 4, j + 4, i, j + 4, j });
+        }
+        Mesh mHalo = new Mesh { name = "HaloPantallaATM" };
+        mHalo.vertices = v;
+        mHalo.colors = c;
+        mHalo.SetTriangles(tri, 0);
+        mHalo.normals = new[] { normalPantalla, normalPantalla, normalPantalla, normalPantalla, normalPantalla, normalPantalla, normalPantalla, normalPantalla };
+        mHalo.RecalculateBounds();
+        haloPantalla = ObjetoEfecto("Halo", mHalo, materialPlano);
+
+        mallaDestello = MallaEstrella();
+        raizDestellos = new GameObject("DestellosPantallaATM").transform;
+        Alfa(brilloPantalla, 0f);
+        Alfa(haloPantalla, 0f);
+    }
+
+    private Renderer ObjetoEfecto(string nombre, Mesh malla, Material material)
+    {
+        GameObject go = new GameObject(nombre);
+        go.layer = pantallaCara.gameObject.layer;
+        go.transform.SetParent(efectosPantallaRaiz, false);
+        go.AddComponent<MeshFilter>().sharedMesh = malla;
+        MeshRenderer r = go.AddComponent<MeshRenderer>();
+        r.sharedMaterial = material;
+        r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+        r.receiveShadows = false;
+        return r;
+    }
+
+    // Estrella de 4 puntas: centro opaco y puntas que se desvanecen.
+    private static Mesh MallaEstrella()
+    {
+        const int puntas = 8;
+        Vector3[] v = new Vector3[puntas + 1];
+        Color[] c = new Color[puntas + 1];
+        v[0] = Vector3.zero;
+        c[0] = Color.white;
+        for (int i = 0; i < puntas; i++)
+        {
+            float a = i * Mathf.PI * 2f / puntas;
+            float r = i % 2 == 0 ? 0.5f : 0.09f;
+            v[i + 1] = new Vector3(Mathf.Cos(a), Mathf.Sin(a), 0f) * r;
+            c[i + 1] = new Color(1f, 1f, 1f, i % 2 == 0 ? 0f : 0.7f);
+        }
+        int[] tri = new int[puntas * 3];
+        for (int i = 0; i < puntas; i++)
+        {
+            tri[i * 3] = 0;
+            tri[i * 3 + 1] = i + 1;
+            tri[i * 3 + 2] = (i + 1) % puntas + 1;
+        }
+        Mesh m = new Mesh { name = "Destello" };
+        m.vertices = v;
+        m.colors = c;
+        m.triangles = tri;
+        m.RecalculateNormals();
+        m.RecalculateBounds();
+        return m;
+    }
+
+    private void ActualizarEfectosPantalla(float dt)
+    {
+        if (efectosPantallaRaiz == null) return;
+
+        bool disponible = MesaTrabajo.TiendaDisponible;
+        // Los destellos llaman la atención en toda la zona de la tienda; para abrir hay que acercarse más (MesaTrabajo).
+        bool cerca = mesa != null && (mesa.JugadorEnZona || mesa.JugadorCerca);
+        bool abierta = estado != Estado.Cerrada;
+
+        float objetivo = abierta || (disponible && cerca) ? 1f : 0f;
+        intensidadPantalla = Mathf.MoveTowards(intensidadPantalla, objetivo, dt * 3f);
+        fogonazo = Mathf.MoveTowards(fogonazo, 0f, dt * 2.2f);
+
+        float t = Time.unscaledTime;
+        float parpadeo = fogonazo > 0.01f ? (Mathf.PerlinNoise(t * 35f, 3f) > 0.4f ? 1f : 0.3f) : 1f;
+        float baseBrillo = abierta ? Mathf.Max(brilloPantallaCerca, 0.45f) : brilloPantallaCerca;
+        Alfa(brilloPantalla, Mathf.Clamp01(baseBrillo * intensidadPantalla * (0.85f + 0.15f * Mathf.Sin(t * 5f)) + fogonazo * 0.9f * parpadeo));
+        Alfa(haloPantalla, Mathf.Clamp01(intensidadPantalla * (0.35f + 0.25f * Mathf.Sin(t * 3.2f)) + fogonazo * 0.8f * parpadeo));
+
+        // Destellos que llaman la atención mientras estás cerca (con el menú cerrado).
+        if (disponible && cerca && !abierta && destellosPorSegundo > 0f)
+        {
+            acumuladorDestellos += dt * destellosPorSegundo * intensidadPantalla;
+            while (acumuladorDestellos >= 1f)
+            {
+                acumuladorDestellos -= 1f;
+                SoltarDestello(false);
+            }
+        }
+        else
+        {
+            acumuladorDestellos = 0f;
+        }
+
+        Camera cam = Camera.main;
+        foreach (Destello d in destellos)
+        {
+            if (!d.t.gameObject.activeSelf) continue;
+            d.vida += dt;
+            float x = d.vida / d.duracion;
+            if (x >= 1f)
+            {
+                d.t.gameObject.SetActive(false);
+                continue;
+            }
+            d.t.position += d.velocidad * dt;
+            d.velocidad *= Mathf.Max(0f, 1f - dt * 1.5f);
+            d.giro += d.velocidadGiro * dt;
+            float tam = d.tamano * Mathf.Pow(Mathf.Sin(x * Mathf.PI), 0.7f) * (0.8f + 0.2f * Mathf.Sin(t * 30f + d.giro));
+            d.t.localScale = Vector3.one * Mathf.Max(0.0001f, tam);
+            if (cam != null) d.t.rotation = cam.transform.rotation * Quaternion.Euler(0f, 0f, d.giro);
+            Alfa(d.r, 1f - x * 0.4f);
+        }
+    }
+
+    private void RafagaDestellos(int cantidad)
+    {
+        for (int i = 0; i < cantidad; i++) SoltarDestello(true);
+    }
+
+    private void SoltarDestello(bool rafaga)
+    {
+        if (efectosPantallaRaiz == null || pantallaCara == null || mallaDestello == null || raizDestellos == null) return;
+
+        Destello d = destellos.Find(x => !x.t.gameObject.activeSelf);
+        if (d == null)
+        {
+            if (destellos.Count >= MaxDestellos) return;
+            GameObject go = new GameObject("Destello");
+            go.layer = pantallaCara.gameObject.layer;
+            go.transform.SetParent(raizDestellos, false);
+            go.AddComponent<MeshFilter>().sharedMesh = mallaDestello;
+            MeshRenderer mr = go.AddComponent<MeshRenderer>();
+            mr.sharedMaterial = materialPlano;
+            mr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            mr.receiveShadows = false;
+            d = new Destello { t = go.transform, r = mr };
+            destellos.Add(d);
+        }
+
+        Vector3 abajoIzq = pantallaCara.TransformPoint(esquinasPantalla[0]);
+        Vector3 arriba = pantallaCara.TransformPoint(esquinasPantalla[1]) - abajoIzq;
+        Vector3 derecha = pantallaCara.TransformPoint(esquinasPantalla[3]) - abajoIzq;
+        Vector3 normalMundo = pantallaCara.TransformDirection(normalPantalla).normalized;
+        float alto = arriba.magnitude;
+        Vector3 centro = abajoIzq + (arriba + derecha) * 0.5f;
+
+        // Un punto del borde de la pantalla, a veces un poco por fuera.
+        float p = Random.value * 4f;
+        Vector2 uv = p < 1f ? new Vector2(p, 0f) : p < 2f ? new Vector2(1f, p - 1f) : p < 3f ? new Vector2(3f - p, 1f) : new Vector2(0f, 4f - p);
+        Vector2 fuera = uv - new Vector2(0.5f, 0.5f);
+        uv += fuera.normalized * Random.Range(-0.04f, 0.22f);
+
+        Vector3 pos = abajoIzq + derecha * uv.x + arriba * uv.y + normalMundo * alto * Random.Range(0.02f, 0.12f);
+        Vector3 dir = (pos - centro).normalized;
+        float fuerza = rafaga ? 2.2f : 1f;
+        d.velocidad = (dir * Random.Range(0.15f, 0.45f) + normalMundo * Random.Range(0.1f, 0.35f)) * alto * fuerza;
+        d.tamano = tamanoDestellos * alto * Random.Range(0.6f, 1.25f) * (rafaga ? 1.3f : 1f);
+        d.duracion = Random.Range(0.45f, 0.95f);
+        d.vida = 0f;
+        d.giro = Random.Range(0f, 90f);
+        d.velocidadGiro = Random.Range(-120f, 120f);
+        d.t.position = pos;
+        d.t.localScale = Vector3.one * 0.0001f;
+        d.t.gameObject.SetActive(true);
+
+        d.r.GetPropertyBlock(bloque);
+        bloque.SetColor("_Color", Random.value < 0.7f ? colorHolograma : colorTexto);
+        d.r.SetPropertyBlock(bloque);
     }
 
     // =====================================================

@@ -10,7 +10,7 @@ public class MovimientoPersonaje : MonoBehaviour
     public float fuerzaPegadoAlSuelo = -5f;
 
     [Header("Botas de Velocidad")]
-    [SerializeField, Range(0, 3)]
+    [SerializeField, Min(0)]
     private int nivelBotas = 0;
 
     [SerializeField]
@@ -19,13 +19,16 @@ public class MovimientoPersonaje : MonoBehaviour
         1f, 1.15f, 1.30f, 1.50f
     };
 
+    [Tooltip("Niveles de botas por encima de la lista de multiplicadores: cada nivel extra suma esto a la velocidad (0.2 = +20 %).")]
+    [Min(0f)] public float multiplicadorExtraPorNivelBotas = 0.2f;
+
     public int NivelBotas => nivelBotas;
 
     public float VelocidadActual =>
         velocidad * ObtenerMultiplicadorBotas();
 
     [Header("Jetpack")]
-    [SerializeField, Range(0, 4)]
+    [SerializeField, Min(0)]
     private int nivelJetpack = 0;
 
     public KeyCode teclaSalto = KeyCode.Space;
@@ -44,6 +47,8 @@ public class MovimientoPersonaje : MonoBehaviour
     [Min(0f)] public float combustibleNivel2 = 2f;
     [Min(0f)] public float combustibleNivel3 = 4f;
     [Min(0f)] public float combustibleNivel4 = 6f;
+    [Tooltip("Nivel 5 en adelante: segundos de combustible que suma cada nivel por encima del 4.")]
+    [Min(0f)] public float combustibleExtraPorNivel = 2f;
     [Min(0f)] public float velocidadRecarga = 2f;
 
     public int NivelJetpack => nivelJetpack;
@@ -267,6 +272,9 @@ public class MovimientoPersonaje : MonoBehaviour
                 return combustibleNivel4;
 
             default:
+                // Nivel 5 en adelante: el del 4 más un extra por cada nivel.
+                if (nivelJetpack > 4)
+                    return combustibleNivel4 + combustibleExtraPorNivel * (nivelJetpack - 4);
                 return 0f;
         }
     }
@@ -277,28 +285,25 @@ public class MovimientoPersonaje : MonoBehaviour
             multiplicadoresBotas.Length == 0)
             return 1f;
 
-        int indice = Mathf.Clamp(
-            nivelBotas,
-            0,
-            multiplicadoresBotas.Length - 1
-        );
+        int ultimo = multiplicadoresBotas.Length - 1;
+        int indice = Mathf.Clamp(nivelBotas, 0, ultimo);
+        float multiplicador = multiplicadoresBotas[indice];
 
-        return Mathf.Max(
-            0f,
-            multiplicadoresBotas[indice]
-        );
+        // Niveles por encima de la lista: se sigue sumando por cada nivel extra.
+        if (nivelBotas > ultimo)
+            multiplicador += multiplicadorExtraPorNivelBotas * (nivelBotas - ultimo);
+
+        return Mathf.Max(0f, multiplicador);
     }
 
+    // El tope de niveles lo pone la tienda (EconomiaDemo: niveles de Botas y Jetpack).
     public void EstablecerNivelBotas(int nivel)
     {
-        nivelBotas = Mathf.Clamp(nivel, 0, 3);
+        nivelBotas = Mathf.Max(0, nivel);
     }
 
     public bool MejorarBotas()
     {
-        if (nivelBotas >= 3)
-            return false;
-
         nivelBotas++;
 
         Debug.Log(
@@ -311,16 +316,13 @@ public class MovimientoPersonaje : MonoBehaviour
 
     public void EstablecerNivelJetpack(int nivel)
     {
-        nivelJetpack = Mathf.Clamp(nivel, 0, 4);
+        nivelJetpack = Mathf.Max(0, nivel);
         combustibleActual = ObtenerCombustibleMaximo();
         estaPropulsandose = false;
     }
 
     public bool MejorarJetpack()
     {
-        if (nivelJetpack >= 4)
-            return false;
-
         EstablecerNivelJetpack(nivelJetpack + 1);
 
         Debug.Log("Jetpack nivel " + nivelJetpack);

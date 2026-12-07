@@ -23,7 +23,10 @@ public class MarcoNeonUI : MaskableGraphic
     public bool usarColorEsquinasPropio = false;
     public Color colorEsquinas = Color.white;
 
-    TemaUINeon Tema => TemaUINeon.Actual;
+    [Tooltip("Tema con otros colores solo para este marco (p. ej. la tienda en amarillo). Vacío = el TemaUINeon del juego.")]
+    public TemaUINeon temaPropio;
+
+    TemaUINeon Tema => temaPropio != null ? temaPropio : TemaUINeon.Actual;
 
     protected override void Awake()
     {

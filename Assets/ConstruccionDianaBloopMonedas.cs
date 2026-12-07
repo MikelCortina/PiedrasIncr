@@ -151,12 +151,6 @@ public class ConstruccionDianaBloopMonedas : MonoBehaviour
     [Tooltip("Precios y efectos por nivel de EconomiaDemo (Excel: Lanzapiedras). Si el nivel 1 cuesta 0, se construye sola al empezar.")]
     public bool usarEconomiaDemo = true;
 
-    [Header("Tutorial: empieza destruido")]
-    [Tooltip("Empieza en ruinas aunque su nivel 1 sea gratis en EconomiaDemo: hay que reconstruirlo lanzándole monedas. " +
-             "Los niveles 2 y 3 cuestan lo mismo que siempre.")]
-    public bool empezarDestruida = true;
-    [Tooltip("Monedas para reconstruirlo (solo si su nivel 1 es gratis en EconomiaDemo).")]
-    [Min(1)] public int precioReconstruccion = 1;
     public const string IdEconomia = EconomiaDemo.Ids.Lanzapiedras;
 
     public int PrecioActual
@@ -167,8 +161,8 @@ public class ConstruccionDianaBloopMonedas : MonoBehaviour
             {
                 if (!construida)
                 {
-                    int coste = ProveedorEconomia.Actual.Coste(IdEconomia, 1);
-                    return coste <= 0 && empezarDestruida ? Mathf.Max(1, precioReconstruccion) : coste;
+                    // Construirlo cuesta lo que diga la matriz (nivel 1). Si es 0, se construye solo al empezar.
+                    return ProveedorEconomia.Actual.Coste(IdEconomia, 1);
                 }
                 if (nivelActual < 3) return ProveedorEconomia.Actual.Coste(IdEconomia, nivelActual + 1);
                 return 0;

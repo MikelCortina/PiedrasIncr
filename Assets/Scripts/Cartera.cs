@@ -42,8 +42,12 @@ public class Cartera : MonoBehaviour
 
     public bool GastarMonedas(int cantidad)
     {
-        if (cantidad <= 0)
+        if (cantidad < 0)
             return false;
+
+        // Precio 0 (gratis en la matriz de economía): la compra se hace sin gastar nada.
+        if (cantidad == 0)
+            return true;
 
         if (monedas < cantidad)
             return false;
