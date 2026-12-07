@@ -193,7 +193,7 @@ public sealed class PiedrasIncrDialogueEditor : EditorWindow
         {
             Undo.RecordObject(
                 catalog,
-                "Actualizar catálogo de diálogos"
+                "Actualizar catÃ¡logo de diÃ¡logos"
             );
 
             catalog.characters =
@@ -264,7 +264,7 @@ public sealed class PiedrasIncrDialogueEditor : EditorWindow
             "conversacion_" +
             Guid.NewGuid().ToString("N").Substring(0, 8);
 
-        asset.title = "Nueva conversación";
+        asset.title = "Nueva conversaciÃ³n";
         asset.character = activeCharacter;
 
         DialogueNode beginning = new DialogueNode
@@ -379,7 +379,7 @@ public sealed class PiedrasIncrDialogueEditor : EditorWindow
             }
 
             if (GUILayout.Button(
-                    "+ Crear conversación",
+                    "+ Crear conversaciÃ³n",
                     GUILayout.Height(28f)))
             {
                 CreateConversation();
@@ -487,17 +487,17 @@ public sealed class PiedrasIncrDialogueEditor : EditorWindow
         EditorGUILayout.Space(12f);
 
         EditorGUILayout.HelpBox(
-            "Un personaje puede tener múltiples conversaciones. " +
-            "Su ID debe ser único.",
+            "Un personaje puede tener mÃºltiples conversaciones. " +
+            "Su ID debe ser Ãºnico.",
             MessageType.Info
         );
 
         if (activeCharacter.displayName == "Botro")
         {
-            // Botro no tiene conversación: solo habla él (SecuenciaIntro apaga cualquier NPCDialogueAgent suyo).
+            // Botro no tiene conversaciÃ³n: solo habla Ã©l (SecuenciaIntro apaga cualquier NPCDialogueAgent suyo).
             EditorGUILayout.HelpBox(
-                "Botro no tiene conversación: es el único que habla. " +
-                "Lo que dice y cuándo: Tools > PiedrasIncr > Botro: qué dice y cuándo.",
+                "Botro no tiene conversaciÃ³n: es el Ãºnico que habla. " +
+                "Lo que dice y cuÃ¡ndo: Tools > PiedrasIncr > Botro: quÃ© dice y cuÃ¡ndo.",
                 MessageType.Info
             );
         }
@@ -526,7 +526,7 @@ public sealed class PiedrasIncrDialogueEditor : EditorWindow
     private void DrawConversation()
     {
         EditorGUILayout.LabelField(
-            "CONVERSACIÓN",
+            "CONVERSACIÃ“N",
             EditorStyles.largeLabel
         );
 
@@ -571,12 +571,12 @@ public sealed class PiedrasIncrDialogueEditor : EditorWindow
 
         EditorGUILayout.PropertyField(
             so.FindProperty("title"),
-            new GUIContent("Título")
+            new GUIContent("TÃ­tulo")
         );
 
         EditorGUILayout.PropertyField(
             so.FindProperty("id"),
-            new GUIContent("ID único")
+            new GUIContent("ID Ãºnico")
         );
 
         EditorGUILayout.PropertyField(
@@ -609,7 +609,7 @@ public sealed class PiedrasIncrDialogueEditor : EditorWindow
         EditorGUILayout.Space(12f);
 
         EditorGUILayout.LabelField(
-            "FLUJO DE DIÁLOGO",
+            "FLUJO DE DIÃLOGO",
             EditorStyles.boldLabel
         );
 
@@ -632,7 +632,7 @@ public sealed class PiedrasIncrDialogueEditor : EditorWindow
         EditorGUILayout.Space(12f);
 
         if (GUILayout.Button(
-                "Eliminar conversación",
+                "Eliminar conversaciÃ³n",
                 GUILayout.Height(30f)))
         {
             DeleteAsset(activeConversation);
@@ -657,7 +657,7 @@ public sealed class PiedrasIncrDialogueEditor : EditorWindow
                 using (new EditorGUILayout.HorizontalScope())
                 {
                     GUILayout.Label(
-                        (i + 1) + " · " +
+                        (i + 1) + " Â· " +
                         (DialogueNodeType)type.enumValueIndex,
                         EditorStyles.boldLabel
                     );
@@ -707,11 +707,11 @@ public sealed class PiedrasIncrDialogueEditor : EditorWindow
 
                     DrawTarget(
                         node.FindPropertyRelative("nextId"),
-                        "Después ir a"
+                        "DespuÃ©s ir a"
                     );
 
                     if (GUILayout.Button(
-                            "+ Añadir línea después"))
+                            "+ AÃ±adir lÃ­nea despuÃ©s"))
                     {
                         so.ApplyModifiedProperties();
                         InsertLine(id);
@@ -759,7 +759,7 @@ public sealed class PiedrasIncrDialogueEditor : EditorWindow
                         }
                     }
 
-                    if (GUILayout.Button("+ Añadir respuesta"))
+                    if (GUILayout.Button("+ AÃ±adir respuesta"))
                     {
                         choices.arraySize++;
 
@@ -798,7 +798,7 @@ public sealed class PiedrasIncrDialogueEditor : EditorWindow
                 else
                 {
                     EditorGUILayout.LabelField(
-                        "Fin de la conversación",
+                        "Fin de la conversaciÃ³n",
                         EditorStyles.miniLabel
                     );
                 }
@@ -813,7 +813,7 @@ public sealed class PiedrasIncrDialogueEditor : EditorWindow
                 );
 
             if (GUILayout.Button(
-                    "+ Añadir nodo",
+                    "+ AÃ±adir nodo",
                     GUILayout.Width(150f)))
             {
                 so.ApplyModifiedProperties();
@@ -843,7 +843,7 @@ public sealed class PiedrasIncrDialogueEditor : EditorWindow
                 continue;
 
             names.Add(
-                node.type + " · " +
+                node.type + " Â· " +
                 node.id.Substring(
                     0,
                     Math.Min(8, node.id.Length)
@@ -936,7 +936,7 @@ public sealed class PiedrasIncrDialogueEditor : EditorWindow
             }
         }
 
-        if (GUILayout.Button("+ Añadir condición"))
+        if (GUILayout.Button("+ AÃ±adir condiciÃ³n"))
         {
             conditions.arraySize++;
 
@@ -958,7 +958,7 @@ public sealed class PiedrasIncrDialogueEditor : EditorWindow
     {
         Undo.RecordObject(
             activeConversation,
-            "Insertar línea"
+            "Insertar lÃ­nea"
         );
 
         int index = activeConversation.nodes.FindIndex(
@@ -990,7 +990,7 @@ public sealed class PiedrasIncrDialogueEditor : EditorWindow
     {
         Undo.RecordObject(
             activeConversation,
-            "Añadir nodo de diálogo"
+            "AÃ±adir nodo de diÃ¡logo"
         );
 
         activeConversation.nodes.Add(
@@ -1008,7 +1008,7 @@ public sealed class PiedrasIncrDialogueEditor : EditorWindow
     {
         if (!EditorUtility.DisplayDialog(
                 "Eliminar nodo",
-                "Las conexiones a este nodo quedarán marcadas como rotas.",
+                "Las conexiones a este nodo quedarÃ¡n marcadas como rotas.",
                 "Eliminar",
                 "Cancelar"))
         {
@@ -1017,7 +1017,7 @@ public sealed class PiedrasIncrDialogueEditor : EditorWindow
 
         Undo.RecordObject(
             activeConversation,
-            "Eliminar nodo de diálogo"
+            "Eliminar nodo de diÃ¡logo"
         );
 
         activeConversation.nodes.RemoveAll(
@@ -1080,7 +1080,7 @@ public sealed class PiedrasIncrDialogueEditor : EditorWindow
         );
 
         if (GUILayout.Button(
-                "Simular selección del NPC",
+                "Simular selecciÃ³n del NPC",
                 GUILayout.Height(32f)))
         {
             simulatedConversation = DialogueLogicEngine.Select(
@@ -1113,7 +1113,7 @@ public sealed class PiedrasIncrDialogueEditor : EditorWindow
 
         EditorGUILayout.HelpBox(
             simulationMessage ??
-            "Pulsa Simular selección del NPC.",
+            "Pulsa Simular selecciÃ³n del NPC.",
             MessageType.Info
         );
 
@@ -1131,7 +1131,7 @@ public sealed class PiedrasIncrDialogueEditor : EditorWindow
         if (simulatedNode.type == DialogueNodeType.End)
         {
             EditorGUILayout.HelpBox(
-                "Fin de la conversación.",
+                "Fin de la conversaciÃ³n.",
                 MessageType.Info
             );
 
@@ -1186,7 +1186,7 @@ public sealed class PiedrasIncrDialogueEditor : EditorWindow
             errors.Add("No hay NPC asignado.");
 
         if (string.IsNullOrWhiteSpace(conversation.id))
-            errors.Add("ID de conversación vacío.");
+            errors.Add("ID de conversaciÃ³n vacÃ­o.");
 
         if (conversations.Count(
                 c => c != null &&
@@ -1218,7 +1218,7 @@ public sealed class PiedrasIncrDialogueEditor : EditorWindow
                 !ids.Add(node.id))
             {
                 errors.Add(
-                    "ID de nodo vacío o duplicado."
+                    "ID de nodo vacÃ­o o duplicado."
                 );
             }
 
@@ -1226,7 +1226,7 @@ public sealed class PiedrasIncrDialogueEditor : EditorWindow
                 string.IsNullOrWhiteSpace(node.text))
             {
                 errors.Add(
-                    "Texto vacío: " + node.id
+                    "Texto vacÃ­o: " + node.id
                 );
             }
 
@@ -1289,7 +1289,7 @@ public sealed class PiedrasIncrDialogueEditor : EditorWindow
                     out DialogueNode node))
             {
                 errors.Add(
-                    "Conexión rota o vacía: " + id
+                    "ConexiÃ³n rota o vacÃ­a: " + id
                 );
 
                 continue;
@@ -1336,7 +1336,7 @@ public sealed class PiedrasIncrDialogueEditor : EditorWindow
         if (!hasEnd)
         {
             errors.Add(
-                "No se alcanza ningún nodo Fin desde el inicio."
+                "No se alcanza ningÃºn nodo Fin desde el inicio."
             );
         }
 
@@ -1373,7 +1373,7 @@ public sealed class PiedrasIncrDialogueEditor : EditorWindow
                 ))
             {
                 errors.Add(
-                    "Condición pendiente de integración: " +
+                    "CondiciÃ³n pendiente de integraciÃ³n: " +
                     condition.type
                 );
             }
@@ -1387,7 +1387,7 @@ public sealed class PiedrasIncrDialogueEditor : EditorWindow
 
         if (!EditorUtility.DisplayDialog(
                 "Eliminar asset",
-                "Se enviará a la papelera: " + asset.name,
+                "Se enviarÃ¡ a la papelera: " + asset.name,
                 "Eliminar",
                 "Cancelar"))
         {
@@ -1425,7 +1425,7 @@ public sealed class PiedrasIncrDialogueEditor : EditorWindow
         {
             EditorUtility.DisplayDialog(
                 "Modo Play",
-                "Detén el juego antes de configurar el NPC.",
+                "DetÃ©n el juego antes de configurar el NPC.",
                 "Aceptar"
             );
 
@@ -1438,7 +1438,7 @@ public sealed class PiedrasIncrDialogueEditor : EditorWindow
         {
             EditorUtility.DisplayDialog(
                 "Botro no encontrado",
-                "Abre la escena Piedra, donde aparece Botro en la jerarquía.",
+                "Abre la escena Piedra, donde aparece Botro en la jerarquÃ­a.",
                 "Aceptar"
             );
 
@@ -1510,7 +1510,7 @@ public sealed class PiedrasIncrDialogueEditor : EditorWindow
 
         EditorUtility.DisplayDialog(
             "Botro vinculado",
-            "Se ha añadido NPCDialogueAgent a la instancia de la escena. " +
+            "Se ha aÃ±adido NPCDialogueAgent a la instancia de la escena. " +
             "El prefab original no se ha editado.",
             "Aceptar"
         );

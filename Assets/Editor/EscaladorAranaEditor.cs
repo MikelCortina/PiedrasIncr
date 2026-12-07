@@ -371,7 +371,7 @@ public sealed class EscaladorAranaEditor : EditorWindow
             {
                 // Cambia inmediatamente la velocidad base
                 // que utiliza BotRecolector.
-                // El propio método sincroniza ConfiguracionBot.
+                // El propio mÃ©todo sincroniza ConfiguracionBot.
                 recolector.EstablecerVelocidadBase(
                     velocidadMostrada
                 );

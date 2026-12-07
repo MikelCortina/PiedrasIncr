@@ -110,7 +110,7 @@ public static class PiedrasIncrFileIntegrityTests
 
             Comprobar(
                 desdeRespaldo,
-                "No se ha detectado el archivo principal dañado."
+                "No se ha detectado el archivo principal daÃ±ado."
             );
 
             CompararDatos(
@@ -126,7 +126,7 @@ public static class PiedrasIncrFileIntegrityTests
             );
 
             // =====================================
-            // 4. REPARAR EL PRINCIPAL DAÑADO
+            // 4. REPARAR EL PRINCIPAL DAÃ‘ADO
             // =====================================
 
             GameSaveData reparada = Copiar(actualizada);
@@ -248,7 +248,7 @@ public static class PiedrasIncrFileIntegrityTests
             Comprobar(
                 !storage.HasValidSave(1),
                 "Se ha aceptado una partida " +
-                "con ambos archivos dañados."
+                "con ambos archivos daÃ±ados."
             );
 
             string principalCorrupto =
@@ -279,7 +279,7 @@ public static class PiedrasIncrFileIntegrityTests
                     principalCorrupto &&
                 File.ReadAllText(respaldo1) ==
                     respaldoCorrupto,
-                "Los archivos dañados han sido " +
+                "Los archivos daÃ±ados han sido " +
                 "sobrescritos inesperadamente."
             );
 

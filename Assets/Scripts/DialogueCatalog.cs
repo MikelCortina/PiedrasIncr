@@ -172,7 +172,7 @@ namespace PiedrasIncr.Dialogue
 
                     default:
                         error =
-                            "Condición pendiente de integración: "
+                            "CondiciÃ³n pendiente de integraciÃ³n: "
                             + condition.type;
 
                         passed = false;
@@ -202,7 +202,7 @@ namespace PiedrasIncr.Dialogue
             out string diagnostic)
         {
             diagnostic =
-                "No hay ninguna conversación disponible.";
+                "No hay ninguna conversaciÃ³n disponible.";
 
             if (catalog == null || character == null)
                 return null;
@@ -268,7 +268,7 @@ namespace PiedrasIncr.Dialogue
                 {
                     diagnostic =
                         "Nodo inexistente: "
-                        + (nodeId ?? "(vacío)");
+                        + (nodeId ?? "(vacÃ­o)");
 
                     return null;
                 }

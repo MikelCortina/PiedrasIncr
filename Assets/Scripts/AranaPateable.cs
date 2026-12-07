@@ -366,7 +366,7 @@ public class AranaPateable : MonoBehaviour
             !agente.isOnNavMesh)
         {
             Debug.LogWarning(
-                "[PATADA] Araña no preparada: " + name
+                "[PATADA] AraÃ±a no preparada: " + name
             );
             return false;
         }

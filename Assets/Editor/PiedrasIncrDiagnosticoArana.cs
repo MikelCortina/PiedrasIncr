@@ -92,7 +92,7 @@ public class PiedrasIncrDiagnosticoArana : EditorWindow
         if (bot == null)
         {
             EditorGUILayout.HelpBox(
-                "Selecciona el objeto Bot de la araña.",
+                "Selecciona el objeto Bot de la araÃ±a.",
                 MessageType.Info
             );
 

@@ -26,7 +26,7 @@ public static class PiedrasIncrDialogueExamples
         {
             EditorUtility.DisplayDialog(
                 "Modo Play",
-                "Detén la partida antes de generar los ejemplos.",
+                "DetÃ©n la partida antes de generar los ejemplos.",
                 "Aceptar"
             );
             return;
@@ -108,7 +108,7 @@ public static class PiedrasIncrDialogueExamples
 
         Undo.RecordObject(
             catalog,
-            "Actualizar catálogo de conversaciones"
+            "Actualizar catÃ¡logo de conversaciones"
         );
 
         catalog.characters = new List<DialogueCharacter>();
@@ -305,12 +305,12 @@ public static class PiedrasIncrDialogueExamples
             );
 
         DialogueNode start = Line(
-            "¡Eh, tú! Sí, tú. Soy Botro. ¿Acabas de aterrizar o llevas un rato dando vueltas?",
+            "Â¡Eh, tÃº! SÃ­, tÃº. Soy Botro. Â¿Acabas de aterrizar o llevas un rato dando vueltas?",
             100, 100
         );
 
         DialogueNode choices = Choices(
-            "¿Qué quieres saber?",
+            "Â¿QuÃ© quieres saber?",
             400, 100
         );
 
@@ -320,7 +320,7 @@ public static class PiedrasIncrDialogueExamples
         );
 
         DialogueNode goodbye = Line(
-            "Perfecto. Si necesitas algo, ya sabes dónde encontrarme.",
+            "Perfecto. Si necesitas algo, ya sabes dÃ³nde encontrarme.",
             700, 250
         );
 
@@ -331,7 +331,7 @@ public static class PiedrasIncrDialogueExamples
         choices.choices.Add(
             new DialogueChoice
             {
-                text = "¿Para qué sirven las monedas?",
+                text = "Â¿Para quÃ© sirven las monedas?",
                 nextId = help.id
             }
         );
@@ -339,7 +339,7 @@ public static class PiedrasIncrDialogueExamples
         choices.choices.Add(
             new DialogueChoice
             {
-                text = "Nada, solo quería saludar.",
+                text = "Nada, solo querÃ­a saludar.",
                 nextId = goodbye.id
             }
         );
@@ -365,7 +365,7 @@ public static class PiedrasIncrDialogueExamples
                 "botro_demo_monedas",
                 "DEMO - Al menos 50 monedas",
                 10,
-                "¡Vaya! Ya tienes al menos 50 monedas. Parece que le estás cogiendo el truco al negocio."
+                "Â¡Vaya! Ya tienes al menos 50 monedas. Parece que le estÃ¡s cogiendo el truco al negocio."
             );
 
         AddCondition(
@@ -386,7 +386,7 @@ public static class PiedrasIncrDialogueExamples
                 "botro_demo_herramientas",
                 "DEMO - Arma o torbellino",
                 15,
-                "¡Eso ya es equipamiento serio! Veo que has desbloqueado el arma o el torbellino."
+                "Â¡Eso ya es equipamiento serio! Veo que has desbloqueado el arma o el torbellino."
             );
 
         conversation.conditions.logic = DialogueLogic.OR;
@@ -413,7 +413,7 @@ public static class PiedrasIncrDialogueExamples
                 "botro_demo_procesadora",
                 "DEMO - Procesadora desbloqueada",
                 20,
-                "¡Bien hecho! Has conseguido desbloquear la procesadora. Ahora ya puedes experimentar con ella y las piedras."
+                "Â¡Bien hecho! Has conseguido desbloquear la procesadora. Ahora ya puedes experimentar con ella y las piedras."
             );
 
         AddCondition(
@@ -449,7 +449,7 @@ public static class PiedrasIncrDialogueExamples
         );
 
         DialogueNode start = Line(
-            "¡Oye! Ya tienes la procesadora desbloqueada y al menos 50 monedas. Vas progresando rápido.",
+            "Â¡Oye! Ya tienes la procesadora desbloqueada y al menos 50 monedas. Vas progresando rÃ¡pido.",
             100, 100
         );
 
@@ -468,12 +468,12 @@ public static class PiedrasIncrDialogueExamples
         );
 
         DialogueNode noHammer = Line(
-            "Eso sí, todavía no tienes el martillo. Cuando lo desbloquees podrás utilizar el modo construcción.",
+            "Eso sÃ­, todavÃ­a no tienes el martillo. Cuando lo desbloquees podrÃ¡s utilizar el modo construcciÃ³n.",
             700, 50
         );
 
         DialogueNode hasHammer = Line(
-            "¡Y encima tienes el martillo! Ya puedes aprovechar el modo construcción.",
+            "Â¡Y encima tienes el martillo! Ya puedes aprovechar el modo construcciÃ³n.",
             700, 250
         );
 
