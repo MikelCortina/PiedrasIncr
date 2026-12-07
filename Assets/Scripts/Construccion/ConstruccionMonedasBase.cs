@@ -3,6 +3,7 @@ using System.Collections;
 using System.Collections.Generic;
 using TMPro;
 using UnityEngine;
+using UnityEngine.Serialization;
 
 /// <summary>
 /// Piezas que cambian al alcanzar un nivel. Cada construcción añade sus propias estadísticas.
@@ -32,6 +33,7 @@ public abstract class ConstruccionMonedasBase : MonoBehaviour
     public GameObject[] partesRuinas;
 
     [Tooltip("Lista de piezas que forman la construcción inicial (Nivel 1).")]
+    [FormerlySerializedAs("piezasMaquinaBase")]
     public GameObject[] partesArmaDesbloqueada;
 
     [Header("Antena de Progreso (LED)")]
@@ -62,6 +64,7 @@ public abstract class ConstruccionMonedasBase : MonoBehaviour
     private float valorMostradoEnPantalla = 0f;
 
     [Header("Costes (monedas)")]
+    [FormerlySerializedAs("monedasNecesarias")]
     [Min(1)] public int precioConstruccion = 20;
     [Min(1)] public int precioNivel2 = 10;
     [Min(1)] public int precioNivel3 = 20;
@@ -79,10 +82,12 @@ public abstract class ConstruccionMonedasBase : MonoBehaviour
     public TMP_Text textoProgreso;
 
     [Header("Efectos (opcionales)")]
+    [FormerlySerializedAs("particulasDesbloqueo")]
     public ParticleSystem[] particulasConstruccion;
     public ParticleSystem[] particulasMejora;
     public AudioSource audioSource;
     public AudioClip sonidoMoneda;
+    [FormerlySerializedAs("sonidoDesbloqueo")]
     public AudioClip sonidoConstruccion;
     public AudioClip sonidoMejora;
 
@@ -125,12 +130,12 @@ public abstract class ConstruccionMonedasBase : MonoBehaviour
 
     public event Action ProgresoActualizado;
 
-    public bool EstaConstruida => construida;
-    public int NivelActual => construida ? nivelActual : 0;
-    public bool NivelMaximo => construida && nivelActual >= 3;
-    public int MonedasAportadas => monedasAportadas;
+    public bool EstaConstruida => EstadoConstruida;
+    public int NivelActual => EstadoConstruida ? EstadoNivel : 0;
+    public bool NivelMaximo => EstadoConstruida && EstadoNivel >= 3;
+    public int MonedasAportadas => EstadoAportadas;
 
-    public int PrecioActual
+    public virtual int PrecioActual
     {
         get
         {
@@ -148,7 +153,60 @@ public abstract class ConstruccionMonedasBase : MonoBehaviour
         }
     }
 
-    public int MonedasRestantes => NivelMaximo ? 0 : Mathf.Max(0, PrecioActual - monedasAportadas);
+    public int MonedasRestantes => NivelMaximo ? 0 : Mathf.Max(0, PrecioActual - EstadoAportadas);
+
+    // =========================================================================
+    // ESTADO (dónde se guarda si está construida, su nivel y lo pagado)
+    // Por defecto en los campos de este componente; la procesadora lo lee de MaquinaErosion.
+    // =========================================================================
+
+    protected virtual bool EstadoConstruida => construida;
+    protected virtual int EstadoNivel => nivelActual;
+    protected virtual int EstadoAportadas
+    {
+        get => monedasAportadas;
+        set => monedasAportadas = value;
+    }
+
+    /// <summary>Pasa a la siguiente etapa (construir o subir un nivel). False si no se pudo.</summary>
+    protected virtual bool SubirEtapa()
+    {
+        monedasAportadas = 0;
+        if (!construida)
+        {
+            construida = true;
+            nivelActual = 1;
+        }
+        else if (nivelActual < 3) nivelActual++;
+        else return false;
+        return true;
+    }
+
+    /// <summary>Avisa de la compra (economía, hitos y guardado).</summary>
+    protected virtual void AvisarCompra(int nivelComprado, int coste)
+    {
+        EventosEconomia.NotificarCompra(IdEconomiaConstruccion, nivelComprado, coste);
+    }
+
+    /// <summary>Se llama antes de sumar un pago (p. ej. para cuadrar lo pagado con el nivel).</summary>
+    protected virtual void PrepararPago() { }
+
+    /// <summary>Tras poner el aspecto sin animar (ruinas o construcción visibles).</summary>
+    protected virtual void AlSincronizarAspecto(bool estaConstruida) { }
+
+    /// <summary>Al empezar la animación de construir.</summary>
+    protected virtual void AlEmpezarConstruccion() { }
+
+    /// <summary>La primera pieza (la base) aparece de golpe en vez de en la cascada.</summary>
+    protected virtual bool PrimeraPiezaDeGolpe => true;
+
+    /// <summary>Texto del cartel de progreso (Texto Progreso).</summary>
+    protected virtual string TextoProgreso()
+    {
+        if (!EstadoConstruida) return "CONSTRUIR " + NombreMostrado + "\n" + EstadoAportadas + " / " + PrecioActual + " MONEDAS";
+        if (NivelMaximo) return NombreMostrado + "\nNIVEL MÁXIMO (3)";
+        return NombreMostrado + " NIVEL " + EstadoNivel + "\nMEJORA: " + EstadoAportadas + " / " + PrecioActual + " MONEDAS";
+    }
 
     // =========================================================================
     // LO QUE DEFINE CADA CONSTRUCCIÓN
@@ -264,7 +322,7 @@ public abstract class ConstruccionMonedasBase : MonoBehaviour
             monedasAportadas = 0;
         }
 
-        if (construida) monedasAportadas = Mathf.Clamp(monedasAportadas, 0, PrecioActual);
+        if (EstadoConstruida) EstadoAportadas = Mathf.Clamp(EstadoAportadas, 0, PrecioActual);
 
         valorMostradoEnPantalla = NivelMaximo ? 0f : MonedasRestantes;
 
@@ -278,7 +336,7 @@ public abstract class ConstruccionMonedasBase : MonoBehaviour
     // Si una pieza no tiene collider, se le pone una caja trigger del tamaño de sus mallas.
     private void PrepararRuinasParaCobrar()
     {
-        if (construida || partesRuinas == null) return;
+        if (EstadoConstruida || partesRuinas == null) return;
         foreach (GameObject pieza in partesRuinas)
         {
             if (pieza == null) continue;
@@ -307,8 +365,10 @@ public abstract class ConstruccionMonedasBase : MonoBehaviour
 
     private void ApagarPiezasFuturas()
     {
-        if (nivelActual < 2 || !construida) Activar(Nivel(2)?.piezasNuevas, false);
-        if (nivelActual < 3 || !construida) Activar(Nivel(3)?.piezasNuevas, false);
+        bool hecha = EstadoConstruida;
+        int nivel = EstadoNivel;
+        if (nivel < 2 || !hecha) Activar(Nivel(2)?.piezasNuevas, false);
+        if (nivel < 3 || !hecha) Activar(Nivel(3)?.piezasNuevas, false);
     }
 
     private static void Activar(GameObject[] piezas, bool activas)
@@ -325,7 +385,7 @@ public abstract class ConstruccionMonedasBase : MonoBehaviour
 
         if (!NivelMaximo)
         {
-            if (PrecioActual > 0) progresoObjetivo = (float)monedasAportadas / PrecioActual;
+            if (PrecioActual > 0) progresoObjetivo = (float)EstadoAportadas / PrecioActual;
         }
         else progresoObjetivo = 1f;
 
@@ -425,53 +485,54 @@ public abstract class ConstruccionMonedasBase : MonoBehaviour
 
     private void AportarPago(int cantidad)
     {
+        PrepararPago();
         int pendienteDeAplicar = cantidad;
         while (pendienteDeAplicar > 0 && !NivelMaximo)
         {
             int faltan = MonedasRestantes;
             if (faltan == 0)
             {
-                CompletarEtapa();
+                if (!CompletarEtapa()) break;
                 continue;
             }
 
             int aporte = Mathf.Min(pendienteDeAplicar, faltan);
-            monedasAportadas += aporte;
+            EstadoAportadas += aporte;
             pendienteDeAplicar -= aporte;
 
-            if (monedasAportadas >= PrecioActual) CompletarEtapa();
+            if (EstadoAportadas >= PrecioActual && !CompletarEtapa()) break;
         }
 
         ActualizarPresentacion();
     }
 
-    private void CompletarEtapa()
+    // Devuelve false si la etapa no pudo avanzar (así el bucle de pago no se queda atascado).
+    private bool CompletarEtapa()
     {
         int costePagado = PrecioActual;
-        int nivelComprado = construida ? nivelActual + 1 : 1;
-        monedasAportadas = 0;
-        if (nivelComprado <= 3) EventosEconomia.NotificarCompra(IdEconomiaConstruccion, nivelComprado, costePagado);
-        if (!construida)
+        bool eraRuina = !EstadoConstruida;
+        int nivelComprado = eraRuina ? 1 : EstadoNivel + 1;
+        if (!SubirEtapa()) return false;
+        if (nivelComprado <= 3) AvisarCompra(nivelComprado, costePagado);
+        if (eraRuina)
         {
-            construida = true;
-            nivelActual = 1;
             SincronizarAspecto(true);
             AplicarEstadisticas();
             ReproducirParticulas(particulasConstruccion);
             ReproducirSonido(sonidoConstruccion);
             if (NombreLog != null) LogJuego.Info(NombreLog + " construida: nivel 1", this);
         }
-        else if (nivelActual < 3)
+        else
         {
-            nivelActual++;
             AplicarEstadisticas();
             ReproducirParticulas(particulasMejora);
             ReproducirSonido(sonidoMejora);
 
             ApagarPiezasFuturas();
-            StartCoroutine(AnimarMejora(Nivel(nivelActual)));
-            if (NombreLog != null) LogJuego.Info(NombreLog + " mejorada al nivel " + nivelActual, this);
+            StartCoroutine(AnimarMejora(Nivel(EstadoNivel)));
+            if (NombreLog != null) LogJuego.Info(NombreLog + " mejorada al nivel " + EstadoNivel, this);
         }
+        return true;
     }
 
     private void SincronizarAspecto(bool animado)
@@ -483,6 +544,9 @@ public abstract class ConstruccionMonedasBase : MonoBehaviour
             StartCoroutine(AnimarTransicionConstruccion());
             return;
         }
+
+        bool construida = EstadoConstruida;
+        int nivelActual = EstadoNivel;
 
         foreach (var p in partesRuinas) { if (p) { p.SetActive(!construida); p.transform.localScale = construida ? Vector3.zero : escalasOriginales[p]; } }
         if (antenaVisual)
@@ -514,6 +578,8 @@ public abstract class ConstruccionMonedasBase : MonoBehaviour
             if (nivelActual >= 2) MostrarPiezasNuevas(n2);
             if (nivelActual >= 3) MostrarPiezasNuevas(n3);
         }
+
+        AlSincronizarAspecto(construida);
     }
 
     private void MostrarPiezasNuevas(NivelConstruccionMonedas nivel)
@@ -537,16 +603,17 @@ public abstract class ConstruccionMonedasBase : MonoBehaviour
 
     private void AplicarEstadisticas()
     {
-        if (!construida) return;
-        AplicarEstadisticasNivel(nivelActual);
+        if (!EstadoConstruida) return;
+        AplicarEstadisticasNivel(EstadoNivel);
     }
 
-    public void ComprarConstruccionDesdeTienda() { if (!construida) PagarRestanteDesdeTienda(); }
-    public void ComprarMejoraDesdeTienda() { if (construida && !NivelMaximo) PagarRestanteDesdeTienda(); }
+    public void ComprarConstruccionDesdeTienda() { if (!EstadoConstruida) PagarRestanteDesdeTienda(); }
+    public void ComprarMejoraDesdeTienda() { if (EstadoConstruida && !NivelMaximo) PagarRestanteDesdeTienda(); }
 
     private void PagarRestanteDesdeTienda()
     {
         if (cartera == null) return;
+        PrepararPago();
         int faltan = MonedasRestantes;
         if (faltan <= 0 || !cartera.GastarMonedas(faltan)) return;
 
@@ -554,14 +621,9 @@ public abstract class ConstruccionMonedasBase : MonoBehaviour
         EfectosDePago();
     }
 
-    private void ActualizarPresentacion()
+    protected void ActualizarPresentacion()
     {
-        if (textoProgreso != null)
-        {
-            if (!construida) textoProgreso.text = "CONSTRUIR " + NombreMostrado + "\n" + monedasAportadas + " / " + PrecioActual + " MONEDAS";
-            else if (NivelMaximo) textoProgreso.text = NombreMostrado + "\nNIVEL MÁXIMO (3)";
-            else textoProgreso.text = NombreMostrado + " NIVEL " + nivelActual + "\nMEJORA: " + monedasAportadas + " / " + PrecioActual + " MONEDAS";
-        }
+        if (textoProgreso != null) textoProgreso.text = TextoProgreso();
         ProgresoActualizado?.Invoke();
         if (tiendaTrabajo != null) tiendaTrabajo.RefrescarTienda();
     }
@@ -614,14 +676,14 @@ public abstract class ConstruccionMonedasBase : MonoBehaviour
     private IEnumerator HacerBloopEstructura()
     {
         List<GameObject> piezasActivas = new List<GameObject>();
-        if (!construida)
+        if (!EstadoConstruida)
         {
             foreach (var p in partesRuinas) if (p != null && p.activeSelf) piezasActivas.Add(p);
         }
         else
         {
             foreach (var p in partesArmaDesbloqueada) if (p != null && p.activeSelf) piezasActivas.Add(p);
-            for (int n = 2; n <= nivelActual; n++)
+            for (int n = 2; n <= EstadoNivel; n++)
             {
                 NivelConstruccionMonedas nivel = Nivel(n);
                 if (nivel != null && nivel.piezasNuevas != null)
@@ -829,6 +891,7 @@ public abstract class ConstruccionMonedasBase : MonoBehaviour
     {
         enTransicion = true;
         piezasEnAnimacion = 0;
+        AlEmpezarConstruccion();
 
         foreach (GameObject parte in partesArmaDesbloqueada)
             if (parte != null) { parte.SetActive(false); parte.transform.localScale = Vector3.zero; }
@@ -837,17 +900,22 @@ public abstract class ConstruccionMonedasBase : MonoBehaviour
         yield return DesaparecerEnCascada(partesRuinas);    // 2. Las ruinas desaparecen
         yield return MostrarAntena();                       // 3. La antena renace
 
-        // 4. El arma aparece en cascada (la primera pieza, la base, aparece de golpe).
+        // 4. El arma aparece en cascada (si se pide, la primera pieza, la base, aparece de golpe).
         if (partesArmaDesbloqueada != null && partesArmaDesbloqueada.Length > 0)
         {
-            GameObject baseArma = partesArmaDesbloqueada[0];
-            if (baseArma != null && escalasOriginales.ContainsKey(baseArma))
+            int desde = 0;
+            if (PrimeraPiezaDeGolpe)
             {
-                baseArma.SetActive(true);
-                baseArma.transform.localScale = escalasOriginales[baseArma];
-                ActivarHijos(baseArma);
+                desde = 1;
+                GameObject baseArma = partesArmaDesbloqueada[0];
+                if (baseArma != null && escalasOriginales.ContainsKey(baseArma))
+                {
+                    baseArma.SetActive(true);
+                    baseArma.transform.localScale = escalasOriginales[baseArma];
+                    ActivarHijos(baseArma);
+                }
             }
-            yield return AparecerEnCascada(partesArmaDesbloqueada, 1);
+            yield return AparecerEnCascada(partesArmaDesbloqueada, desde);
         }
 
         enTransicion = false;
@@ -875,6 +943,37 @@ public abstract class ConstruccionMonedasBase : MonoBehaviour
     // =========================================================================
     // GUARDADO (F9)
     // =========================================================================
+
+    /// <summary>Hay una animación de construir o mejorar en marcha.</summary>
+    protected bool EnTransicion => enTransicion;
+
+    /// <summary>Start ya guardó el tamaño original de las piezas.</summary>
+    protected bool EscalasRegistradas => escalasOriginales.Count > 0;
+
+    /// <summary>
+    /// Tras cambiar el estado desde fuera (cargar partida): para los bloops y pone al instante
+    /// piezas, antena, pantalla, LED y textos, sin animar.
+    /// </summary>
+    protected void RefrescarAlInstante()
+    {
+        if (corrutinaBloopAntena != null) { StopCoroutine(corrutinaBloopAntena); corrutinaBloopAntena = null; }
+        if (corrutinaBloopEstructura != null) { StopCoroutine(corrutinaBloopEstructura); corrutinaBloopEstructura = null; }
+
+        valorMostradoEnPantalla = NivelMaximo ? 0f : MonedasRestantes;
+        progresoVisualLed = NivelMaximo ? 1f : PrecioActual > 0 ? (float)EstadoAportadas / PrecioActual : 0f;
+
+        SincronizarAspecto(false);
+
+        if (textoPantallaAntena != null)
+            textoPantallaAntena.text = NivelMaximo ? "MAX" : Mathf.CeilToInt(valorMostradoEnPantalla).ToString(formatoNumeros);
+        if (ledAntena != null)
+        {
+            ledAntena.colorNeon = Color.Lerp(colorInicio, colorFinal, progresoVisualLed);
+            ledAntena.intensidad = Mathf.Lerp(intensidadInicio, intensidadFinal, progresoVisualLed);
+        }
+
+        ActualizarPresentacion();
+    }
 
     /// <summary>
     /// Restaura construcción, nivel y monedas ya aportadas sin cobrar, sin animar y sin lanzar
