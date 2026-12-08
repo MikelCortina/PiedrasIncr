@@ -155,14 +155,6 @@ public static class GameSaveFullLoadValidator
                 partida
             );
 
-        if (plan.rampasCurvadas > 0)
-        {
-            throw new InvalidOperationException(
-                "La partida contiene rampas curvadas. " +
-                "Su reconstruccion aun no esta implementada."
-            );
-        }
-
         if (plan.coincidentes != 0 ||
             plan.sobrantes != 0 ||
             plan.conflictos != 0 ||

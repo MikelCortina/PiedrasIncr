@@ -305,7 +305,7 @@ public static class PiedrasIncrBuildingRestoreSafetyTests
             Debug.Log(
                 "[GUARDADO] SEGURIDAD RESTAURACION SUPERADA: " +
                 "8 escenarios, bloqueos correctos, " +
-                "rampas curvadas detectadas, " +
+                "rampas curvadas detectadas sin bloquear, " +
                 "escena, inventario y monedas intactos=" +
                 monedasOriginales + "."
             );
@@ -385,8 +385,7 @@ public static class PiedrasIncrBuildingRestoreSafetyTests
         if (conflictos > 0)
             bloqueosEsperados++;
 
-        if (curvadas > 0)
-            bloqueosEsperados++;
+        // Las rampas curvadas ya no bloquean: se reconstruyen con su forma.
 
         if (porCrear > 0)
             bloqueosEsperados++;

@@ -93,16 +93,7 @@ public static class PlacedBuildingsRestoreSafety
             );
         }
 
-        // 3. NO RECONSTRUIR TODAVIA RAMPAS CURVADAS.
-        if (plan.rampasCurvadas > 0)
-        {
-            resultado.bloqueos.Add(
-                "La partida contiene " +
-                plan.rampasCurvadas +
-                " rampas curvadas. Falta restaurar " +
-                "correctamente su geometria."
-            );
-        }
+        // 3. Las rampas curvadas o dobladas ya se reconstruyen con su forma (CurvaturaRampa.Aplicar).
 
         // 4. EVITAR RECONSTRUCCIONES INCOMPLETAS.
         if (plan.porCrear > 0)

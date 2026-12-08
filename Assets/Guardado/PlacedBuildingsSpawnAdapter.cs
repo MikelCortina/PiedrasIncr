@@ -43,15 +43,6 @@ public static class PlacedBuildingsSpawnAdapter
                 datos.tipo
             );
 
-        // Todavia no reconstruimos mallas curvadas.
-        if (datos.curvaturaRampa != 0f)
-        {
-            throw new InvalidOperationException(
-                "La restauracion de rampas curvadas " +
-                "todavia no esta implementada."
-            );
-        }
-
         // Buscar el prefab exacto en el catalogo.
         GameObject prefab = BuscarPrefab(
             sistema,
@@ -142,6 +133,19 @@ public static class PlacedBuildingsSpawnAdapter
                 datos.variantePrefab,
                 datos.curvaturaRampa
             );
+
+            // Rampas curvadas o dobladas: misma geometría que cuando se construyeron
+            // (antes de restaurar conexiones; los conectores se mueven con la malla).
+            edificio.AsignarDoblez(
+                datos.doblezAltura,
+                datos.doblezPendiente,
+                datos.doblezZFijo,
+                datos.doblezZLibre
+            );
+
+            FormaRampa forma = edificio.CalcularForma();
+            if (!forma.EsRecta)
+                CurvaturaRampa.Aplicar(objeto, forma);
 
             return edificio;
         }
@@ -253,6 +257,28 @@ public static class PlacedBuildingsSpawnAdapter
     }
 
     // =========================================
+    // MISMO DOBLEZ (adaptación al terreno)
+    // =========================================
+
+    internal static bool MismoDoblez(
+        EdificioConstruido edificio,
+        PlacedBuildingSaveData datos)
+    {
+        if (!edificio.TieneDoblez &&
+            datos.doblezAltura == 0f &&
+            datos.doblezPendiente == 0f)
+        {
+            return true;
+        }
+
+        return
+            Mathf.Approximately(edificio.DoblezAltura, datos.doblezAltura) &&
+            Mathf.Approximately(edificio.DoblezPendiente, datos.doblezPendiente) &&
+            Mathf.Approximately(edificio.DoblezZFijo, datos.doblezZFijo) &&
+            Mathf.Approximately(edificio.DoblezZLibre, datos.doblezZLibre);
+    }
+
+    // =========================================
     // COMPROBAR EDIFICIO YA EXISTENTE
     // =========================================
 
@@ -265,7 +291,8 @@ public static class PlacedBuildingsSpawnAdapter
             edificio.VariantePrefab != datos.variantePrefab ||
             !Mathf.Approximately(
                 edificio.CurvaturaRampa,
-                datos.curvaturaRampa))
+                datos.curvaturaRampa) ||
+            !MismoDoblez(edificio, datos))
         {
             throw new InvalidOperationException(
                 "El ID ya existe pero corresponde " +

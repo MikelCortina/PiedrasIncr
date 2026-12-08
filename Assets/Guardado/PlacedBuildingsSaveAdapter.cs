@@ -95,6 +95,10 @@ public static class PlacedBuildingsSaveAdapter
 
                     variantePrefab = edificio.VariantePrefab,
                     curvaturaRampa = edificio.CurvaturaRampa,
+                    doblezAltura = edificio.DoblezAltura,
+                    doblezPendiente = edificio.DoblezPendiente,
+                    doblezZFijo = edificio.DoblezZFijo,
+                    doblezZLibre = edificio.DoblezZLibre,
 
                     positionX = posicion.x,
                     positionY = posicion.y,
@@ -381,6 +385,35 @@ public static class PlacedBuildingsSaveAdapter
                 throw new InvalidOperationException(
                     "Un edificio que no es rampa " +
                     "tiene curvatura."
+                );
+            }
+
+            // DOBLEZ (adaptación al terreno)
+
+            ComprobarNumero(edificio.doblezAltura, "doblezAltura");
+            ComprobarNumero(edificio.doblezPendiente, "doblezPendiente");
+            ComprobarNumero(edificio.doblezZFijo, "doblezZFijo");
+            ComprobarNumero(edificio.doblezZLibre, "doblezZLibre");
+
+            bool tieneDoblez =
+                edificio.doblezAltura != 0f ||
+                edificio.doblezPendiente != 0f;
+
+            if (tieneDoblez &&
+                tipo != SistemaConstruccion.TipoEdificio.Rampa)
+            {
+                throw new InvalidOperationException(
+                    "Un edificio que no es rampa " +
+                    "tiene doblez."
+                );
+            }
+
+            if (tieneDoblez &&
+                Mathf.Abs(edificio.doblezZLibre - edificio.doblezZFijo) < 0.0001f)
+            {
+                throw new InvalidOperationException(
+                    "Rampa doblada sin longitud: " +
+                    edificio.idPersistente
                 );
             }
 

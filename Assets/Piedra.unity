@@ -1855,7 +1855,6 @@ MonoBehaviour:
   - {fileID: 296987145}
   - {fileID: 294468571}
   - {fileID: 988499561}
-  dianaBloop: {fileID: 988499564}
   antenaVisual: {fileID: 330077399}
   ledAntena: {fileID: 1666250935}
   colorInicio: {r: 0.9254902, g: 0.07450981, b: 0.101960786, a: 1}
@@ -1871,21 +1870,6 @@ MonoBehaviour:
   construida: 0
   nivelActual: 1
   monedasAportadas: 0
-  nivel1:
-    tiempoCooldown: 2.5
-    piedrasPorActivacion: 1
-    piezasViejas: []
-    piezasNuevas: []
-  nivel2:
-    tiempoCooldown: 2
-    piedrasPorActivacion: 2
-    piezasViejas: []
-    piezasNuevas: []
-  nivel3:
-    tiempoCooldown: 1.5
-    piedrasPorActivacion: 3
-    piezasViejas: []
-    piezasNuevas: []
   cartera: {fileID: 584387209}
   tiendaTrabajo: {fileID: 1616845191}
   textoProgreso: {fileID: 0}
@@ -1908,6 +1892,22 @@ MonoBehaviour:
   velocidadReboteArma: 12
   intensidadReboteArma: 0.15
   usarEconomiaDemo: 1
+  dianaBloop: {fileID: 988499564}
+  nivel1:
+    piezasViejas: []
+    piezasNuevas: []
+    tiempoCooldown: 2.5
+    piedrasPorActivacion: 1
+  nivel2:
+    piezasViejas: []
+    piezasNuevas: []
+    tiempoCooldown: 2
+    piedrasPorActivacion: 2
+  nivel3:
+    piezasViejas: []
+    piezasNuevas: []
+    tiempoCooldown: 1.5
+    piedrasPorActivacion: 3
 --- !u!65 &14543139
 BoxCollider:
   m_ObjectHideFlags: 0
@@ -56987,15 +56987,13 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 43df3868a593d224180f801f1e157cb4, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::DesbloqueoProcesadoraMonedas
-  ruinasVisual: {fileID: 719923095}
   partesRuinas:
   - {fileID: 1619332020}
   - {fileID: 1063956519}
   - {fileID: 1995974085}
   - {fileID: 357461348}
   - {fileID: 1129553010}
-  maquinaDesbloqueada: {fileID: 1995621681}
-  piezasMaquinaBase:
+  partesArmaDesbloqueada:
   - {fileID: 1219950012}
   - {fileID: 917035624}
   - {fileID: 1468682300}
@@ -57004,27 +57002,6 @@ MonoBehaviour:
   - {fileID: 2039479972}
   - {fileID: 1289283508}
   - {fileID: 1713383937}
-  maquinaErosion: {fileID: 1995621683}
-  piezasNivel2:
-    piezasViejas: []
-    piezasNuevas: []
-  piezasNivel3:
-    piezasViejas: []
-    piezasNuevas: []
-  monedasNecesarias: 20
-  monedasRecibidas: 0
-  precioNivel2: 10
-  precioNivel3: 20
-  monedasMejoraRecibidas: 0
-  nivelDeMejoraEnPago: 2
-  cartera: {fileID: 584387209}
-  tiendaTrabajo: {fileID: 1616845191}
-  textoProgreso: {fileID: 0}
-  particulasDesbloqueo: []
-  audioSource: {fileID: 0}
-  sonidoMoneda: {fileID: 0}
-  sonidoDesbloqueo: {fileID: 0}
-  sonidoMejora: {fileID: 0}
   antenaVisual: {fileID: 408539743}
   ledAntena: {fileID: 212321464}
   colorInicio: {r: 0.9254902, g: 0.07450981, b: 0.101960786, a: 1}
@@ -57034,6 +57011,21 @@ MonoBehaviour:
   textoPantallaAntena: {fileID: 939564806}
   velocidadNumerosPantalla: 15
   formatoNumeros: 0
+  precioConstruccion: 20
+  precioNivel2: 10
+  precioNivel3: 20
+  construida: 0
+  nivelActual: 1
+  monedasAportadas: 0
+  cartera: {fileID: 584387209}
+  tiendaTrabajo: {fileID: 1616845191}
+  textoProgreso: {fileID: 0}
+  particulasConstruccion: []
+  particulasMejora: []
+  audioSource: {fileID: 0}
+  sonidoMoneda: {fileID: 0}
+  sonidoConstruccion: {fileID: 0}
+  sonidoMejora: {fileID: 0}
   multiplicadorBloopAntena: 1.05
   velocidadBloopAntena: 15
   multiplicadorBloopEstructura: 1.05
@@ -57046,6 +57038,19 @@ MonoBehaviour:
   porcentajeCascada: 0.1
   velocidadReboteArma: 12
   intensidadReboteArma: 0.15
+  usarEconomiaDemo: 1
+  ruinasVisual: {fileID: 719923095}
+  maquinaDesbloqueada: {fileID: 1995621681}
+  maquinaErosion: {fileID: 1995621683}
+  piezasNivel2:
+    piezasViejas: []
+    piezasNuevas: []
+  piezasNivel3:
+    piezasViejas: []
+    piezasNuevas: []
+  monedasRecibidas: 0
+  monedasMejoraRecibidas: 0
+  nivelDeMejoraEnPago: 2
 --- !u!65 &526906892
 BoxCollider:
   m_ObjectHideFlags: 0
@@ -64194,7 +64199,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   modeloMartillo: {fileID: 0}
-  inventarioEdificios: {fileID: 0}
+  inventarioEdificios: {fileID: 584387213}
   edificios:
   - nombre: Rampa
     tipo: 0
@@ -64220,6 +64225,7 @@ MonoBehaviour:
     - {fileID: 5678345702877697784, guid: 0fd22d01fb5e5454ea6fb23dacbece3c, type: 3}
     - {fileID: 5678345702877697784, guid: ea0137b76bedfc8488237ba7499caa15, type: 3}
     - {fileID: 5678345702877697784, guid: 5af50a59550fb6d458525b9e3f747678, type: 3}
+    hologramaAutomatico: 0
     offsetPosicion: {x: 0, y: 0, z: 0}
     offsetRotacion: {x: 0, y: 0, z: 0}
   - nombre: Escupidora
@@ -64262,6 +64268,21 @@ MonoBehaviour:
   grosorOutlineInvalido: 3
   colorOutlineDestruccion: {r: 0.7254902, g: 0.654902, b: 0.15294118, a: 1}
   grosorOutlineDestruccion: 3
+  usarColorTemaNeon: 1
+  colorHologramaValido: {r: 0.3, g: 0.92, b: 1, a: 1}
+  colorHologramaInvalido: {r: 1, g: 0.22, b: 0.22, a: 1}
+  opacidadPreview: 0.85
+  intensidadHolograma: 1.4
+  lineasHolograma: 18
+  inclinacionLineas: 45
+  bandaHolograma: 0.6
+  animarMontaje: 1
+  duracionMontaje: 0.33
+  duracionPiezaMontaje: 0.1
+  alturaCaidaPiezas: 1
+  maxPiezasMontaje: 30
+  piezasMinimasMontaje: 6
+  efectoFinMontaje: {fileID: 0}
   teclaConstruccion: 98
   teclaCambiarTipo: 9
   velocidadRotacion: 10
@@ -64284,7 +64305,12 @@ MonoBehaviour:
   teclaCurvar: 32
   velocidadCurvatura: 3
   curvaturaMaxima: 3
-  modoConstruccion: 0
+  adaptarRampasAlTerreno: 1
+  alturaMaximaAdaptacion: 4
+  pendienteMaximaAdaptacion: 40
+  margenSobreSueloAdaptacion: 0.05
+  suavizadoAdaptacion: 14
+  modoConstruccion: 1
   edificioApuntado: {fileID: 0}
 --- !u!114 &584387207
 MonoBehaviour:
@@ -77653,6 +77679,8 @@ MonoBehaviour:
   teclaInteractuar: 113
   textoInteraccion: {fileID: 543666606}
   mensajeInteraccion: Pulsa Q para abrir la tienda
+  distanciaParaAbrir: 0
+  puntoCercania: {fileID: 0}
   piedrasParaAbrir: 2
   mensajeCerrada: "Tienda cerrada: mete m\xE1s piedras en el dep\xF3sito"
 --- !u!65 &707432501
@@ -77781,6 +77809,26 @@ MonoBehaviour:
   modeloMartillo: {fileID: 0}
   modeloBotas: {fileID: 0}
   modeloJetpack: {fileID: 0}
+  maquina: {fileID: 0}
+  nombreMaquina: ATM
+  distanciaBusquedaMaquina: 25
+  nombrePantallaCara: CaraLedQuad
+  efectosPantalla: 1
+  brilloPantallaCerca: 0.3
+  destellosPorSegundo: 7
+  tamanoDestellos: 0.22
+  hazAlAbrir: 1
+  coloresPropios: 1
+  colorPrincipal: {r: 1, g: 0.74, b: 0.16, a: 1}
+  colorClaro: {r: 1, g: 0.9, b: 0.62, a: 1}
+  colorSecundario: {r: 0.96, g: 0.5, b: 0.08, a: 1}
+  colorPlaca: {r: 0.025, g: 0.025, b: 0.03, a: 0.9}
+  colorAlerta: {r: 0.95, g: 0.18, b: 0.15, a: 1}
+  estiloDialogo: 1
+  columnasRejilla: 0
+  huecoTarjetas: {x: 36, y: 30}
+  margenPanel: {x: 56, y: 64}
+  altoCabecera: 118
   crearProyector: 1
   desplazamientoProyector: {x: 0, y: 0, z: 0}
   radioProyector: 0.55
@@ -192190,7 +192238,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: "E / ESC  \xB7  CERRAR"
+  m_text: "Q / ESC  \xB7  CERRAR"
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 3161a956ded9ba4409f07c2c1510a526, type: 2}
   m_sharedMaterial: {fileID: -2636186173388533851, guid: 3161a956ded9ba4409f07c2c1510a526, type: 2}
@@ -220750,7 +220798,6 @@ MonoBehaviour:
   - {fileID: 784088195}
   - {fileID: 1443735674}
   - {fileID: 1866032345}
-  ametralladora: {fileID: 825133862}
   antenaVisual: {fileID: 102695683}
   ledAntena: {fileID: 842838715}
   colorInicio: {r: 0.9254902, g: 0.07450981, b: 0.101960786, a: 1}
@@ -220766,27 +220813,6 @@ MonoBehaviour:
   construida: 0
   nivelActual: 1
   monedasAportadas: 0
-  nivel1:
-    cadenciaDisparo: 1
-    alcance: 750
-    velocidadGiro: 10
-    velocidadMaximaProyectil: 150
-    piezasViejas: []
-    piezasNuevas: []
-  nivel2:
-    cadenciaDisparo: 0.75
-    alcance: 750
-    velocidadGiro: 12
-    velocidadMaximaProyectil: 185
-    piezasViejas: []
-    piezasNuevas: []
-  nivel3:
-    cadenciaDisparo: 0.5
-    alcance: 750
-    velocidadGiro: 15
-    velocidadMaximaProyectil: 220
-    piezasViejas: []
-    piezasNuevas: []
   cartera: {fileID: 584387209}
   tiendaTrabajo: {fileID: 1616845191}
   textoProgreso: {fileID: 0}
@@ -220809,6 +220835,28 @@ MonoBehaviour:
   velocidadReboteArma: 12
   intensidadReboteArma: 0.15
   usarEconomiaDemo: 1
+  ametralladora: {fileID: 825133862}
+  nivel1:
+    piezasViejas: []
+    piezasNuevas: []
+    cadenciaDisparo: 1
+    alcance: 750
+    velocidadGiro: 10
+    velocidadMaximaProyectil: 150
+  nivel2:
+    piezasViejas: []
+    piezasNuevas: []
+    cadenciaDisparo: 0.75
+    alcance: 750
+    velocidadGiro: 12
+    velocidadMaximaProyectil: 185
+  nivel3:
+    piezasViejas: []
+    piezasNuevas: []
+    cadenciaDisparo: 0.5
+    alcance: 750
+    velocidadGiro: 15
+    velocidadMaximaProyectil: 220
 --- !u!65 &1883181370
 BoxCollider:
   m_ObjectHideFlags: 0

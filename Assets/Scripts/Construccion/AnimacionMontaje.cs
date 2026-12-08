@@ -9,9 +9,9 @@ using UnityEngine;
 public class AnimacionMontaje : MonoBehaviour
 {
     [Tooltip("Segundos desde que empieza a caer la primera pieza hasta que encaja la última.")]
-    public float duracionTotal = 1f;
+    public float duracionTotal = 0.5f;
     [Tooltip("Segundos que tarda cada pieza en caer y encajar.")]
-    public float duracionPieza = 0.35f;
+    public float duracionPieza = 0.2f;
     [Tooltip("Metros desde los que cae cada pieza.")]
     public float alturaCaida = 2f;
     [Tooltip("Máximo de piezas en total (las islas sobrantes se agrupan).")]

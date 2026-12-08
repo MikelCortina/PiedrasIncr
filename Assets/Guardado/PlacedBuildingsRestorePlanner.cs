@@ -197,7 +197,8 @@ public static class PlacedBuildingsRestorePlanner
             actual.VariantePrefab != guardado.variantePrefab ||
             !Mathf.Approximately(
                 actual.CurvaturaRampa,
-                guardado.curvaturaRampa))
+                guardado.curvaturaRampa) ||
+            !PlacedBuildingsSpawnAdapter.MismoDoblez(actual, guardado))
         {
             return false;
         }

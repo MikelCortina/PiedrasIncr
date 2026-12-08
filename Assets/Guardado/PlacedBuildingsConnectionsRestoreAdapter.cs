@@ -390,6 +390,13 @@ public static class PlacedBuildingsConnectionsRestoreAdapter
                     );
                 }
 
+                // Si la rampa esta curvada o doblada, la pared
+                // (guardada en la pose de la rampa recta) sigue su forma.
+                CurvaturaRampa.AdaptarPared(
+                    enlace.hijo.gameObject,
+                    enlace.conectorPadre.transform
+                );
+
                 // Deshabilitar los conectores propios
                 // de la pared situada sobre la rampa.
                 Collider[] colliders =

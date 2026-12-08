@@ -17,6 +17,11 @@ Shader "PiedrasIncr/CapaMarcasSuelo"
         [Header(Bordes irregulares)]
         _EscalaRuido ("Escala del ruido (repeticiones por metro)", Float) = 0.9
         _CantidadRuido ("Cantidad de ruido en los bordes", Range(0, 1)) = 0.35
+
+        [Header(Agujeros)]
+        // Igual que el suelo: no pinta donde la boca de un agujero (Hole.shader) marcó el stencil con 1.
+        [IntRange] _StencilAgujero ("Valor de stencil de los agujeros", Range(0, 255)) = 1
+        [Enum(UnityEngine.Rendering.CompareFunction)] _StencilComparacion ("Comparacion de stencil", Float) = 6
     }
 
     SubShader
@@ -39,6 +44,12 @@ Shader "PiedrasIncr/CapaMarcasSuelo"
             ZTest LEqual
             Offset -1, -1
             Cull Back
+
+            Stencil
+            {
+                Ref [_StencilAgujero]
+                Comp [_StencilComparacion]
+            }
 
             HLSLPROGRAM
             #pragma vertex vert

@@ -17,6 +17,11 @@ public class CintaTransportadora : MonoBehaviour
     [Tooltip("Ajusta este multiplicador hasta que la textura se mueva a la misma velocidad que los objetos sobre ella.")]
     public float multiplicadorSincronizacion = 0.2f; // ¡NUEVO! El sincronizador mágico
 
+    [Tooltip("Parte del alto de la textura que ocupa la cinta a lo largo de una rampa (en UV). La textura se escala para que cada rampa muestre un ciclo entero y las flechas casen al poner rampas seguidas. 0 = no escalar.")]
+    [Range(0f, 1f)] public float tramoTexturaV = 0.807f;
+    [Tooltip("Todas las cintas se mueven con el mismo reloj, así las flechas no se desfasan entre rampas construidas en momentos distintos.")]
+    public bool faseComun = true;
+
     [Header("Arrastre")]
     [Tooltip("Rapidez con la que los objetos alcanzan la velocidad de la cinta (más alto = más inmediato).")]
     public float aceleracionArrastre = 20f;
@@ -38,6 +43,7 @@ public class CintaTransportadora : MonoBehaviour
 
     private Material materialCinta;
     private Vector2 offsetTextura;
+    private Vector2 escalaTextura = Vector2.one;
     private CurvaturaRampa curva;
 
     // Dirección de la cinta en un punto: sigue la curva si la rampa está curvada.
@@ -73,6 +79,13 @@ public class CintaTransportadora : MonoBehaviour
             if (rend != null)
             {
                 materialCinta = rend.material;
+                if (tramoTexturaV > 0.01f)
+                {
+                    // Escala solo en el eje en que avanza la textura.
+                    float k = 1f / tramoTexturaV;
+                    escalaTextura = Mathf.Abs(direccionTextura.y) >= Mathf.Abs(direccionTextura.x) ? new Vector2(1f, k) : new Vector2(k, 1f);
+                    materialCinta.mainTextureScale = escalaTextura;
+                }
             }
         }
     }
@@ -81,8 +94,12 @@ public class CintaTransportadora : MonoBehaviour
     {
         if (animarTextura && materialCinta != null)
         {
-            // Usamos tu multiplicador en lugar de un número fijo
-            offsetTextura += direccionTextura * (velocidad * multiplicadorSincronizacion * Time.deltaTime);
+            // La escala comprime la textura: se multiplica la velocidad para que las flechas sigan yendo al ritmo de los objetos.
+            Vector2 paso = Vector2.Scale(direccionTextura, escalaTextura) * (velocidad * multiplicadorSincronizacion);
+            if (faseComun)
+                offsetTextura = new Vector2(Mathf.Repeat(paso.x * Time.time, 1f), Mathf.Repeat(paso.y * Time.time, 1f));
+            else
+                offsetTextura += paso * Time.deltaTime;
             materialCinta.mainTextureOffset = offsetTextura;
         }
     }
@@ -166,4 +183,4 @@ public class ReenvioCinta : MonoBehaviour
     {
         if (cinta != null && cinta.isActiveAndEnabled) cinta.Arrastrar(colision);
     }
-}
+}

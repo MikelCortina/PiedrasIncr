@@ -16,6 +16,9 @@ Shader "PiedrasIncr/HologramaTienda"
         // Dirección (en mundo) en la que avanzan las líneas y la banda. Por defecto, hacia arriba.
         // La construcción usa una diagonal para que también se vean en superficies planas (rampas).
         _EjeLineas ("Eje de las líneas (mundo)", Vector) = (0, 1, 0, 0)
+        // 1 = el alfa del color de vértice recorta (degradados del proyector). La construcción lo pone a 0:
+        // algunos modelos (la rampa) traen alfa 0 en sus colores de vértice y desaparecerían trozos.
+        _AlfaVertice ("Usar alfa del color de vértice", Range(0, 1)) = 1
     }
 
     SubShader
@@ -41,6 +44,7 @@ Shader "PiedrasIncr/HologramaTienda"
             float _Banda;
             float _Plano;
             float4 _EjeLineas;
+            float _AlfaVertice;
             float _HoloTiempo;
 
             struct appdata
@@ -91,7 +95,7 @@ Shader "PiedrasIncr/HologramaTienda"
                 a = lerp(a, 1.0, _Plano);
                 c = lerp(c, _Color.rgb * _Intensidad, _Plano);
 
-                return fixed4(c, a * _Alpha * i.color.a * _Color.a);
+                return fixed4(c, a * _Alpha * lerp(1.0, i.color.a, _AlfaVertice) * _Color.a);
             }
             ENDCG
         }

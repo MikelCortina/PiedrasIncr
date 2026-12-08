@@ -102,8 +102,8 @@ public class SistemaConstruccion : MonoBehaviour
     [Header("Animación de montaje")]
     [Tooltip("Al construir, el edificio se monta pieza a pieza. Si se desactiva, se usa el efecto bloop.")]
     public bool animarMontaje = true;
-    [Min(0.05f)] public float duracionMontaje = 1f;
-    [Min(0.05f)] public float duracionPiezaMontaje = 0.35f;
+    [Min(0.05f)] public float duracionMontaje = 0.5f;
+    [Min(0.05f)] public float duracionPiezaMontaje = 0.2f;
     public float alturaCaidaPiezas = 2f;
     [Min(1)] public int maxPiezasMontaje = 30;
     [Min(1)] public int piezasMinimasMontaje = 6;
@@ -150,6 +150,19 @@ public class SistemaConstruccion : MonoBehaviour
     public float velocidadCurvatura = 3f;
     public float curvaturaMaxima = 3f;
 
+    [Header("Adaptación de rampas al terreno (eje Y)")]
+    [Tooltip("Al enganchar una rampa a otra, el extremo libre se dobla hasta apoyarse en el suelo y acaba con su inclinación. " +
+             "El extremo enganchado no se mueve y conserva la pendiente de la rampa anterior, así los cambios de cuesta a llano quedan unidos.")]
+    public bool adaptarRampasAlTerreno = true;
+    [Tooltip("Lo máximo (metros) que puede subir o bajar el extremo libre para buscar el suelo. Si el suelo está más lejos, la rampa queda recta.")]
+    [Min(0f)] public float alturaMaximaAdaptacion = 4f;
+    [Tooltip("Inclinación máxima (grados) con la que puede acabar el extremo libre respecto a la rampa.")]
+    [Range(0f, 80f)] public float pendienteMaximaAdaptacion = 40f;
+    [Tooltip("Metros que el conector del extremo libre queda por encima del suelo. Si queda a ras, el relieve lo entierra y no deja enganchar la siguiente rampa.")]
+    [Min(0f)] public float margenSobreSueloAdaptacion = 0.05f;
+    [Tooltip("Rapidez con la que el holograma se dobla hacia el terreno (más alto = más inmediato).")]
+    public float suavizadoAdaptacion = 14f;
+
     // --- Estructura para guardar el estado original de TODOS los conectores ---
     private struct ConectorCache
     {
@@ -165,6 +178,21 @@ public class SistemaConstruccion : MonoBehaviour
     private Vector3[][] hologramOriginalVerts;
     private List<ConectorCache> conectoresHologramaCache = new List<ConectorCache>();
     private float hologramaMinZ, hologramaMaxZ;
+
+    // --- Doblez vertical (adaptación al terreno) ---
+    // y += doblezAltura·(3u²−2u³) + doblezPendiente·(u³−u²), con u = (z − doblezZFijo) / (doblezZLibre − doblezZFijo).
+    // En el extremo fijo (u=0) no mueve ni gira nada; en el libre (u=1) sube doblezAltura y acaba con pendiente doblezPendiente/L.
+    private float doblezAltura, doblezPendiente;
+    private float doblezZFijo, doblezZLibre = 1f;
+    private float doblezAlturaAplicada, doblezPendienteAplicada;
+    private float doblezZFijoAplicado = float.NaN;
+
+    // --- Pared sobre el raíl de una rampa deformada ---
+    // El holograma de la pared se coloca donde iría con la rampa recta y su malla se deforma con la forma de la rampa.
+    private Transform railParedObjetivo;
+    private MeshFilter[] paredMeshFilters;
+    private Vector3[][] paredVertsOriginales;
+    private bool paredDeformada;
 
     // --- Apariencia del preview ---
     private Material materialHoloValido;
@@ -249,6 +277,17 @@ public class SistemaConstruccion : MonoBehaviour
                     InfoEdificio actual = edificios[indiceEdificioActual];
                     hologramaActual.transform.Rotate(actual.offsetRotacion, Space.Self);
                     hologramaActual.transform.Translate(actual.offsetPosicion, Space.Self);
+                }
+
+                // 3b. Las rampas enganchadas doblan su extremo libre hasta el suelo.
+                if (edificios[indiceEdificioActual].tipo == TipoEdificio.Rampa)
+                {
+                    ActualizarAdaptacionTerreno();
+                }
+                // Las paredes en el raíl de una rampa curvada o doblada siguen su forma.
+                else if (edificios[indiceEdificioActual].tipo == TipoEdificio.Pared)
+                {
+                    ActualizarParedSobreRampa();
                 }
 
                 // 4. Validamos colores y colocamos
@@ -426,6 +465,11 @@ public class SistemaConstruccion : MonoBehaviour
         if (hologramaActual != null) Destroy(hologramaActual);
         hologramaActual = null;
 
+        railParedObjetivo = null;
+        paredMeshFilters = null;
+        paredVertsOriginales = null;
+        paredDeformada = false;
+
         renderersPreview.Clear();
         estadoPreviewAplicado = null;
 
@@ -454,6 +498,13 @@ public class SistemaConstruccion : MonoBehaviour
             hologramMeshFilters[i].mesh = clon;
             hologramOriginalVerts[i] = clon.vertices;
         }
+
+        // Cada holograma nuevo empieza recto: el doblez se recalcula al engancharlo.
+        doblezAltura = 0f;
+        doblezPendiente = 0f;
+        doblezAlturaAplicada = 0f;
+        doblezPendienteAplicada = 0f;
+        doblezZFijoAplicado = float.NaN;
 
         conectoresHologramaCache.Clear();
         Transform conectorEntrada = null;
@@ -492,6 +543,10 @@ public class SistemaConstruccion : MonoBehaviour
                 if (cache.originalRootPos.z > hologramaMaxZ) hologramaMaxZ = cache.originalRootPos.z;
             }
         }
+
+        // Suelta, la curva queda fija en la Salida (MaxZ) como siempre; al engancharla, el extremo fijo pasa a ser el enganchado.
+        doblezZFijo = hologramaMaxZ;
+        doblezZLibre = hologramaMinZ;
     }
 
     void ManejarCurvaturaRampa()
@@ -521,13 +576,155 @@ public class SistemaConstruccion : MonoBehaviour
         }
     }
 
+    // --- Deformación de un punto de la rampa (espacio de la raíz): la matemática está en FormaRampa ---
+
+    // Forma que tiene ahora el holograma (la misma que se dará a la rampa real y se guardará en la partida).
+    FormaRampa FormaActual()
+    {
+        return new FormaRampa
+        {
+            escala = hologramaActual != null ? hologramaActual.transform.lossyScale : Vector3.one,
+            curvatura = curvaturaActual,
+            minZ = hologramaMinZ,
+            maxZ = hologramaMaxZ,
+            doblezAltura = doblezAltura,
+            doblezPendiente = doblezPendiente,
+            doblezZFijo = doblezZFijo,
+            doblezZLibre = doblezZLibre
+        };
+    }
+
+    Vector3 CurvarLateral(Vector3 pRoot) => FormaActual().CurvarLateral(pRoot);
+    Vector3 DeformarPuntoRampa(Vector3 pRoot) => FormaActual().Deformar(pRoot);
+    Quaternion GiroExtraRampa(float z) => FormaActual().GiroExtra(z);
+    bool HayDoblez() => FormaActual().TieneDoblez;
+
+    // ========================================================
+    // ADAPTACIÓN DE RAMPAS AL TERRENO (EJE Y)
+    // ========================================================
+    // Con la rampa enganchada, el conector enganchado queda fijo (misma posición y pendiente que la rampa anterior)
+    // y el extremo libre baja o sube hasta el suelo, acabando con la inclinación del terreno.
+    void ActualizarAdaptacionTerreno()
+    {
+        if (hologramMeshFilters == null || hologramaActual == null) return;
+
+        float alturaObjetivo = 0f, pendienteObjetivo = 0f;
+        bool hayObjetivo = false;
+
+        // Extremo fijo: el conector enganchado (así la junta con la rampa anterior no se mueve ni gira, ni con la
+        // curva lateral ni con el doblez). Suelta, la Salida, como siempre.
+        float zFijo = hologramaMaxZ, zLibre = hologramaMinZ;
+        ConectorCache? libre = null;
+
+        if (estaImantado && imanApuntado != null && hologramaActual.activeSelf)
+        {
+            bool fijoEsEntrada = imanApuntado.CompareTag("ConectorSalida");
+            string nombreFijo = fijoEsEntrada ? "PuntoConexion_Entrada" : "PuntoConexion_Salida";
+            string nombreLibre = fijoEsEntrada ? "PuntoConexion_Salida" : "PuntoConexion_Entrada";
+
+            ConectorCache? fijo = null;
+            foreach (ConectorCache c in conectoresHologramaCache)
+            {
+                if (c.transform == null) continue;
+                if (c.transform.name == nombreFijo) fijo = c;
+                else if (c.transform.name == nombreLibre) libre = c;
+            }
+
+            if (fijo.HasValue && libre.HasValue)
+            {
+                zFijo = fijo.Value.originalRootPos.z;
+                zLibre = libre.Value.originalRootPos.z;
+            }
+            else
+            {
+                libre = null;
+            }
+        }
+
+        // Otro extremo fijo (se ha enganchado por el otro lado o se ha soltado): se empieza sin doblar para no dar un salto.
+        if (!Mathf.Approximately(zFijo, doblezZFijo) || !Mathf.Approximately(zLibre, doblezZLibre))
+        {
+            doblezZFijo = zFijo;
+            doblezZLibre = zLibre;
+            doblezAltura = 0f;
+            doblezPendiente = 0f;
+        }
+
+        if (adaptarRampasAlTerreno && libre.HasValue)
+        {
+            hayObjetivo = CalcularDoblezTerreno(libre.Value.originalRootPos, zLibre - zFijo, out alturaObjetivo, out pendienteObjetivo);
+        }
+
+        if (!hayObjetivo) { alturaObjetivo = 0f; pendienteObjetivo = 0f; }
+
+        float k = 1f - Mathf.Exp(-suavizadoAdaptacion * Time.deltaTime);
+        doblezAltura = Mathf.Lerp(doblezAltura, alturaObjetivo, k);
+        doblezPendiente = Mathf.Lerp(doblezPendiente, pendienteObjetivo, k);
+        if (Mathf.Abs(doblezAltura - alturaObjetivo) < 0.002f) doblezAltura = alturaObjetivo;
+        if (Mathf.Abs(doblezPendiente - pendienteObjetivo) < 0.002f) doblezPendiente = pendienteObjetivo;
+
+        if (doblezAltura != doblezAlturaAplicada || doblezPendiente != doblezPendienteAplicada || doblezZFijo != doblezZFijoAplicado)
+        {
+            AplicarCurvaturaHolograma();
+        }
+    }
+
+    // Altura y pendiente final (en unidades de u) que llevan el extremo libre al suelo. False si no hay suelo al alcance.
+    bool CalcularDoblezTerreno(Vector3 libreOriginalRoot, float L, out float altura, out float pendiente)
+    {
+        altura = 0f;
+        pendiente = 0f;
+        if (Mathf.Abs(L) < 0.01f) return false;
+
+        Transform raiz = hologramaActual.transform;
+        // La raíz está escalada: el doblez va en unidades locales. Esto son los metros (en mundo) de una unidad local hacia arriba.
+        Vector3 arribaLocal = raiz.TransformVector(Vector3.up);
+        if (arribaLocal.y < 0.05f) return false;
+
+        // Dónde quedaría el extremo libre sin doblar (con la curva lateral ya aplicada).
+        Vector3 extremo = raiz.TransformPoint(CurvarLateral(libreOriginalRoot));
+        // Al colocarla suelta, la raíz se apoya en el suelo: el conector queda a esta altura sobre él.
+        // Se le suma un margen para que el conector no quede a ras (o enterrado por el relieve) y se pueda seguir enganchando.
+        float holgura = libreOriginalRoot.y * arribaLocal.magnitude + margenSobreSueloAdaptacion;
+
+        // Al doblar, el extremo también se desplaza en horizontal (la rampa puede venir inclinada):
+        // se repite el rayo bajo la posición resultante para apoyarlo en el suelo que de verdad tendrá debajo.
+        float margen = alturaMaximaAdaptacion + Mathf.Abs(holgura) + 1f;
+        float h = 0f;
+        RaycastHit suelo = default;
+        for (int i = 0; i < 3; i++)
+        {
+            Vector3 punto = extremo + arribaLocal * h;
+            if (!Physics.Raycast(punto + Vector3.up * margen, Vector3.down, out suelo, margen * 2f, capaSuelo, QueryTriggerInteraction.Ignore))
+                return false;
+            h = (suelo.point.y + holgura - extremo.y) / arribaLocal.y;
+        }
+        if (!SuperficieColocable(suelo.normal)) return false;
+        if (Mathf.Abs(h * arribaLocal.y) > alturaMaximaAdaptacion) return false;
+
+        // Inclinación del terreno en el sentido de la rampa, en unidades locales de la raíz.
+        Vector3 sentido = raiz.InverseTransformVector(Vector3.ProjectOnPlane(raiz.forward, suelo.normal));
+        float k = Mathf.Abs(sentido.z) > 0.05f ? sentido.y / sentido.z : 0f;
+        float kMax = Mathf.Tan(pendienteMaximaAdaptacion * Mathf.Deg2Rad);
+        k = Mathf.Clamp(k, -kMax, kMax);
+
+        altura = h;
+        pendiente = k * L;
+        return true;
+    }
+
     void AplicarCurvaturaHolograma()
     {
+        doblezAlturaAplicada = doblezAltura;
+        doblezPendienteAplicada = doblezPendiente;
+        doblezZFijoAplicado = doblezZFijo;
+
         if (hologramMeshFilters == null) return;
         float lengthZ = hologramaMaxZ - hologramaMinZ;
         if (Mathf.Abs(lengthZ) <= 0.001f) return;
 
         Transform rootTransform = hologramaActual.transform;
+        FormaRampa forma = FormaActual();
 
         for (int i = 0; i < hologramMeshFilters.Length; i++)
         {
@@ -538,16 +735,8 @@ public class SistemaConstruccion : MonoBehaviour
 
             for (int j = 0; j < verts.Length; j++)
             {
-                Vector3 vMundo = mfTransform.TransformPoint(orig[j]);
-                Vector3 vRoot = rootTransform.InverseTransformPoint(vMundo);
-
-                // CAMBIO CLAVE: Cambiado de vRoot.z - hologramaMinZ (Entrada) a hologramaMaxZ - vRoot.z (Salida)
-                // de modo que en el extremo de Salida (MaxZ) "t" sea 0 (fijo) y en la Entrada (MinZ) "t" sea 1 (máximo movimiento).
-                float t = (hologramaMaxZ - vRoot.z) / lengthZ;
-                vRoot.x += curvaturaActual * (t * t);
-
-                vMundo = rootTransform.TransformPoint(vRoot);
-                verts[j] = mfTransform.InverseTransformPoint(vMundo);
+                Vector3 vRoot = rootTransform.InverseTransformPoint(mfTransform.TransformPoint(orig[j]));
+                verts[j] = mfTransform.InverseTransformPoint(rootTransform.TransformPoint(forma.Deformar(vRoot)));
             }
             m.vertices = verts;
             m.RecalculateNormals();
@@ -558,106 +747,97 @@ public class SistemaConstruccion : MonoBehaviour
         {
             if (cache.transform == null) continue;
 
-            // Mismo cálculo inverso para que el conector de salida sea el estático (T=0)
-            float tVal = (hologramaMaxZ - cache.originalRootPos.z) / lengthZ;
-            Vector3 nuevaPosRoot = cache.originalRootPos;
-            nuevaPosRoot.x += curvaturaActual * (tVal * tVal);
-
-            cache.transform.position = rootTransform.TransformPoint(nuevaPosRoot);
-
-            // Derivada de la parábola invertida para que la rotación también se anule en el extremo estático (Salida, t=0).
-            float slopeExtra = (2f * curvaturaActual * tVal) / lengthZ;
-            float anguloExtra = Mathf.Atan(slopeExtra) * Mathf.Rad2Deg;
-
-            // Se calcula y aplica la rotación dinamica desde la Salida fija hacia la Entrada curvada.
-            Quaternion rotacionDinamicaRoot = Quaternion.Euler(0, anguloExtra, 0) * cache.originalRootRot;
-            cache.transform.rotation = rootTransform.rotation * rotacionDinamicaRoot;
+            cache.transform.position = rootTransform.TransformPoint(forma.Deformar(cache.originalRootPos));
+            cache.transform.rotation = rootTransform.rotation * (forma.GiroExtra(cache.originalRootPos.z) * cache.originalRootRot);
         }
     }
 
     void AplicarCurvaturaAObjetoReal(GameObject estructuraReal)
     {
-        MeshFilter[] mfs = estructuraReal.GetComponentsInChildren<MeshFilter>();
-        float lengthZ = hologramaMaxZ - hologramaMinZ;
-        Transform rootTransform = estructuraReal.transform;
-
-        foreach (MeshFilter mf in mfs)
-        {
-            Mesh clon = Instantiate(mf.sharedMesh);
-            Vector3[] verts = clon.vertices;
-            Transform mfTransform = mf.transform;
-
-            for (int j = 0; j < verts.Length; j++)
-            {
-                Vector3 vMundo = mfTransform.TransformPoint(verts[j]);
-                Vector3 vRoot = rootTransform.InverseTransformPoint(vMundo);
-
-                // Aplicar el mismo cálculo inverso para la malla del objeto real.
-                float t = (hologramaMaxZ - vRoot.z) / lengthZ;
-                vRoot.x += curvaturaActual * (t * t);
-
-                vMundo = rootTransform.TransformPoint(vRoot);
-                verts[j] = mfTransform.InverseTransformPoint(vMundo);
-            }
-            clon.vertices = verts;
-            clon.RecalculateNormals();
-            clon.RecalculateBounds();
-            mf.mesh = clon;
-
-            MeshCollider mc = mf.GetComponent<MeshCollider>();
-            if (mc != null)
-            {
-                mc.sharedMesh = clon;
-            }
-            else
-            {
-                // Una caja no se puede curvar: se quedaba recta sobresaliendo de la curva y atrapaba las piedras.
-                // Se sustituye por un MeshCollider con la malla ya curvada.
-                BoxCollider caja = mf.GetComponent<BoxCollider>();
-                if (caja != null && !caja.isTrigger)
-                {
-                    MeshCollider curvado = mf.gameObject.AddComponent<MeshCollider>();
-                    curvado.sharedMesh = clon;
-                    curvado.sharedMaterial = caja.sharedMaterial;
-                    caja.enabled = false;
-                    Destroy(caja);
-                }
-            }
-        }
-
-        // La cinta transportadora usa estos datos para empujar siguiendo la curva.
-        CurvaturaRampa datosCurva = estructuraReal.AddComponent<CurvaturaRampa>();
-        datosCurva.curvatura = curvaturaActual;
-        datosCurva.minZ = hologramaMinZ;
-        datosCurva.maxZ = hologramaMaxZ;
-
-        Transform[] hijos = estructuraReal.GetComponentsInChildren<Transform>();
-        foreach (Transform t in hijos)
-        {
-            if (t.CompareTag("ConectorSalida") || t.CompareTag("ConectorEntrada") ||
-                t.CompareTag("RailRampa") || t.CompareTag("ConectorParedSalida") ||
-                t.CompareTag("ConectorParedEntrada") || t.name.Contains("PuntoConexion"))
-            {
-                Vector3 origPosRoot = rootTransform.InverseTransformPoint(t.position);
-                // Mismo cálculo inverso para los conectores reales.
-                float tVal = (hologramaMaxZ - origPosRoot.z) / lengthZ;
-
-                origPosRoot.x += curvaturaActual * (tVal * tVal);
-                t.position = rootTransform.TransformPoint(origPosRoot);
-
-                float slopeExtra = (2f * curvaturaActual * tVal) / lengthZ;
-                float anguloExtra = Mathf.Atan(slopeExtra) * Mathf.Rad2Deg;
-
-                Quaternion originalRootRot = Quaternion.Inverse(rootTransform.rotation) * t.rotation;
-                Quaternion rotacionDinamicaRoot = Quaternion.Euler(0, anguloExtra, 0) * originalRootRot;
-                t.rotation = rootTransform.rotation * rotacionDinamicaRoot;
-            }
-        }
+        // Misma deformación que el holograma (y que al cargar la partida): mallas, colisiones y conectores.
+        CurvaturaRampa.Aplicar(estructuraReal, FormaActual());
     }
     // ========================================================
 
+    // ========================================================
+    // PAREDES SOBRE RAMPAS DEFORMADAS
+    // ========================================================
+    // El holograma ya está en la pose que tendría con la rampa recta (ColocarEnConector): se deforma su malla con la
+    // misma forma que la rampa. Al soltarlo del raíl vuelve a su malla recta.
+    void ActualizarParedSobreRampa()
+    {
+        if (hologramaActual == null) return;
+
+        CurvaturaRampa rampa = railParedObjetivo != null && hologramaActual.activeSelf
+            ? railParedObjetivo.GetComponentInParent<CurvaturaRampa>()
+            : null;
+
+        if (rampa == null || rampa.forma.EsRecta)
+        {
+            if (paredDeformada) RestaurarMallasPared();
+            return;
+        }
+
+        if (paredMeshFilters == null)
+        {
+            paredMeshFilters = hologramaActual.GetComponentsInChildren<MeshFilter>(true);
+            paredVertsOriginales = new Vector3[paredMeshFilters.Length][];
+            for (int i = 0; i < paredMeshFilters.Length; i++)
+            {
+                if (paredMeshFilters[i].sharedMesh == null) continue;
+                // Subdividida en todas direcciones (puede acabar en raíles de rampas que van hacia cualquier lado).
+                Mesh clon = CurvaturaRampa.Subdividir(paredMeshFilters[i].sharedMesh, paredMeshFilters[i].transform,
+                                                      Vector3.zero, CurvaturaRampa.pasoSubdivision);
+                paredMeshFilters[i].mesh = clon;
+                paredVertsOriginales[i] = clon.vertices;
+            }
+        }
+
+        Transform raiz = rampa.transform;
+        FormaRampa forma = rampa.forma;
+
+        for (int i = 0; i < paredMeshFilters.Length; i++)
+        {
+            MeshFilter mf = paredMeshFilters[i];
+            Vector3[] orig = paredVertsOriginales[i];
+            if (mf == null || orig == null) continue;
+
+            Transform mfTransform = mf.transform;
+            Vector3[] verts = new Vector3[orig.Length];
+            for (int j = 0; j < orig.Length; j++)
+            {
+                Vector3 vRampa = raiz.InverseTransformPoint(mfTransform.TransformPoint(orig[j]));
+                verts[j] = mfTransform.InverseTransformPoint(raiz.TransformPoint(forma.Deformar(vRampa)));
+            }
+
+            Mesh m = mf.mesh;
+            m.vertices = verts;
+            m.RecalculateNormals();
+            m.RecalculateBounds();
+        }
+
+        paredDeformada = true;
+    }
+
+    void RestaurarMallasPared()
+    {
+        paredDeformada = false;
+        if (paredMeshFilters == null) return;
+
+        for (int i = 0; i < paredMeshFilters.Length; i++)
+        {
+            MeshFilter mf = paredMeshFilters[i];
+            if (mf == null || paredVertsOriginales[i] == null) continue;
+            Mesh m = mf.mesh;
+            m.vertices = paredVertsOriginales[i];
+            m.RecalculateNormals();
+            m.RecalculateBounds();
+        }
+    }
+
     void ManejarPosicionamientoYMagnetismo()
     {
+        railParedObjetivo = null;
         Ray rayo = camaraPrincipal.ScreenPointToRay(Input.mousePosition);
         RaycastHit hit;
         bool apuntandoValido = false;
@@ -790,8 +970,17 @@ public class SistemaConstruccion : MonoBehaviour
         {
             if (hitConector.collider.CompareTag("RailRampa"))
             {
-                hologramaActual.transform.position = hitConector.transform.position;
-                hologramaActual.transform.rotation = hitConector.transform.rotation * Quaternion.Euler(-90f, 0f, 0f);
+                // En una rampa deformada, la pared se pone donde estaría el raíl con la rampa recta
+                // y después se deforma con la misma forma (ActualizarParedSobreRampa), así sigue la curva entera.
+                Transform rail = hitConector.transform;
+                Vector3 posicionRail = rail.position;
+                Quaternion rotacionRail = rail.rotation;
+                CurvaturaRampa rampa = rail.GetComponentInParent<CurvaturaRampa>();
+                if (rampa != null && !rampa.forma.EsRecta && rampa.PoseRecta(rail, out posicionRail, out rotacionRail))
+                    railParedObjetivo = rail;
+
+                hologramaActual.transform.position = posicionRail;
+                hologramaActual.transform.rotation = rotacionRail * Quaternion.Euler(-90f, 0f, 0f);
             }
             else
             {
@@ -1047,6 +1236,7 @@ public class SistemaConstruccion : MonoBehaviour
         m.SetFloat("_Lineas", lineasHolograma);
         m.SetFloat("_Banda", bandaHolograma);
         m.SetFloat("_Plano", 0f);
+        m.SetFloat("_AlfaVertice", 0f); // los colores de vértice de los modelos no deben recortar el holograma
     }
 
     // Cambia todo el holograma al material de "se puede" o "no se puede" construir.
@@ -1153,9 +1343,15 @@ public class SistemaConstruccion : MonoBehaviour
                 }
 
                 // APLICAR LA CURVA A LA ESTRUCTURA REAL Y AL MESH COLLIDER
-                if (actual.tipo == TipoEdificio.Rampa && curvaturaActual != 0f)
+                if (actual.tipo == TipoEdificio.Rampa && (curvaturaActual != 0f || HayDoblez()))
                 {
                     AplicarCurvaturaAObjetoReal(nuevaEstructura);
+                }
+
+                // Pared en el raíl de una rampa deformada: misma forma que la rampa (el holograma ya estaba en la pose recta).
+                if (actual.tipo == TipoEdificio.Pared && estaImantado && imanApuntado != null && imanApuntado.CompareTag("RailRampa"))
+                {
+                    CurvaturaRampa.AdaptarPared(nuevaEstructura, imanApuntado.transform);
                 }
 
                 float finAnimacion = repetirSubidaPiedrasTras;
@@ -1187,6 +1383,10 @@ public class SistemaConstruccion : MonoBehaviour
                         ? curvaturaActual
                         : 0f
                 );
+
+                // El doblez vertical (adaptación al terreno) y el extremo fijo de la curva también se guardan en la partida.
+                if (actual.tipo == TipoEdificio.Rampa)
+                    id.AsignarDoblez(doblezAltura, doblezPendiente, doblezZFijo, doblezZLibre);
 
 
                 if (estaImantado && imanApuntado != null)
@@ -1294,6 +1494,54 @@ public class EdificioConstruido : MonoBehaviour
     public string IdPersistente => idPersistente;
     public int VariantePrefab => variantePrefab;
     public float CurvaturaRampa => curvaturaRampa;
+
+    // Doblez vertical de una rampa adaptada al terreno (ver FormaRampa). Todo a 0 = rampa sin doblar.
+    [SerializeField, HideInInspector] private float doblezAltura;
+    [SerializeField, HideInInspector] private float doblezPendiente;
+    [SerializeField, HideInInspector] private float doblezZFijo;
+    [SerializeField, HideInInspector] private float doblezZLibre;
+
+    public float DoblezAltura => doblezAltura;
+    public float DoblezPendiente => doblezPendiente;
+    public float DoblezZFijo => doblezZFijo;
+    public float DoblezZLibre => doblezZLibre;
+    public bool TieneDoblez => doblezAltura != 0f || doblezPendiente != 0f;
+
+    // Guarda el doblez con el que se construyó (o se cargó) la rampa. Solo las rampas pueden tenerlo.
+    public void AsignarDoblez(float altura, float pendiente, float zFijo, float zLibre)
+    {
+        if (!EsFinito(altura) || !EsFinito(pendiente) || !EsFinito(zFijo) || !EsFinito(zLibre))
+            throw new System.ArgumentException("Doblez de rampa invalido.");
+
+        bool hayDoblez = altura != 0f || pendiente != 0f;
+        if (hayDoblez && tipo != SistemaConstruccion.TipoEdificio.Rampa)
+            throw new System.ArgumentException("Un edificio que no es rampa no puede tener doblez.");
+        if (hayDoblez && Mathf.Abs(zLibre - zFijo) < 0.0001f)
+            throw new System.ArgumentException("Doblez de rampa sin longitud.");
+
+        doblezAltura = altura;
+        doblezPendiente = pendiente;
+        doblezZFijo = zFijo;
+        doblezZLibre = zLibre;
+    }
+
+    static bool EsFinito(float v) => !float.IsNaN(v) && !float.IsInfinity(v);
+
+    // Forma completa de la rampa (los límites en z salen de sus conectores).
+    public FormaRampa CalcularForma()
+    {
+        global::CurvaturaRampa.CalcularLimitesZ(gameObject, out float minZ, out float maxZ);
+        return new FormaRampa
+        {
+            curvatura = curvaturaRampa,
+            minZ = minZ,
+            maxZ = maxZ,
+            doblezAltura = doblezAltura,
+            doblezPendiente = doblezPendiente,
+            doblezZFijo = doblezZFijo,
+            doblezZLibre = doblezZLibre
+        };
+    }
 
     // =========================================
     // REGISTRAR EDIFICIO NUEVO

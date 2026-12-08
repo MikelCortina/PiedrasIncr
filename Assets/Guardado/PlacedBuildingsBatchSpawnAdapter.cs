@@ -69,15 +69,6 @@ public static class PlacedBuildingsBatchSpawnAdapter
                     edificio.tipo
                 );
 
-            if (edificio.curvaturaRampa != 0f)
-            {
-                throw new InvalidOperationException(
-                    "Todavia no se pueden reconstruir " +
-                    "rampas curvadas. ID=" +
-                    edificio.idPersistente
-                );
-            }
-
             ComprobarPrefab(
                 sistema,
                 tipo,

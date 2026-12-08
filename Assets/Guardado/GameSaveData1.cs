@@ -280,6 +280,13 @@ public sealed class PlacedBuildingSaveData
     public int variantePrefab;
     public float curvaturaRampa;
 
+    // Doblez vertical de la rampa (adaptación al terreno). Todo a 0 = sin doblar
+    // (las partidas antiguas no los tienen y se cargan rectas, como se construyeron).
+    public float doblezAltura;
+    public float doblezPendiente;
+    public float doblezZFijo;
+    public float doblezZLibre;
+
     // Posicion global
     public float positionX;
     public float positionY;
