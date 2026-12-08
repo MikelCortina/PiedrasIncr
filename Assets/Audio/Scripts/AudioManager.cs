@@ -13,6 +13,13 @@ namespace PiedrasIncr.Audio
         public bool IsPlaying => AudioManager.IsPlaying(this);
         public void Stop(float fundido = -1f) => AudioManager.Stop(this, fundido);
         public void SetVolume(float volumen) => AudioManager.SetVolume(this, volumen);
+
+        /// <summary>Segundo del clip por el que va (-1 si ya no suena). Asignarlo salta a ese punto (sincronizar con animaciones).</summary>
+        public float Tiempo
+        {
+            get => AudioManager.GetTime(this);
+            set => AudioManager.SetTime(this, value);
+        }
     }
 
     [DefaultExecutionOrder(-1000)]
@@ -106,6 +113,37 @@ namespace PiedrasIncr.Audio
                 v.multiplicador = Mathf.Max(0f, volumen);
                 AplicarVolumen(v);
             }
+        }
+
+        /// <summary>
+        /// Para sonidos en bucle que dependen de un estado (aspiradora, motor...): llamalo cada frame.
+        /// Arranca el sonido pegado a 'objetivo' cuando 'activo' pasa a true y lo para (con su fade out) cuando pasa a false.
+        /// </summary>
+        public static void MantenerBucle(ref AudioHandle handle, string nombre, bool activo, Transform objetivo)
+        {
+            bool suena = handle.IsPlaying;
+
+            if (activo && !suena)
+                handle = objetivo != null ? PlayAttached(nombre, objetivo) : Play(nombre);
+            else if (!activo && suena)
+                handle.Stop();
+        }
+
+        /// <summary>Segundo del clip por el que va el sonido. -1 si ya no suena.</summary>
+        public static float GetTime(AudioHandle handle)
+        {
+            if (instancia != null && instancia.porId.TryGetValue(handle.Id, out Voz v) && v.fuente.clip != null)
+                return v.fuente.time;
+            return -1f;
+        }
+
+        /// <summary>Salta a un segundo del clip (para mantener un sonido sincronizado con una animacion).</summary>
+        public static void SetTime(AudioHandle handle, float segundos)
+        {
+            if (instancia == null || !instancia.porId.TryGetValue(handle.Id, out Voz v) || v.fuente.clip == null)
+                return;
+
+            v.fuente.time = Mathf.Clamp(segundos, 0f, Mathf.Max(0f, v.fuente.clip.length - 0.01f));
         }
 
         /// <summary>Pone musica en bucle, con fundido cruzado si ya sonaba otra.</summary>

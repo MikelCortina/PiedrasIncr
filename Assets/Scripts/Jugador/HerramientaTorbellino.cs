@@ -1,5 +1,6 @@
 using UnityEngine;
 using System.Collections.Generic;
+using PiedrasIncr.Audio;
 
 [System.Serializable]
 public struct PiezaGiratoria
@@ -357,8 +358,14 @@ public class HerramientaTorbellino : MonoBehaviour
         }
     }
 
+    private AudioHandle sonidoTorbellino;
+
     void Update()
     {
+        // PLACEHOLDER: bucle mientras el torbellino está activo con el clic mantenido (igual que los neones).
+        AudioManager.MantenerBucle(ref sonidoTorbellino, Sonidos.PH_HerramientaTorbellino,
+                                   equipada && torbellinoActivo && Input.GetMouseButton(0) && Time.timeScale > 0f, transform);
+
         if (equipada)
         {
             ActualizarAnimacionModelo();

@@ -272,7 +272,7 @@ public class SistemaPatada : MonoBehaviour
         }
 
         if (golpeReal)
-            AudioManager.Play("Patada", transform.position);
+            AudioManager.Play(Sonidos.Patada, transform.position);
     }
 
     private void ReproducirEfectosPatada(Vector3 puntoImpacto)
@@ -283,7 +283,7 @@ public class SistemaPatada : MonoBehaviour
             particulasPatada.Play();
         }
 
-        AudioManager.Play("Patada", puntoImpacto);
+        AudioManager.Play(Sonidos.Patada, puntoImpacto);
     }
 
     private void OnDrawGizmosSelected()

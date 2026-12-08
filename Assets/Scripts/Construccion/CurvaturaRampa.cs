@@ -4,7 +4,8 @@ using UnityEngine;
 // Forma de una rampa deformada, en espacio de su raíz (unidades locales).
 // Hay un extremo fijo (zFijo: el conector enganchado, o la Salida si se colocó suelta) y uno libre (zLibre).
 // Con u = (z − zFijo) / (zLibre − zFijo), la línea central de la rampa pasa por:
-//   x = curvatura · u²                                         (curva lateral)
+//   en horizontal, un arco de circunferencia que gira giroGrados en total sin cambiar la longitud de la rampa
+//   (N rampas de 360/N grados cierran un círculo); las partidas antiguas usan x = curvatura · u² (parábola)
 //   y = doblezAltura·(3u²−2u³) + doblezPendiente·(u³−u²)      (doblez vertical, adaptación al terreno)
 // y cada sección se gira para quedar perpendicular a esa línea (no se cizalla): así los extremos quedan
 // rectos respecto a la dirección de la rampa y casan sin cuñas con la siguiente.
@@ -13,6 +14,8 @@ using UnityEngine;
 public struct FormaRampa
 {
     public float curvatura;
+    // Giro total de la curva lateral, en grados (arco de circunferencia).
+    public float giroGrados;
     public float minZ;
     public float maxZ;
 
@@ -21,11 +24,74 @@ public struct FormaRampa
     public float doblezZFijo;
     public float doblezZLibre;
 
+    // Perfil vertical siguiendo el terreno: altura (unidades locales, eje y de la raíz) en u = k/N, k = 1..N.
+    // En u = 0 vale 0 con pendiente 0 (la junta no se mueve). Si hay perfil, sustituye a doblezAltura/doblezPendiente
+    // (que quedan para las partidas antiguas). Entre muestras se interpola con un spline cúbico sin rebotes.
+    public float[] perfil;
+
     // Escala de la raíz: la deformación se hace en metros para que las secciones giren sin estirarse.
     public Vector3 escala;
 
-    public bool TieneCurva => Mathf.Abs(curvatura) > 0.0001f;
-    public bool TieneDoblez => Mathf.Abs(doblezAltura) > 0.001f || Mathf.Abs(doblezPendiente) > 0.001f;
+    public bool HayPerfil => perfil != null && perfil.Length > 0;
+    public bool TieneCurva => Mathf.Abs(curvatura) > 0.0001f || Mathf.Abs(giroGrados) > 0.001f;
+    public bool TieneDoblez => HayPerfil ? PerfilNoNulo() : (Mathf.Abs(doblezAltura) > 0.001f || Mathf.Abs(doblezPendiente) > 0.001f);
+
+    bool PerfilNoNulo()
+    {
+        foreach (float v in perfil) if (Mathf.Abs(v) > 0.001f) return true;
+        return false;
+    }
+
+    // Valor del perfil en el nudo j (0..N): el nudo 0 es el extremo fijo.
+    float Nudo(int j) => j <= 0 ? 0f : perfil[Mathf.Min(j, perfil.Length) - 1];
+
+    // Pendiente (por nudo) en el nudo j: 0 en el fijo, sin rebotes (si sube y luego baja, 0; limitada como Fritsch-Carlson). Junto a un tramo llano no se anula: así el paso de cuesta a llano no se cierra de golpe.
+    float TangenteNudo(int j)
+    {
+        int n = perfil.Length;
+        if (j <= 0) return 0f;
+        if (j >= n) return Nudo(n) - Nudo(n - 1);
+        float d0 = Nudo(j) - Nudo(j - 1), d1 = Nudo(j + 1) - Nudo(j);
+        if (d0 * d1 < 0f) return 0f;
+        float t = 0.5f * (d0 + d1);
+        float lim = 3f * Mathf.Min(Mathf.Abs(d0), Mathf.Abs(d1));
+        return Mathf.Sign(t) * Mathf.Min(Mathf.Abs(t), lim);
+    }
+
+    // Altura del perfil y su derivada respecto a u.
+    void EvaluarPerfil(float u, out float y, out float dyDu)
+    {
+        int n = perfil.Length;
+        if (u >= 1f)
+        {
+            float tf = TangenteNudo(n) * n;
+            y = Nudo(n) + tf * (u - 1f);
+            dyDu = tf;
+            return;
+        }
+        float t = u * n;
+        int i = Mathf.Clamp(Mathf.FloorToInt(t), 0, n - 1);
+        float s = t - i;
+        float y0 = Nudo(i), y1 = Nudo(i + 1), m0 = TangenteNudo(i), m1 = TangenteNudo(i + 1);
+        float s2 = s * s, s3 = s2 * s;
+        y = (2f * s3 - 3f * s2 + 1f) * y0 + (s3 - 2f * s2 + s) * m0 + (-2f * s3 + 3f * s2) * y1 + (s3 - s2) * m1;
+        float dyDs = (6f * s2 - 6f * s) * y0 + (3f * s2 - 4f * s + 1f) * m0 + (-6f * s2 + 6f * s) * y1 + (3f * s2 - 2f * s) * m1;
+        dyDu = dyDs * n;
+    }
+    // Mayor |dy/du| del perfil (unidades locales por u), muestreado a lo largo de la rampa.
+    public float MaxDerivadaPerfil()
+    {
+        if (!HayPerfil) return 0f;
+        float max = 0f;
+        int pasos = perfil.Length * 8;
+        for (int i = 0; i <= pasos; i++)
+        {
+            EvaluarPerfil(Mathf.Min((float)i / pasos, 0.9999f), out _, out float d);
+            max = Mathf.Max(max, Mathf.Abs(d));
+        }
+        return max;
+    }
+
     public bool EsRecta => !TieneCurva && !TieneDoblez;
 
     // Extremos fijo y libre. Las partidas antiguas no guardan el extremo fijo: la curva quedaba fija en la Salida (maxZ).
@@ -43,41 +109,88 @@ public struct FormaRampa
                            Mathf.Abs(s.z) > 1e-5f ? Mathf.Abs(s.z) : 1f);
     }
 
-    // Línea central (unidades locales) y su derivada respecto a z, en una z local.
-    void Centro(float z, out float x, out float y, out float dx, out float dy)
+    // Línea central en metros (marco de rotación de la raíz) y su derivada respecto a u, en una z local.
+    // La derivada apunta del extremo fijo al libre. conVertical=false: solo la parte horizontal (para buscar el suelo).
+    void CentroMetros(float z, Vector3 s, bool conVertical, out Vector3 c, out Vector3 d)
     {
-        x = y = dx = dy = 0f;
         Extremos(out float zFijo, out float zLibre);
         float L = zLibre - zFijo;
-        if (Mathf.Abs(L) < 0.0001f) return;
-
-        float u = (z - zFijo) / L;
-        if (u <= 0f) return;
-
-        float a = doblezAltura, m = doblezPendiente, c = curvatura;
-        if (u >= 1f)
+        if (Mathf.Abs(L) < 0.0001f)
         {
-            float e = u - 1f;
-            x = c + 2f * c * e;
-            y = a + m * e;
-            dx = 2f * c / L;
-            dy = m / L;
+            c = new Vector3(0f, 0f, s.z * z);
+            d = new Vector3(0f, 0f, s.z);
             return;
         }
 
-        float u2 = u * u, u3 = u2 * u;
-        x = c * u2;
-        y = a * (3f * u2 - 2f * u3) + m * (u3 - u2);
-        dx = 2f * c * u / L;
-        dy = (a * (6f * u - 6f * u2) + m * (3f * u2 - 2f * u)) / L;
+        float Lm = L * s.z;
+        float u = (z - zFijo) / L;
+        if (u <= 0f)
+        {
+            c = new Vector3(0f, 0f, s.z * z);
+            d = new Vector3(0f, 0f, Lm);
+            return;
+        }
+
+        float uc = Mathf.Min(u, 1f);
+        float signo = Mathf.Sign(Lm), A = Mathf.Abs(Lm);
+
+        // Arco de circunferencia: la longitud de la rampa se conserva y gira giroGrados en total.
+        float phi = giroGrados * Mathf.Deg2Rad;
+        float theta = phi * uc;
+        float senoRel, versoRel; // sin(θ)/φ y (1−cos θ)/φ
+        if (Mathf.Abs(phi) < 1e-5f) { senoRel = uc; versoRel = 0.5f * phi * uc * uc; }
+        else { senoRel = Mathf.Sin(theta) / phi; versoRel = (1f - Mathf.Cos(theta)) / phi; }
+
+        float x = A * versoRel;
+        float zm = zFijo * s.z + signo * A * senoRel;
+        float dx = A * Mathf.Sin(theta);
+        float dz = signo * A * Mathf.Cos(theta);
+
+        // Curva lateral antigua (parábola, partidas anteriores): x = curvatura·u² en unidades locales.
+        x += s.x * curvatura * uc * uc;
+        dx += s.x * 2f * curvatura * uc;
+
+        float y = 0f, dy = 0f;
+        if (conVertical)
+        {
+            if (HayPerfil)
+            {
+                EvaluarPerfil(uc, out y, out dy);
+            }
+            else
+            {
+                float a = doblezAltura, m = doblezPendiente;
+                float u2 = uc * uc, u3 = u2 * uc;
+                y = a * (3f * u2 - 2f * u3) + m * (u3 - u2);
+                dy = a * (6f * uc - 6f * u2) + m * (3f * u2 - 2f * uc);
+            }
+            y *= s.y;
+            dy *= s.y;
+        }
+
+        c = new Vector3(x, y, zm);
+        d = new Vector3(dx, dy, dz);
+
+        // Más allá del extremo libre sigue recta con la dirección final.
+        if (u > 1f) c += d * (u - 1f);
     }
 
-    // Tangente (dirección de la rampa) y "arriba" de la sección, en el marco de rotación de la raíz (sin escala).
-    void Marco(float z, Vector3 s, out Vector3 centroMetros, out Vector3 tangente, out Vector3 derecha, out Vector3 arriba)
+    public FormaRampa Copia()
     {
-        Centro(z, out float x, out float y, out float dx, out float dy);
-        centroMetros = new Vector3(s.x * x, s.y * y, s.z * z);
-        tangente = new Vector3(s.x * dx, s.y * dy, s.z).normalized;
+        FormaRampa c = this;
+        if (perfil != null) c.perfil = (float[])perfil.Clone();
+        return c;
+    }
+
+    // Tangente (hacia +z de la raíz cuando la rampa es recta) y "arriba" de la sección, en el marco de rotación de la raíz.
+    void Marco(float z, Vector3 s, bool conVertical, out Vector3 centroMetros, out Vector3 tangente, out Vector3 derecha, out Vector3 arriba)
+    {
+        CentroMetros(z, s, conVertical, out centroMetros, out Vector3 d);
+        Extremos(out float zFijo, out float zLibre);
+        float signo = zLibre - zFijo < 0f ? -1f : 1f;
+        tangente = d * signo;
+        if (tangente.sqrMagnitude < 1e-10f) tangente = Vector3.forward;
+        tangente.Normalize();
         derecha = Vector3.Cross(Vector3.up, tangente);
         if (derecha.sqrMagnitude < 1e-8f) derecha = Vector3.right;
         derecha.Normalize();
@@ -88,24 +201,26 @@ public struct FormaRampa
     {
         if (EsRecta) return pRoot;
         Vector3 s = Escala();
-        Marco(pRoot.z, s, out Vector3 centro, out _, out Vector3 derecha, out Vector3 arriba);
+        Marco(pRoot.z, s, true, out Vector3 centro, out _, out Vector3 derecha, out Vector3 arriba);
         Vector3 q = centro + derecha * (pRoot.x * s.x) + arriba * (pRoot.y * s.y);
         return new Vector3(q.x / s.x, q.y / s.y, q.z / s.z);
     }
 
-    // Solo la curva lateral (sin girar secciones): dónde queda la línea central en el extremo, para buscar el suelo.
+    // Solo la curva lateral (sin doblez vertical): dónde queda un punto con la rampa curvada en horizontal, para buscar el suelo.
     public Vector3 CurvarLateral(Vector3 pRoot)
     {
-        Centro(pRoot.z, out float x, out _, out _, out _);
-        pRoot.x += x;
-        return pRoot;
+        if (!TieneCurva) return pRoot;
+        Vector3 s = Escala();
+        Marco(pRoot.z, s, false, out Vector3 centro, out _, out Vector3 derecha, out _);
+        Vector3 q = centro + derecha * (pRoot.x * s.x) + Vector3.up * (pRoot.y * s.y);
+        return new Vector3(q.x / s.x, q.y / s.y, q.z / s.z);
     }
 
     // Giro extra (en el marco de rotación de la raíz) de lo que hay en una z: sigue la tangente de la rampa.
     public Quaternion GiroExtra(float z)
     {
         if (EsRecta) return Quaternion.identity;
-        Marco(z, Escala(), out _, out Vector3 tangente, out _, out Vector3 arriba);
+        Marco(z, Escala(), true, out _, out Vector3 tangente, out _, out Vector3 arriba);
         return Quaternion.LookRotation(tangente, arriba);
     }
 }
@@ -244,10 +359,10 @@ public class CurvaturaRampa : MonoBehaviour
 
         CurvaturaRampa datos = estructura.GetComponent<CurvaturaRampa>();
         if (datos == null) datos = estructura.AddComponent<CurvaturaRampa>();
-        datos.forma = forma;
+        datos.forma = forma.Copia();
         datos.posesOriginales.Clear();
 
-        DeformarMallas(estructura, raiz, forma);
+        DeformarMallas(estructura, raiz, forma, true);
 
         foreach (Transform t in estructura.GetComponentsInChildren<Transform>(true))
         {

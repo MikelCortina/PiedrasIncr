@@ -1,5 +1,6 @@
 using System.Collections;
 using UnityEngine;
+using PiedrasIncr.Audio;
 
 public class VentiladorPiedras : MonoBehaviour
 {
@@ -64,6 +65,28 @@ public class VentiladorPiedras : MonoBehaviour
         velocidadActualAspas = velocidadRotacionAspas * (empujando ? 1f : -1f) * multiplicadorVisual;
 
         AplicarEstadoVisual(true);
+    }
+
+    // PLACEHOLDER: zumbido del ventilador en bucle mientras existe. En Start (no en Awake) para que el holograma
+    // de construcción, que se genera del prefab real quitándole los scripts, no llegue a sonar.
+    private AudioHandle sonidoMotor;
+    private bool sonidoIniciado;
+
+    private void Start()
+    {
+        sonidoIniciado = true;
+        sonidoMotor = AudioManager.PlayAttached(Sonidos.PH_VentiladorBucle, transform);
+    }
+
+    private void OnEnable()
+    {
+        if (sonidoIniciado && !sonidoMotor.IsPlaying)
+            sonidoMotor = AudioManager.PlayAttached(Sonidos.PH_VentiladorBucle, transform);
+    }
+
+    private void OnDisable()
+    {
+        sonidoMotor.Stop();
     }
 
     private void Update()

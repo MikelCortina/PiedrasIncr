@@ -2,9 +2,9 @@ using UnityEngine;
 using UnityEngine.UI;
 using UnityEngine.Video;
 
-// Reproduce el vídeo del título (WebM VP8 con transparencia y el zumbido del LED) en la RawImage del Canvas.
-// El volumen sigue a la transparencia de la RawImage, así el sonido se desvanece junto con el fundido
-// de CambioCamaraIntro, y se para solo cuando la intro desactiva el objeto.
+// Reproduce el vídeo del título (WebM VP8 con transparencia) en la RawImage del Canvas.
+// El vídeo va sin sonido: su pista (ruido de radio) se ignora y el audio de la intro lo pone
+// CambioCamaraIntro con el AudioManager (Intro_Animacion), que empieza en cuanto este logo es visible.
 [RequireComponent(typeof(RawImage))]
 public class TituloVideoLED : MonoBehaviour
 {
@@ -12,14 +12,12 @@ public class TituloVideoLED : MonoBehaviour
     public VideoClip video;
     [Tooltip("Repite el vídeo mientras el título siga en pantalla")]
     public bool enBucle = true;
-    [Tooltip("Volumen del zumbido del LED")]
-    [Range(0f, 1f)] public float volumen = 1f;
-    [Tooltip("El volumen baja a la vez que la transparencia de la imagen (fundidos de la intro)")]
-    public bool volumenSigueTransparencia = true;
 
     private RawImage imagen;
     private VideoPlayer reproductor;
-    private AudioSource sonido;
+
+    /// <summary>True desde que el vídeo está en pantalla (primer fotograma listo).</summary>
+    public bool Visible => imagen != null && imagen.enabled && imagen.texture != null;
 
     private void Awake()
     {
@@ -28,12 +26,13 @@ public class TituloVideoLED : MonoBehaviour
         // Sin textura la RawImage pintaría un recuadro blanco hasta que el vídeo esté listo.
         imagen.enabled = false;
 
-        sonido = GetComponent<AudioSource>();
-        if (sonido == null)
-            sonido = gameObject.AddComponent<AudioSource>();
-
-        sonido.playOnAwake = false;
-        sonido.spatialBlend = 0f;
+        // Por si el objeto aún tiene la AudioSource que usaba antes el vídeo: que no suene nada.
+        AudioSource fuenteAntigua = GetComponent<AudioSource>();
+        if (fuenteAntigua != null)
+        {
+            fuenteAntigua.playOnAwake = false;
+            fuenteAntigua.Stop();
+        }
 
         reproductor = GetComponent<VideoPlayer>();
         if (reproductor == null)
@@ -44,8 +43,7 @@ public class TituloVideoLED : MonoBehaviour
         reproductor.clip = video;
         reproductor.isLooping = enBucle;
         reproductor.renderMode = VideoRenderMode.APIOnly;
-        reproductor.audioOutputMode = VideoAudioOutputMode.AudioSource;
-        reproductor.SetTargetAudioSource(0, sonido);
+        reproductor.audioOutputMode = VideoAudioOutputMode.None;
         reproductor.prepareCompleted += AlPrepararVideo;
     }
 
@@ -71,10 +69,5 @@ public class TituloVideoLED : MonoBehaviour
         imagen.texture = preparado.texture;
         imagen.enabled = true;
         preparado.Play();
-    }
-
-    private void Update()
-    {
-        sonido.volume = volumen * (volumenSigueTransparencia ? imagen.color.a : 1f);
     }
 }

@@ -27814,7 +27814,7 @@ MonoBehaviour:
   ejeGiroLocal: {x: 0, y: 0, z: -1}
   invertirGiroVisual: 0
   velocidadRetorno: 60
-  multiplicadorVelocidadApertura: 4
+  multiplicadorVelocidadApertura: 1
   mangueraRequerida: {fileID: 0}
   textoMangueraDesconectada: CONECTA LA MANGUERA PRIMERO
   duracionAvisoBloqueo: 1.5

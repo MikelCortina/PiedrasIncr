@@ -140,12 +140,18 @@ public static class PlacedBuildingsSpawnAdapter
                 datos.doblezAltura,
                 datos.doblezPendiente,
                 datos.doblezZFijo,
-                datos.doblezZLibre
+                datos.doblezZLibre,
+                datos.doblezPerfil,
+                datos.giroRampa
             );
 
             FormaRampa forma = edificio.CalcularForma();
             if (!forma.EsRecta)
                 CurvaturaRampa.Aplicar(objeto, forma);
+
+            // Rampas que van por el aire: sus soportes no se guardan, se vuelven a crear.
+            if (edificio.tipo == SistemaConstruccion.TipoEdificio.Rampa)
+                SoportesRampa.Generar(objeto);
 
             return edificio;
         }
@@ -266,7 +272,10 @@ public static class PlacedBuildingsSpawnAdapter
     {
         if (!edificio.TieneDoblez &&
             datos.doblezAltura == 0f &&
-            datos.doblezPendiente == 0f)
+            datos.doblezPendiente == 0f &&
+            !EdificioConstruido.PerfilNoNulo(datos.doblezPerfil) &&
+            edificio.GiroRampa == 0f &&
+            datos.giroRampa == 0f)
         {
             return true;
         }
@@ -275,7 +284,18 @@ public static class PlacedBuildingsSpawnAdapter
             Mathf.Approximately(edificio.DoblezAltura, datos.doblezAltura) &&
             Mathf.Approximately(edificio.DoblezPendiente, datos.doblezPendiente) &&
             Mathf.Approximately(edificio.DoblezZFijo, datos.doblezZFijo) &&
-            Mathf.Approximately(edificio.DoblezZLibre, datos.doblezZLibre);
+            Mathf.Approximately(edificio.DoblezZLibre, datos.doblezZLibre) &&
+            Mathf.Approximately(edificio.GiroRampa, datos.giroRampa) &&
+            MismoPerfil(edificio.DoblezPerfil, datos.doblezPerfil);
+    }
+
+    static bool MismoPerfil(float[] a, float[] b)
+    {
+        int na = a != null ? a.Length : 0, nb = b != null ? b.Length : 0;
+        if (na != nb) return false;
+        for (int i = 0; i < na; i++)
+            if (!Mathf.Approximately(a[i], b[i])) return false;
+        return true;
     }
 
     // =========================================

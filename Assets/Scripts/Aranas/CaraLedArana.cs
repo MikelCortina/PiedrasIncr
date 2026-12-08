@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using UnityEngine;
+using PiedrasIncr.Audio;
 
 // Cara LED de la pantalla de la araña: matriz de LEDs rojos con los rasgos en negro (LEDs apagados).
 // Triste mientras no lleva nada; sonriente mientras lleva una piedra en su PuntoAgarre.
@@ -153,6 +154,7 @@ public class CaraLedArana : MonoBehaviour
     void OnDisable()
     {
         DestruirQuad();
+        sonidoZumbido.Stop();
     }
 
 #if UNITY_EDITOR
@@ -412,8 +414,13 @@ public class CaraLedArana : MonoBehaviour
 
     // ---------------------------------------------------------------- Fallos
 
+    // PLACEHOLDER: las pantallas con fallos zumban en bucle y suena un chisporroteo cada vez que la cara falla.
+    private AudioHandle sonidoZumbido;
+
     void ActualizarFallos()
     {
+        AudioManager.MantenerBucle(ref sonidoZumbido, Sonidos.PH_PantallaLedZumbido, true, transform);
+
         if (sonriendo == null) { sonriendo = true; Aplicar(sonriente); }
 
         float ahora = Time.time;
@@ -425,6 +432,7 @@ public class CaraLedArana : MonoBehaviour
             {
                 case EstadoFallos.Sonriendo:
                     estadoFallos = EstadoFallos.ParpadeoATriste;
+                    AudioManager.Play(Sonidos.PH_PantallaLedFallo, transform.position);
                     finEstado = ahora + duracionParpadeo;
                     break;
                 case EstadoFallos.ParpadeoATriste:
@@ -434,6 +442,7 @@ public class CaraLedArana : MonoBehaviour
                     break;
                 case EstadoFallos.Triste:
                     estadoFallos = EstadoFallos.ParpadeoASonriente;
+                    AudioManager.Play(Sonidos.PH_PantallaLedFallo, transform.position);
                     finEstado = ahora + duracionParpadeo;
                     break;
                 case EstadoFallos.ParpadeoASonriente:

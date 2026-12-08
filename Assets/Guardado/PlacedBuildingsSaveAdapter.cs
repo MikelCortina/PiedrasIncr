@@ -99,6 +99,8 @@ public static class PlacedBuildingsSaveAdapter
                     doblezPendiente = edificio.DoblezPendiente,
                     doblezZFijo = edificio.DoblezZFijo,
                     doblezZLibre = edificio.DoblezZLibre,
+                    doblezPerfil = edificio.DoblezPerfil,
+                    giroRampa = edificio.GiroRampa,
 
                     positionX = posicion.x,
                     positionY = posicion.y,
@@ -394,10 +396,21 @@ public static class PlacedBuildingsSaveAdapter
             ComprobarNumero(edificio.doblezPendiente, "doblezPendiente");
             ComprobarNumero(edificio.doblezZFijo, "doblezZFijo");
             ComprobarNumero(edificio.doblezZLibre, "doblezZLibre");
+            ComprobarNumero(edificio.giroRampa, "giroRampa");
+
+            if (edificio.doblezPerfil != null)
+            {
+                if (edificio.doblezPerfil.Length > 64)
+                    throw new InvalidOperationException("Perfil de rampa demasiado largo: " + edificio.idPersistente);
+                foreach (float v in edificio.doblezPerfil)
+                    ComprobarNumero(v, "doblezPerfil");
+            }
 
             bool tieneDoblez =
                 edificio.doblezAltura != 0f ||
-                edificio.doblezPendiente != 0f;
+                edificio.doblezPendiente != 0f ||
+                EdificioConstruido.PerfilNoNulo(edificio.doblezPerfil) ||
+                edificio.giroRampa != 0f;
 
             if (tieneDoblez &&
                 tipo != SistemaConstruccion.TipoEdificio.Rampa)

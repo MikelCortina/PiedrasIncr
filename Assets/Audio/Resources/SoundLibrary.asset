@@ -37,3 +37,288 @@ MonoBehaviour:
     prioridad: 128
     fadeIn: 0
     fadeOut: 0
+  - nombre: Intro_Animacion
+    clips:
+    - {fileID: 8300000, guid: ce4d9510ee90b48cc8bbc635e73f21f2, type: 3}
+    evitarRepetir: 1
+    bus: 0
+    volumenMin: 1
+    volumenMax: 1
+    pitchMin: 1
+    pitchMax: 1
+    bucle: 0
+    mezclaEspacial: 0
+    distanciaMin: 1
+    distanciaMax: 30
+    atenuacion: 0
+    maxInstancias: 1
+    intervaloMinimo: 0
+    prioridad: 0
+    fadeIn: 0
+    fadeOut: 1
+  - nombre: Nave_Frenada
+    clips:
+    - {fileID: 8300000, guid: 2d06f07220bbf4d15877c5a0d0b36850, type: 3}
+    evitarRepetir: 1
+    bus: 0
+    volumenMin: 1
+    volumenMax: 1
+    pitchMin: 1
+    pitchMax: 1
+    bucle: 0
+    mezclaEspacial: 0
+    distanciaMin: 1
+    distanciaMax: 30
+    atenuacion: 0
+    maxInstancias: 1
+    intervaloMinimo: 0
+    prioridad: 16
+    fadeIn: 0
+    fadeOut: 0.5
+  - nombre: Ruleta_Giro
+    clips:
+    - {fileID: 8300000, guid: 6ec17c2f0dd59404fb68184d5ad0e846, type: 3}
+    evitarRepetir: 1
+    bus: 0
+    volumenMin: 1
+    volumenMax: 1
+    pitchMin: 1
+    pitchMax: 1
+    bucle: 1
+    mezclaEspacial: 1
+    distanciaMin: 1
+    distanciaMax: 20
+    atenuacion: 0
+    maxInstancias: 2
+    intervaloMinimo: 0
+    prioridad: 96
+    fadeIn: 0
+    fadeOut: 0.15
+  - nombre: PuertaNave_Apertura
+    clips:
+    - {fileID: 8300000, guid: 5bfa1640f712a420ba83706f7a0146c2, type: 3}
+    evitarRepetir: 1
+    bus: 0
+    volumenMin: 1
+    volumenMax: 1
+    pitchMin: 1
+    pitchMax: 1
+    bucle: 0
+    mezclaEspacial: 1
+    distanciaMin: 2
+    distanciaMax: 40
+    atenuacion: 0
+    maxInstancias: 1
+    intervaloMinimo: 0
+    prioridad: 64
+    fadeIn: 0
+    fadeOut: 0
+  - nombre: Ruleta_Tope
+    clips:
+    - {fileID: 8300000, guid: 5cf7e0df61d2241c6a8406c0f852e68c, type: 3}
+    evitarRepetir: 1
+    bus: 0
+    volumenMin: 1
+    volumenMax: 1
+    pitchMin: 1
+    pitchMax: 1
+    bucle: 0
+    mezclaEspacial: 1
+    distanciaMin: 2
+    distanciaMax: 40
+    atenuacion: 0
+    maxInstancias: 2
+    intervaloMinimo: 0
+    prioridad: 64
+    fadeIn: 0
+    fadeOut: 0
+  - nombre: Manguera_Coger
+    clips:
+    - {fileID: 8300000, guid: 081b4656661594da1ab5d0f967dd4f95, type: 3}
+    evitarRepetir: 1
+    bus: 0
+    volumenMin: 1
+    volumenMax: 1
+    pitchMin: 0.95
+    pitchMax: 1.05
+    bucle: 0
+    mezclaEspacial: 1
+    distanciaMin: 1
+    distanciaMax: 25
+    atenuacion: 0
+    maxInstancias: 2
+    intervaloMinimo: 0.1
+    prioridad: 96
+    fadeIn: 0
+    fadeOut: 0
+  - nombre: TapaGasolinera_Apertura
+    clips:
+    - {fileID: 8300000, guid: ec1ad9379516c41fdb27ccbae6911aa2, type: 3}
+    evitarRepetir: 1
+    bus: 0
+    volumenMin: 1
+    volumenMax: 1
+    pitchMin: 1
+    pitchMax: 1
+    bucle: 0
+    mezclaEspacial: 1
+    distanciaMin: 2
+    distanciaMax: 40
+    atenuacion: 0
+    maxInstancias: 1
+    intervaloMinimo: 0
+    prioridad: 64
+    fadeIn: 0
+    fadeOut: 1
+  - nombre: TapaGasolinera_Fin
+    clips:
+    - {fileID: 8300000, guid: 9f144150c8f3c4dbb9e1be48d98a88fd, type: 3}
+    evitarRepetir: 1
+    bus: 0
+    volumenMin: 1
+    volumenMax: 1
+    pitchMin: 1
+    pitchMax: 1
+    bucle: 0
+    mezclaEspacial: 1
+    distanciaMin: 2
+    distanciaMax: 40
+    atenuacion: 0
+    maxInstancias: 1
+    intervaloMinimo: 0
+    prioridad: 64
+    fadeIn: 0
+    fadeOut: 0
+  - nombre: Arana_Salida
+    clips:
+    - {fileID: 8300000, guid: 5d19d739c6c3b46f18cc1d1c2f79c0f8, type: 3}
+    evitarRepetir: 1
+    bus: 0
+    volumenMin: 1
+    volumenMax: 1
+    pitchMin: 0.95
+    pitchMax: 1.05
+    bucle: 0
+    mezclaEspacial: 1
+    distanciaMin: 1
+    distanciaMax: 8
+    atenuacion: 1
+    maxInstancias: 3
+    intervaloMinimo: 0
+    prioridad: 96
+    fadeIn: 0
+    fadeOut: 0.5
+  - nombre: PH_Arma_Aspiradora
+    clips:
+    - {fileID: 8300000, guid: ef7d472f71d04690908c5514674892ae, type: 3}
+    evitarRepetir: 1
+    bus: 0
+    volumenMin: 1
+    volumenMax: 1
+    pitchMin: 1
+    pitchMax: 1
+    bucle: 1
+    mezclaEspacial: 0
+    distanciaMin: 1
+    distanciaMax: 15
+    atenuacion: 0
+    maxInstancias: 1
+    intervaloMinimo: 0
+    prioridad: 96
+    fadeIn: 0.1
+    fadeOut: 0.2
+  - nombre: PH_Ventilador_Bucle
+    clips:
+    - {fileID: 8300000, guid: c4c6b5b05d7d42bbb0ab3b4348325e89, type: 3}
+    evitarRepetir: 1
+    bus: 0
+    volumenMin: 1
+    volumenMax: 1
+    pitchMin: 0.95
+    pitchMax: 1.05
+    bucle: 1
+    mezclaEspacial: 1
+    distanciaMin: 1
+    distanciaMax: 18
+    atenuacion: 0
+    maxInstancias: 6
+    intervaloMinimo: 0
+    prioridad: 160
+    fadeIn: 0.5
+    fadeOut: 0.5
+  - nombre: PH_HerramientaTorbellino
+    clips:
+    - {fileID: 8300000, guid: e9ddf0d27e25459196c45c7194ee0976, type: 3}
+    evitarRepetir: 1
+    bus: 0
+    volumenMin: 1
+    volumenMax: 1
+    pitchMin: 1
+    pitchMax: 1
+    bucle: 1
+    mezclaEspacial: 0
+    distanciaMin: 1
+    distanciaMax: 15
+    atenuacion: 0
+    maxInstancias: 1
+    intervaloMinimo: 0
+    prioridad: 96
+    fadeIn: 0.15
+    fadeOut: 0.25
+  - nombre: PH_PantallaLed_Zumbido
+    clips:
+    - {fileID: 8300000, guid: d3d2196c357c471d9c056d2a1ed78494, type: 3}
+    evitarRepetir: 1
+    bus: 0
+    volumenMin: 1
+    volumenMax: 1
+    pitchMin: 1
+    pitchMax: 1
+    bucle: 1
+    mezclaEspacial: 1
+    distanciaMin: 0.5
+    distanciaMax: 4
+    atenuacion: 1
+    maxInstancias: 0
+    intervaloMinimo: 0
+    prioridad: 200
+    fadeIn: 0.5
+    fadeOut: 0.5
+  - nombre: PH_PantallaLed_Fallo
+    clips:
+    - {fileID: 8300000, guid: 2946e6d762fb4b978623406548fca074, type: 3}
+    evitarRepetir: 1
+    bus: 0
+    volumenMin: 1
+    volumenMax: 1
+    pitchMin: 0.95
+    pitchMax: 1.05
+    bucle: 0
+    mezclaEspacial: 1
+    distanciaMin: 0.5
+    distanciaMax: 5
+    atenuacion: 1
+    maxInstancias: 3
+    intervaloMinimo: 0.3
+    prioridad: 128
+    fadeIn: 0
+    fadeOut: 0
+  - nombre: PH_Fisionador_Desbloqueo
+    clips:
+    - {fileID: 8300000, guid: 245fd23a912942f5974b4e9ba5b75e44, type: 3}
+    evitarRepetir: 1
+    bus: 0
+    volumenMin: 1
+    volumenMax: 1
+    pitchMin: 1
+    pitchMax: 1
+    bucle: 0
+    mezclaEspacial: 1
+    distanciaMin: 2
+    distanciaMax: 40
+    atenuacion: 0
+    maxInstancias: 1
+    intervaloMinimo: 0
+    prioridad: 64
+    fadeIn: 0
+    fadeOut: 0

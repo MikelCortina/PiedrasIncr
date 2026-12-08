@@ -1,4 +1,5 @@
 using UnityEngine;
+using PiedrasIncr.Audio;
 
 /// <summary>
 /// Ruleta que se gira con la mano (GestorRuletasFPS) para abrir una tapa o válvula.
@@ -89,6 +90,16 @@ public class RuletaInteractivaGasoil : MonoBehaviour
 
     private bool estaSiendoGirada = false;
 
+    // Sonidos (como en el vídeo de Iñigo): giro en bucle mientras se gira, confirmación al llegar al tope,
+    // apertura cuando la tapa empieza a abrirse y, en la tapa de la gasolinera, el golpe final al terminar.
+    private AudioHandle sonidoGiro;
+    // Tapa de la manguera: sonido largo de apertura desde que llega al tope; se corta con fundido al terminar de abrirse.
+    private AudioHandle sonidoAperturaTapa;
+
+    /// <summary>La tapa del agujero de la manguera es la que exige la manguera (se la asigna AgarrarManguera);
+    /// la otra es la puerta redonda de la nave.</summary>
+    private bool EsTapaGasolinera => mangueraRequerida != null;
+
     // Sincronización del tiempo de retorno
     private float progresoSecundario = 0f;
 
@@ -177,6 +188,10 @@ public class RuletaInteractivaGasoil : MonoBehaviour
             {
                 progresoVaciado = 0f;
                 estadoActual = EstadoRuleta.Retornando;
+
+                // Empieza a abrirse la puerta redonda (la tapa de la manguera ya suena desde que llegó al tope).
+                if (!EsTapaGasolinera)
+                    AudioManager.PlayAttached(Sonidos.PuertaNaveApertura, objetoSecundario != null ? objetoSecundario : transform);
             }
         }
 
@@ -212,9 +227,16 @@ public class RuletaInteractivaGasoil : MonoBehaviour
             {
                 gradosAcumuladosGiro = 0f;
 
-                // ¡BLOQUEO PERMANENTE! 
+                // ¡BLOQUEO PERMANENTE!
                 // A partir de aquí no hace nada más y se queda en su rotación final.
                 estadoActual = EstadoRuleta.Completado;
+
+                // La puerta de la nave ya lleva su golpe final dentro del clip de apertura.
+                if (EsTapaGasolinera)
+                {
+                    sonidoAperturaTapa.Stop();
+                    AudioManager.Play(Sonidos.TapaGasolineraFin, PosicionSonido());
+                }
             }
         }
 
@@ -254,6 +276,12 @@ public class RuletaInteractivaGasoil : MonoBehaviour
             // Activamos la fase de vaciado
             estadoActual = EstadoRuleta.Vaciando;
             progresoVaciado = 1f; // Reseteamos el progreso del vaciado para que empiece desde 100%
+
+            if (EsTapaGasolinera)
+                sonidoAperturaTapa = AudioManager.PlayAttached(Sonidos.TapaGasolineraApertura,
+                                                               objetoSecundario != null ? objetoSecundario : transform);
+            else
+                AudioManager.Play(Sonidos.RuletaTope, transform.position);
 
             // Disparamos partículas de explosión
             if (particulasExplosion != null && particulasExplosion.Length > 0)
@@ -297,6 +325,12 @@ public class RuletaInteractivaGasoil : MonoBehaviour
         ActualizarLed(0f);
     }
 
+    // La tapa si la hay (es lo que se abre); si no, la propia ruleta.
+    private Vector3 PosicionSonido()
+    {
+        return objetoSecundario != null ? objetoSecundario.position : transform.position;
+    }
+
     private void AplicarRotacionRuleta()
     {
         transform.localRotation = rotacionOrigen * Quaternion.AngleAxis(gradosAcumuladosGiro * signoVisual, ejeGiroLocal);
@@ -314,6 +348,10 @@ public class RuletaInteractivaGasoil : MonoBehaviour
 
     void LateUpdate()
     {
+        // Suena mientras el jugador la está girando (con un margen para los fotogramas sin movimiento de ratón).
+        bool girando = estadoActual == EstadoRuleta.Girando && Time.time - TiempoUltimoGiro < 0.15f;
+        AudioManager.MantenerBucle(ref sonidoGiro, Sonidos.RuletaGiro, girando, transform);
+
         bool mostrar = Bloqueada && Time.unscaledTime - tiempoIntentoBloqueado < duracionAvisoBloqueo;
         alfaAvisoBloqueo = Mathf.MoveTowards(alfaAvisoBloqueo, mostrar ? 1f : 0f, Time.unscaledDeltaTime / 0.15f);
     }

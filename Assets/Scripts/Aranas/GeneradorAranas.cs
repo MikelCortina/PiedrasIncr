@@ -4,6 +4,7 @@ using TMPro;
 using UnityEngine;
 using UnityEngine.AI;
 using UnityEngine.UI;
+using PiedrasIncr.Audio;
 
 // Generador de arañas: se interactúa con él como con la mesa de trabajo (E) y abre el menú de compra de bots.
 // Al comprar una araña (TiendaTrabajo.ComprarBot) se crea aquí dentro, se abre la puerta lateral girándola sobre
@@ -467,6 +468,7 @@ public class GeneradorAranas : MonoBehaviour
         // Primero aparece la araña y después se abre la puerta.
         if (esperaAntesDeAbrir > 0f) yield return new WaitForSeconds(esperaAntesDeAbrir);
         if (aperturaActual < 0.99f) ReproducirParticulasApertura(); // solo si estaba cerrada (no entre arañas seguidas)
+        AudioManager.PlayAttached(Sonidos.AranaSalida, bot.transform); // la sigue mientras sale andando
         yield return MoverPuerta(1f);
 
         float velocidad = velocidadSalida > 0f ? velocidadSalida

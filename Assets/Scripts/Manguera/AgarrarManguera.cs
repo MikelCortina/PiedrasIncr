@@ -1,6 +1,7 @@
 using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
+using PiedrasIncr.Audio;
 
 /// <summary>
 /// Boquilla de la manguera: se agarra mirándola y MANTENIENDO el clic derecho (como las piedras);
@@ -440,6 +441,7 @@ public class AgarrarManguera : MonoBehaviour
         PararRecogida();
         agarrada = true;
         rb.WakeUp();
+        AudioManager.Play(Sonidos.MangueraCoger, transform.position);
     }
 
     void Soltar()
@@ -716,6 +718,7 @@ public class AgarrarManguera : MonoBehaviour
             mangueraFisica.TensarAlConectar();
 
         LogJuego.Info("MANGUERA CONECTADA A LA NAVE");
+        if (!inmediato) AudioManager.Play(Sonidos.MangueraCoger, transform.position); // al enchufarla (no al cargar partida)
         OnMangueraConectada?.Invoke();
 
         if (retrasoCambioAlConectar > 0f && !inmediato)

@@ -1,5 +1,6 @@
 using UnityEngine;
 using System.Collections.Generic;
+using PiedrasIncr.Audio;
 
 public class ArmaLanzadora : MonoBehaviour
 {
@@ -154,6 +155,15 @@ public class ArmaLanzadora : MonoBehaviour
         if (audioSource == null)
             audioSource = GetComponent<AudioSource>();
 
+        // El arma va en la mano del jugador: sus sonidos (disparo, equipar) suenan centrados, en 2D,
+        // para que no salten de un oído a otro al girar la cámara rápido.
+        if (audioSource != null)
+        {
+            audioSource.spatialBlend = 0f;
+            audioSource.panStereo = 0f;
+            audioSource.dopplerLevel = 0f;
+        }
+
         if (cartera == null)
             cartera = GetComponentInParent<Cartera>();
 
@@ -189,8 +199,14 @@ public class ArmaLanzadora : MonoBehaviour
         }
     }
 
+    private AudioHandle sonidoAspiradora;
+
     void Update()
     {
+        // PLACEHOLDER: bucle de la aspiradora mientras se mantiene la tecla con el fusil equipado.
+        AudioManager.MantenerBucle(ref sonidoAspiradora, Sonidos.PH_ArmaAspiradora,
+                                   armaEquipada && Time.timeScale > 0f && Input.GetKey(teclaAspirar), transform);
+
         if (armaEquipada)
         {
             ManejarDisparo();

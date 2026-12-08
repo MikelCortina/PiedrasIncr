@@ -63,6 +63,10 @@ public class RecolectorMagnetico : MonoBehaviour
     private void Start()
     {
         audioSource = GetComponent<AudioSource>();
+        // Va en el jugador: centrado (2D) para que no salte de oído al girar la cámara.
+        audioSource.spatialBlend = 0f;
+        audioSource.panStereo = 0f;
+        audioSource.dopplerLevel = 0f;
         cartera = GetComponent<Cartera>();
         gestorEquipamiento = GetComponent<GestorEquipamiento>();
         if (gestorEquipamiento == null)

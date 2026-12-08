@@ -286,6 +286,10 @@ public sealed class PlacedBuildingSaveData
     public float doblezPendiente;
     public float doblezZFijo;
     public float doblezZLibre;
+    // Perfil que sigue el terreno a lo largo de la rampa (vacío en rampas antiguas o sin él).
+    public float[] doblezPerfil;
+    // Giro de la curva lateral en grados (arco de circunferencia). 0 en rampas rectas o antiguas.
+    public float giroRampa;
 
     // Posicion global
     public float positionX;

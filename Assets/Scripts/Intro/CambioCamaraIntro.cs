@@ -4,6 +4,7 @@ using UnityEngine;
 using UnityEngine.UI;
 using UnityEngine.Splines;
 using Unity.Cinemachine;
+using PiedrasIncr.Audio;
 
 [DefaultExecutionOrder(-500)]
 public class CambioCamaraIntro : MonoBehaviour
@@ -228,6 +229,24 @@ public class CambioCamaraIntro : MonoBehaviour
     public CanvasGroup pantallaNegraIntro;
     public float duracionPantallaNegra = 2f;
     public float duracionFundido = 0.3f;
+
+    [Header("Sonido (clips y volúmenes en Assets/Audio/Resources/SoundLibrary)")]
+    [Tooltip("El audio de la intro (Intro_Animacion) empieza cuando la nave despega. Segundo del audio en el que suena " +
+             "el golpe de aterrizaje: al final del vuelo el audio se recoloca para que caiga justo cuando la nave se para " +
+             "(y cae el meteorito).")]
+    [Min(0f)] public float segundoAterrizajeAudioIntro = 26.4f;
+    [Tooltip("Segundos antes de aterrizar en los que se recoloca el audio para el golpe de aterrizaje. 0 = sin corrección.")]
+    [Min(0f)] public float ventanaSincronizacionAterrizaje = 5f;
+    [Tooltip("Tramo del audio de la intro (en segundos) que es zumbido de cabina uniforme. Solo dentro de él se corrige " +
+             "el desfase si el juego da tirones, porque ahí el salto no se nota.")]
+    [Min(0f)] public float inicioZumbidoAudioIntro = 6.5f;
+    [Min(0f)] public float finZumbidoAudioIntro = 24f;
+    [Tooltip("Segundos máximos esperando a que el vídeo del logo se vea antes de empezar a contar el logo igualmente.")]
+    [Min(0f)] public float esperaMaximaLogo = 5f;
+
+    private AudioHandle sonidoIntro;
+    private bool aterrizajeSincronizado;
+    private float relojVuelo; // segundos de juego desde que despegó la nave (lo que ha avanzado la animación)
 
     // Eventos de la intro (los escucha SecuenciaIntro). Se lanzan también si la intro se salta.
     public static event System.Action OnNaveAterrizada;
@@ -565,6 +584,7 @@ public class CambioCamaraIntro : MonoBehaviour
         if (!esperandoPalanca)
         {
             float progreso = AvanzarNave();
+            relojVuelo += Time.deltaTime;
 
             previsualizarPuntoSpline = Mathf.Clamp01(progreso);
 
@@ -602,6 +622,9 @@ public class CambioCamaraIntro : MonoBehaviour
             {
                 meteoritoInicial.LanzarMeteorito();
             }
+
+            SincronizarAudioVuelo();
+            SincronizarAudioAterrizaje(progreso);
 
             if (progreso >= puntoFinIntroduccion)
             {
@@ -920,6 +943,8 @@ public class CambioCamaraIntro : MonoBehaviour
     private void EmpezarEsperaPalanca()
     {
         esperandoPalanca = true;
+        LogJuego.Info("[AUDIO INTRO] Nave parada: vuelo " + relojVuelo.ToString("F2") + " s, audio en " +
+                      sonidoIntro.Tiempo.ToString("F2") + " s (golpe en " + segundoAterrizajeAudioIntro.ToString("F2") + " s)");
         OnNaveAterrizada?.Invoke();
 
         if (apagarAlarmaAlLlegar && interiorNave != null)
@@ -1193,8 +1218,12 @@ public class CambioCamaraIntro : MonoBehaviour
         return alphas;
     }
 
+    // El logo cuenta su tiempo desde que se ve, no desde que carga la escena (el vídeo tarda en prepararse).
+    // El audio de la intro (Intro_Animacion) NO empieza aquí: empieza cuando la nave arranca (IniciarNave).
     private IEnumerator FundidoImagenesIntro()
     {
+        yield return EsperarLogoVisible();
+
         bool hayImagenes = imagenesIntro != null && imagenesIntro.Count > 0;
 
         if (hayImagenes && duracionFundidoImagenes > 0f)
@@ -1223,6 +1252,75 @@ public class CambioCamaraIntro : MonoBehaviour
             yield return new WaitForSeconds(retrasoInicioNaveTrasFundido);
 
         IniciarNave();
+    }
+
+    // Audio de la intro pegado al vuelo: su segundo 0 es el despegue de la nave.
+    // Si el juego da tirones (la nave avanza con Time.deltaTime y se queda atrás), el audio se recoloca,
+    // pero solo dentro del zumbido de vuelo, donde el salto no se nota.
+    private void SincronizarAudioVuelo()
+    {
+        if (aterrizajeSincronizado)
+            return;
+
+        float tiempoAudio = sonidoIntro.Tiempo;
+        if (tiempoAudio < 0f)
+            return;
+
+        if (tiempoAudio >= inicioZumbidoAudioIntro && tiempoAudio <= finZumbidoAudioIntro &&
+            Mathf.Abs(tiempoAudio - relojVuelo) > 0.15f)
+        {
+            sonidoIntro.Tiempo = relojVuelo;
+        }
+    }
+
+    // Espera a que el vídeo del logo (TituloVideoLED) muestre su primer fotograma.
+    private IEnumerator EsperarLogoVisible()
+    {
+        TituloVideoLED logo = null;
+
+        if (imagenesIntro != null)
+        {
+            foreach (Graphic imagen in imagenesIntro)
+            {
+                if (imagen == null) continue;
+                logo = imagen.GetComponentInChildren<TituloVideoLED>();
+                if (logo != null) break;
+            }
+        }
+
+        if (logo == null)
+            logo = FindAnyObjectByType<TituloVideoLED>();
+
+        if (logo == null || !logo.isActiveAndEnabled)
+            yield break;
+
+        float limite = Time.realtimeSinceStartup + esperaMaximaLogo;
+        while (!logo.Visible && Time.realtimeSinceStartup < limite)
+            yield return null;
+    }
+
+    // Al final del vuelo recoloca el audio de la intro para que el golpe de aterrizaje caiga cuando la nave se para.
+    // Se hace una sola vez, dentro del zumbido de vuelo, que es uniforme y no deja notar el salto.
+    private void SincronizarAudioAterrizaje(float progreso)
+    {
+        if (aterrizajeSincronizado || ventanaSincronizacionAterrizaje <= 0f)
+            return;
+
+        float tiempoAudio = sonidoIntro.Tiempo;
+        if (tiempoAudio < 0f)
+            return;
+
+        float restante = SegundosHastaParar(progreso);
+        if (restante > ventanaSincronizacionAterrizaje)
+            return;
+
+        aterrizajeSincronizado = true;
+
+        float objetivo = segundoAterrizajeAudioIntro - restante;
+        LogJuego.Info("[AUDIO INTRO] Faltan " + restante.ToString("F2") + " s para parar: audio en " +
+                      tiempoAudio.ToString("F2") + " s, se coloca en " + objetivo.ToString("F2") + " s");
+        if (Mathf.Abs(tiempoAudio - objetivo) > 0.08f)
+            sonidoIntro.Tiempo = objetivo;
     }
 
     // Se lanza cuando la nave llega a puntoFundidoTransicion. No bloquea el vuelo.
@@ -1283,6 +1381,11 @@ public class CambioCamaraIntro : MonoBehaviour
             return;
 
         naveIniciada = true;
+
+        // El audio de la intro está montado sobre el vuelo: empieza con el despegue.
+        sonidoIntro = AudioManager.Play(Sonidos.IntroAnimacion);
+        relojVuelo = 0f;
+        aterrizajeSincronizado = false;
 
         if (movimientoNave == null)
             return;
