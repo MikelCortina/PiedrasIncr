@@ -72,8 +72,11 @@ public class HUDCasco : MonoBehaviour
     [Tooltip("Debajo de los controles, con qué tecla se equipa (o se guarda) cada herramienta.")]
     public bool mostrarTeclasEquipar = true;
     public float tamanoTextoControles = 21f;
-    [Tooltip("Tecla para ocultar / volver a mostrar la lista de controles. Oculta, solo queda un aviso pequeño con esta tecla.")]
-    public KeyCode teclaOcultarControles = KeyCode.M;
+    [Tooltip("Los controles solo se ven mientras se mantiene la tecla del escáner (la misma que enseña el desgaste de las piedras, " +
+             "la de AimAssistVisual). Desactivado = siempre a la vista.")]
+    public bool soloAlMantenerEscaner = true;
+    [Tooltip("Tecla que se usa si en la escena no hay AimAssistVisual.")]
+    public KeyCode teclaMostrarControles = KeyCode.E;
 
     [Header("Efecto holograma del casco")]
     [Tooltip("Efecto pecera (distorsión del visor). 0 = plano.")]
@@ -153,7 +156,8 @@ public class HUDCasco : MonoBehaviour
     private RectTransform grupoControles;
     private readonly List<GameObject> filasControles = new List<GameObject>();
     private int firmaControles = int.MinValue;
-    private bool controlesOcultos;
+    private CanvasGroup grupoControlesAlfa;
+    private float alfaControles;
 
     // Inventario.
     private RectTransform hueco;
@@ -263,10 +267,6 @@ public class HUDCasco : MonoBehaviour
             if (camaraEstudio != null) camaraEstudio.enabled = false;
             return;
         }
-
-        // M: oculta o vuelve a mostrar la lista de controles (no con un menú abierto ni con el HUD apagándose).
-        if (visible && teclaOcultarControles != KeyCode.None && Input.GetKeyDown(teclaOcultarControles))
-            controlesOcultos = !controlesOcultos;
 
         CrearTexturaHUD();
         ActualizarDisposicion();
@@ -452,6 +452,8 @@ public class HUDCasco : MonoBehaviour
         // Controles.
         grupoControles = Nuevo("Controles", raizHUD);
         Colocar(grupoControles, Vector2.zero, new Vector2(10f, 10f), new Vector2(1f, 0f));
+        grupoControlesAlfa = grupoControles.gameObject.AddComponent<CanvasGroup>();
+        grupoControlesAlfa.alpha = 0f;
 
         // Inventario (hueco de la barra izquierda).
         hueco = Nuevo("Inventario", raizHUD);
@@ -630,23 +632,24 @@ public class HUDCasco : MonoBehaviour
         }
         if (!grupoControles.gameObject.activeSelf) grupoControles.gameObject.SetActive(true);
 
+        // Se ven mientras mantienes la tecla del escáner (la E del desgaste de las piedras), con un fundido rápido.
+        bool mostrar = true;
+        if (soloAlMantenerEscaner)
+        {
+            KeyCode tecla = AimAssistVisual.Instancia != null ? AimAssistVisual.Instancia.teclaEscanear : teclaMostrarControles;
+            mostrar = tecla != KeyCode.None && Input.GetKey(tecla);
+        }
+        alfaControles = Mathf.MoveTowards(alfaControles, mostrar ? 1f : 0f, Time.unscaledDeltaTime * 8f);
+        grupoControlesAlfa.alpha = alfaControles;
+
         GestorEquipamiento.TipoEquipamiento tipo = equipo.ObtenerEquipamientoActual();
         bool sosteniendo = agarre != null && agarre.EstaSosteniendoPiedra();
-        int firma = (int)tipo * 32 + (sosteniendo ? 1 : 0) + (equipo.ArmaLanzadoraDesbloqueada() ? 2 : 0) +
-                    (equipo.TorbellinoDesbloqueado() ? 4 : 0) + (mostrarTeclasEquipar ? 8 : 0) + (controlesOcultos ? 16 : 0);
+        int firma = (int)tipo * 16 + (sosteniendo ? 1 : 0) + (equipo.ArmaLanzadoraDesbloqueada() ? 2 : 0) +
+                    (equipo.TorbellinoDesbloqueado() ? 4 : 0) + (mostrarTeclasEquipar ? 8 : 0);
         if (firma == firmaControles) return;
         firmaControles = firma;
 
         List<Fila> filas = new List<Fila>();
-        bool hayTeclaOcultar = teclaOcultarControles != KeyCode.None;
-
-        // Ocultos: solo un aviso pequeño para volver a sacarlos.
-        if (controlesOcultos)
-        {
-            if (hayTeclaOcultar) filas.Add(new Fila { teclas = new[] { teclaOcultarControles }, texto = "MOSTRAR CONTROLES", tenue = true });
-            MaquetarFilas(filas);
-            return;
-        }
 
         filas.Add(new Fila { texto = NombreEquipo(tipo, sosteniendo), cabecera = true });
         ControlesDe(tipo, sosteniendo, filas);
@@ -665,8 +668,6 @@ public class HUDCasco : MonoBehaviour
                 filas.Add(FilaEquipar(equipo.teclaTorbellino, "TORBELLINO", tipo == GestorEquipamiento.TipoEquipamiento.Torbellino));
             filas.Add(FilaEquipar(equipo.teclaConstruccion, "MARTILLO", tipo == GestorEquipamiento.TipoEquipamiento.Construccion));
         }
-
-        if (hayTeclaOcultar) filas.Add(new Fila { teclas = new[] { teclaOcultarControles }, texto = "OCULTAR CONTROLES", tenue = true });
 
         MaquetarFilas(filas);
     }
