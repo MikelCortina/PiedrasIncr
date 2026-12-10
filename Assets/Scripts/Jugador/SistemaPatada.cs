@@ -50,11 +50,16 @@ public class SistemaPatada : MonoBehaviour
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
     private static void ReiniciarEventos() { OnPiedraPateada = null; }
 
+    private MovimientoPersonaje movimiento; // botas: más fuerza de patada por nivel
+
     private void Start()
     {
         audioSource = GetComponent<AudioSource>();
         scriptAgarre = FindAnyObjectByType<AgarreLanzamiento>();
         gestorEquipamiento = FindAnyObjectByType<GestorEquipamiento>();
+        movimiento = GetComponentInParent<MovimientoPersonaje>();
+        if (movimiento == null)
+            movimiento = FindAnyObjectByType<MovimientoPersonaje>();
         recolectorMagnetico = GetComponentInParent<RecolectorMagnetico>();
         if (recolectorMagnetico == null)
             recolectorMagnetico = FindAnyObjectByType<RecolectorMagnetico>();
@@ -297,7 +302,7 @@ public class SistemaPatada : MonoBehaviour
                 dirPlano * Mathf.Cos(anguloPatada * Mathf.Deg2Rad) +
                 Vector3.up * Mathf.Sin(anguloPatada * Mathf.Deg2Rad);
 
-            rbPiedra.AddForce(direccionFinal * fuerzaPatada, ForceMode.Impulse);
+            rbPiedra.AddForce(direccionFinal * fuerzaPatada * ObjetivosDemo.MultiplicadorPatada * (movimiento != null ? movimiento.MultiplicadorPatadaBotas : 1f), ForceMode.Impulse); // + recompensas de objetivos
             OnPiedraPateada?.Invoke(rbPiedra);
             rbPiedra.AddTorque(new Vector3(
                 Random.Range(-5f, 5f),

@@ -162,7 +162,7 @@ public class ConstruccionConMonedas : MonoBehaviour
                 g.gameObject.AddComponent<ConstruccionConMonedas>();
 
         foreach (Fisionador f in FindObjectsByType<Fisionador>(FindObjectsInactive.Include))
-            if (f != null && !f.desbloqueado && f.GetComponent<ConstruccionConMonedas>() == null)
+            if (f != null && !f.desbloqueado && f.mostrarPrecio && f.GetComponent<ConstruccionConMonedas>() == null)
                 f.gameObject.AddComponent<ConstruccionConMonedas>();
 
         foreach (TiendaEdificiosTrigger t in FindObjectsByType<TiendaEdificiosTrigger>(FindObjectsInactive.Include))
@@ -227,6 +227,14 @@ public class ConstruccionConMonedas : MonoBehaviour
 
     private void Start()
     {
+        // Fisionador sin precio (se desbloquea con la primera esfera perfecta, ObjetivosDemo): sin cartel ni cobro.
+        Fisionador fisionadorSinPrecio = GetComponent<Fisionador>();
+        if (fisionadorSinPrecio != null && !fisionadorSinPrecio.mostrarPrecio)
+        {
+            Destroy(this);
+            return;
+        }
+
         AsegurarConfiguracion();
 
         audioSource = gameObject.AddComponent<AudioSource>();

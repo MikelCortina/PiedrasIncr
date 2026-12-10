@@ -78,6 +78,16 @@ public class HUDCasco : MonoBehaviour
     [Tooltip("Tecla que se usa si en la escena no hay AimAssistVisual.")]
     public KeyCode teclaMostrarControles = KeyCode.E;
 
+    [Header("Objetivos (arriba a la izquierda)")]
+    [Tooltip("Lista de objetivos activos de ObjetivosDemo, junto a la barra izquierda.")]
+    public bool mostrarObjetivos = true;
+    public float tamanoTextoObjetivos = 19f;
+
+    [Header("Avisos (arriba, en el centro)")]
+    [Tooltip("Segundos que se ve cada aviso (objetivo cumplido, versión completa...).")]
+    [Min(0.5f)] public float duracionAviso = 3.5f;
+    public float tamanoTextoAviso = 30f;
+
     [Header("Efecto holograma del casco")]
     [Tooltip("Efecto pecera (distorsión del visor). 0 = plano.")]
     [Range(0f, 0.3f)] public float pecera = 0.06f;
@@ -106,10 +116,26 @@ public class HUDCasco : MonoBehaviour
 
     public static HUDCasco Instancia { get; private set; }
 
+    private struct AvisoPendiente
+    {
+        public string titulo;
+        public string detalle;
+    }
+
+    private static readonly Queue<AvisoPendiente> avisos = new Queue<AvisoPendiente>();
+
+    /// <summary>Aviso que aparece arriba en el centro y se desvanece (p. ej. "OBJETIVO CUMPLIDO" + la recompensa).</summary>
+    public static void Aviso(string titulo, string detalle = null)
+    {
+        if (avisos.Count >= 6) avisos.Dequeue(); // que no se acumulen sin fin
+        avisos.Enqueue(new AvisoPendiente { titulo = titulo, detalle = detalle });
+    }
+
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
     private static void Reiniciar()
     {
         ocultadores.Clear();
+        avisos.Clear();
         Instancia = null;
     }
 
@@ -158,6 +184,19 @@ public class HUDCasco : MonoBehaviour
     private int firmaControles = int.MinValue;
     private CanvasGroup grupoControlesAlfa;
     private float alfaControles;
+
+    // Objetivos.
+    private RectTransform grupoObjetivos;
+    private readonly List<GameObject> filasObjetivos = new List<GameObject>();
+    private readonly List<ObjetivosDemo.Objetivo> objetivosActivos = new List<ObjetivosDemo.Objetivo>();
+    private string firmaObjetivos = "";
+    private float siguienteObjetivos;
+
+    // Avisos.
+    private RectTransform grupoAviso;
+    private TextMeshProUGUI tituloAviso;
+    private TextMeshProUGUI detalleAviso;
+    private float tiempoAviso = -1f;
 
     // Inventario.
     private RectTransform hueco;
@@ -273,6 +312,8 @@ public class HUDCasco : MonoBehaviour
         ActualizarMonedas(dt);
         ActualizarInventario(dt);
         ActualizarControles();
+        ActualizarObjetivos();
+        ActualizarAviso(dt);
         ActualizarEfecto(dt);
     }
 
@@ -455,6 +496,20 @@ public class HUDCasco : MonoBehaviour
         grupoControlesAlfa = grupoControles.gameObject.AddComponent<CanvasGroup>();
         grupoControlesAlfa.alpha = 0f;
 
+        // Objetivos (arriba a la izquierda, junto a la barra).
+        grupoObjetivos = Nuevo("Objetivos", raizHUD);
+        Colocar(grupoObjetivos, Vector2.zero, new Vector2(10f, 10f), new Vector2(0f, 1f));
+
+        // Aviso (arriba en el centro).
+        grupoAviso = Nuevo("Aviso", raizHUD);
+        Colocar(grupoAviso, Vector2.zero, new Vector2(900f, 100f), new Vector2(0.5f, 0.5f));
+        grupoAviso.gameObject.AddComponent<CanvasGroup>().alpha = 0f;
+        tituloAviso = Texto("Titulo", grupoAviso, tamanoTextoAviso * 0.6f, TextAlignmentOptions.Center);
+        Colocar(tituloAviso.rectTransform, new Vector2(0f, 22f), new Vector2(900f, 30f), new Vector2(0.5f, 0.5f));
+        tituloAviso.color = tema.colorNeonAlto;
+        detalleAviso = Texto("Detalle", grupoAviso, tamanoTextoAviso, TextAlignmentOptions.Center);
+        Colocar(detalleAviso.rectTransform, new Vector2(0f, -14f), new Vector2(900f, 44f), new Vector2(0.5f, 0.5f));
+
         // Inventario (hueco de la barra izquierda).
         hueco = Nuevo("Inventario", raizHUD);
         Colocar(hueco, Vector2.zero, new Vector2(tamanoHueco, tamanoHueco), new Vector2(0.5f, 0.5f));
@@ -526,6 +581,9 @@ public class HUDCasco : MonoBehaviour
 
         grupoControles.anchoredPosition = new Vector2(xExt - 34f, -yArriba + 4f);
         firmaControles = int.MinValue; // re-maquetar las filas
+        grupoObjetivos.anchoredPosition = new Vector2(-xExt + 30f, yArriba - 2f);
+        firmaObjetivos = "";
+        grupoAviso.anchoredPosition = new Vector2(0f, h * 0.62f);
     }
 
     // Una barra: arriba, diagonal hacia dentro, tramo interior (con un corte opcional en el centro),
@@ -844,6 +902,85 @@ public class HUDCasco : MonoBehaviour
         if (tecla >= KeyCode.Alpha0 && tecla <= KeyCode.Alpha9) return ((int)(tecla - KeyCode.Alpha0)).ToString();
         if (tecla >= KeyCode.Keypad0 && tecla <= KeyCode.Keypad9) return ((int)(tecla - KeyCode.Keypad0)).ToString();
         return tecla.ToString().ToUpperInvariant();
+    }
+
+    // =====================================================
+    // OBJETIVOS (arriba a la izquierda)
+    // =====================================================
+
+    private void ActualizarObjetivos()
+    {
+        ObjetivosDemo objetivos = ObjetivosDemo.Instancia;
+        bool ver = mostrarObjetivos && objetivos != null;
+        if (grupoObjetivos.gameObject.activeSelf != ver) grupoObjetivos.gameObject.SetActive(ver);
+        if (!ver || Time.unscaledTime < siguienteObjetivos) return;
+        siguienteObjetivos = Time.unscaledTime + 0.2f;
+
+        objetivos.ObjetivosActivos(objetivosActivos);
+        System.Text.StringBuilder sb = new System.Text.StringBuilder();
+        foreach (ObjetivosDemo.Objetivo o in objetivosActivos) sb.Append(o.id).Append(':').Append(o.Progreso).Append(';');
+        string firma = sb.ToString();
+        if (firma == firmaObjetivos) return;
+        firmaObjetivos = firma;
+
+        foreach (GameObject f in filasObjetivos) Destroy(f);
+        filasObjetivos.Clear();
+        if (objetivosActivos.Count == 0) return;
+
+        float altoFila = tamanoTextoObjetivos * 1.7f;
+        float y = 0f;
+
+        TextMeshProUGUI cabecera = Texto("Cabecera", grupoObjetivos, tamanoTextoObjetivos * 0.75f, TextAlignmentOptions.Left);
+        cabecera.text = Mayus("·  Objetivos  ·");
+        cabecera.color = ConAlfa(tema.colorNeonAlto, 0.6f);
+        Colocar(cabecera.rectTransform, new Vector2(0f, y), new Vector2(500f, altoFila), new Vector2(0f, 1f));
+        filasObjetivos.Add(cabecera.gameObject);
+        y -= altoFila * 0.9f;
+
+        foreach (ObjetivosDemo.Objetivo o in objetivosActivos)
+        {
+            TextMeshProUGUI fila = Texto("Objetivo", grupoObjetivos, tamanoTextoObjetivos, TextAlignmentOptions.Left);
+            string progreso = o.meta > 1 ? "   " + o.Progreso + "/" + o.meta : "";
+            fila.text = "\u00BB " + Mayus(o.texto) + progreso;
+            fila.color = ConAlfa(tema.colorNeon, 0.92f);
+            Colocar(fila.rectTransform, new Vector2(0f, y), new Vector2(600f, altoFila), new Vector2(0f, 1f));
+            filasObjetivos.Add(fila.gameObject);
+            y -= altoFila;
+        }
+    }
+
+    // =====================================================
+    // AVISOS (arriba en el centro: aparece, se queda y se desvanece)
+    // =====================================================
+
+    private void ActualizarAviso(float dt)
+    {
+        CanvasGroup grupo = grupoAviso.GetComponent<CanvasGroup>();
+
+        if (tiempoAviso < 0f)
+        {
+            if (avisos.Count == 0) return;
+            AvisoPendiente a = avisos.Dequeue();
+            tituloAviso.text = Mayus(a.titulo ?? "");
+            detalleAviso.text = Mayus(a.detalle ?? "");
+            tiempoAviso = 0f;
+            glitch = Mathf.Max(glitch, 0.3f);
+        }
+
+        tiempoAviso += dt;
+        float entrada = 0.25f, salida = 0.6f;
+        float total = Mathf.Max(duracionAviso, entrada + salida);
+        float alfaAviso = tiempoAviso < entrada ? tiempoAviso / entrada
+                        : tiempoAviso > total - salida ? Mathf.Clamp01((total - tiempoAviso) / salida) : 1f;
+        grupo.alpha = alfaAviso;
+        float escala = 1f + 0.08f * (1f - Mathf.Clamp01(tiempoAviso / entrada));
+        grupoAviso.localScale = Vector3.one * escala;
+
+        if (tiempoAviso >= total)
+        {
+            tiempoAviso = -1f;
+            grupo.alpha = 0f;
+        }
     }
 
     // =====================================================
