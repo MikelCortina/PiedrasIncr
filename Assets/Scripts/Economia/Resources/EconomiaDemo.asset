@@ -41,7 +41,7 @@ MonoBehaviour:
     nivelesMax: 5
     pagaCon: 0
     primerNivelGratis: 0
-    costesFijos: 500000002c010000840300008c0a0000a41f0000
+    costesFijos: 280000002c010000840300008c0a0000a41f0000
     extra: 0
     sinLimite: 0
     subeCadaUnidades: 1
@@ -53,7 +53,7 @@ MonoBehaviour:
     nivelesMax: 5
     pagaCon: 0
     primerNivelGratis: 0
-    costesFijos: 3c0000005a00000087000000c80000002c010000
+    costesFijos: 1e0000005a00000087000000c80000002c010000
     extra: 0
     sinLimite: 0
     subeCadaUnidades: 1
@@ -149,7 +149,7 @@ MonoBehaviour:
     nivelesMax: 5
     pagaCon: 0
     primerNivelGratis: 0
-    costesFijos: 050000002800000064000000c800000090010000
+    costesFijos: 0c0000002800000064000000c800000090010000
     extra: 1
     sinLimite: 0
     subeCadaUnidades: 1
@@ -300,15 +300,12 @@ MonoBehaviour:
     sumaPorEscalon: 0
     precioMaximo: 0
   ordenCompras:
-  - id: Jetpack
-    nivel: 1
-    minutoPrevisto: 2.4
   - id: Botas
     nivel: 1
-    minutoPrevisto: 3.1
-  - id: PulsoAire
+    minutoPrevisto: 2.4
+  - id: Jetpack
     nivel: 1
-    minutoPrevisto: 4.5
+    minutoPrevisto: 3.6
   - id: Botas
     nivel: 2
     minutoPrevisto: 6.6

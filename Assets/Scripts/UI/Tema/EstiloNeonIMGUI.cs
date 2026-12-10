@@ -131,7 +131,10 @@ public static class EstiloNeonIMGUI
                                                  estilo.onNormal, estilo.onHover, estilo.onActive, estilo.onFocused })
         {
             estado.background = fondo;
+#if UNITY_EDITOR
+            // Solo existe en el editor: en el build no compila.
             estado.scaledBackgrounds = new Texture2D[0];
+#endif
             estado.textColor = texto;
         }
     }

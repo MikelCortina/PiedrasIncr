@@ -38,6 +38,19 @@ public class DesgastePiedra : MonoBehaviour
 
     /// <summary>Multiplicador del desgaste por golpes y rodando (racha de patadas x2-x4, pulso de aire 0,5). Lo pone RachaPiedra.</summary>
     public float MultiplicadorRacha { get; set; } = 1f;
+
+    // Mejoras de patada (botas y objetivos): durante unos segundos tras una patada, los golpes desgastan algo más.
+    private float multiplicadorPatadaJugador = 1f;
+    private float finPatadaJugador;
+
+    public void MarcarPatadaJugador(float multiplicador, float segundos)
+    {
+        multiplicadorPatadaJugador = Mathf.Max(1f, multiplicador);
+        finPatadaJugador = Time.time + segundos;
+    }
+
+    /// <summary>Racha × mejoras de patada (estas solo justo después de patearla).</summary>
+    public float MultiplicadorGolpes => MultiplicadorRacha * (Time.time < finPatadaJugador ? multiplicadorPatadaJugador : 1f);
     /// <summary>La piedra está dentro de un torbellino ahora mismo.</summary>
     public bool EnTorbellino { get { return Time.fixedTime <= enTorbellinoHasta; } }
 
@@ -93,7 +106,7 @@ public class DesgastePiedra : MonoBehaviour
         metrosPatada = 0f;
         tiempoQuieta = 0f;
         desgasteInicioPatada = desgaste;
-        if (!controladoPorMalla) AnadirDesgaste(ProveedorEconomia.Actual.golpePatada * MultiplicadorRacha);
+        if (!controladoPorMalla) AnadirDesgaste(ProveedorEconomia.Actual.golpePatada * MultiplicadorGolpes);
     }
 
     private void TerminarMedicionPatada()
@@ -171,7 +184,7 @@ public class DesgastePiedra : MonoBehaviour
 
         MetrosContados += metros;
         if (midiendoPatada) metrosPatada += metros;
-        if (!controladoPorMalla) AnadirDesgaste(ProveedorEconomia.Actual.desgastePorMetro * metros * MultiplicadorRacha);
+        if (!controladoPorMalla) AnadirDesgaste(ProveedorEconomia.Actual.desgastePorMetro * metros * MultiplicadorGolpes);
     }
 
     private void OnCollisionStay(Collision colision)

@@ -175,7 +175,7 @@ public class EconomiaDemo : ScriptableObject
         // con 3 esferas y segundo misil (el final) hacia el 30.
         return new List<PasoCompra>
         {
-            new PasoCompra(Ids.Jetpack, 1, 2.4f), new PasoCompra(Ids.Botas, 1, 3.1f), new PasoCompra(Ids.PulsoAire, 1, 4.5f),
+            new PasoCompra(Ids.Botas, 1, 2.4f), new PasoCompra(Ids.Jetpack, 1, 3.6f),
             new PasoCompra(Ids.Botas, 2, 6.6f), new PasoCompra(Ids.Jetpack, 2, 9.5f), new PasoCompra(Ids.MisilGrande, 1, 9.5f),
             new PasoCompra(Ids.TiendaEdificios, 1, 12.7f), new PasoCompra(Ids.Torbellino, 1, 17.0f), new PasoCompra(Ids.Botas, 3, 19.5f),
             new PasoCompra(Ids.FusilMonedas, 1, 22.4f), new PasoCompra(Ids.Ventilador, 1, 24.5f), new PasoCompra(Ids.Torbellino, 2, 27.7f),
@@ -196,7 +196,7 @@ public class EconomiaDemo : ScriptableObject
             MarcarSinLimite(new PrecioMejora(Ids.Cinta, 40, 1.3f, 10)),
             MarcarSinLimite(new PrecioMejora(Ids.Pared, 5, 1.3f, 10)),
             Extra(new PrecioMejora(Ids.Botas, 5, 2f, 3)),
-            Extra(new PrecioMejora(Ids.Jetpack, 5, 2f, 4)),
+            Extra(new PrecioMejora(Ids.Jetpack, 12, 2f, 4)),
             Extra(new PrecioMejora(Ids.Iman, 3, 1f, 1)),
             Extra(new PrecioMejora(Ids.ImanAlcance, 5, 2f, 3, PagoMejora.Monedas, true)),
             Extra(new PrecioMejora(Ids.TorbellinoAlcance, 5, 2f, 3, PagoMejora.Monedas, true)),

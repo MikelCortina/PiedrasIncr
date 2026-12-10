@@ -78,6 +78,8 @@ public class AgarrarManguera : MonoBehaviour
     [Header("Indicador de la toma")]
     [Tooltip("Con la válvula abierta y la manguera sin enchufar, marca en pantalla la toma de la nave.")]
     public bool mostrarIndicadorToma = true;
+    [Tooltip("Cartel de texto junto al rombo de la toma. Desmarcado: solo el rombo (la instrucción ya la da el cuadro de objetivo de arriba).")]
+    public bool mostrarTextoIndicadorToma = false;
     [Tooltip("Texto del indicador (se le añade la distancia).")]
     public string textoIndicadorToma = "METE LA MANGUERA AQUÍ";
     [Tooltip("Texto cuando la boquilla ya está junto a la toma.")]
@@ -383,6 +385,15 @@ public class AgarrarManguera : MonoBehaviour
         EstiloNeonIMGUI.Rectangulo(new Rect(centro.x - interior * 0.5f, centro.y - interior * 0.5f, interior, interior),
                                    EstiloNeonIMGUI.ConAlfa(neon, 0.9f * a), 1.5f * e);
         GUI.matrix = matriz;
+
+        if (!mostrarTextoIndicadorToma)
+        {
+            // Sin cartel: fuera de pantalla queda la flecha junto al rombo.
+            if (!enPantalla)
+                DibujarFlechaIndicador(centro + direccion * (lado * 1.05f), direccion, lado * 0.5f, 2.5f * e,
+                                       EstiloNeonIMGUI.ConAlfa(neon, a));
+            return;
+        }
 
         if (estiloAviso == null) estiloAviso = new GUIStyle(GUI.skin.label) { wordWrap = false, clipping = TextClipping.Overflow };
         Font fuente = TemaUINeon.FuenteHUD();
