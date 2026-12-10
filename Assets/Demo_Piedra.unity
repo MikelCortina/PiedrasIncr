@@ -6518,7 +6518,7 @@ MonoBehaviour:
     m_Bits: 0
   puntoAgarreMisil: {fileID: 0}
   velocidadRotacionMisilY: 180
-  sonidoLanzamiento: {fileID: 8300000, guid: 146b09968489530408e41ce8a1412321, type: 3}
+  sonidoLanzamiento: {fileID: 8300000, guid: 06d6afa57c014a49b5d70dccbb0f41c3, type: 3}
   volumenLanzamiento: 1
 --- !u!82 &584387205
 AudioSource:
@@ -6719,7 +6719,7 @@ MonoBehaviour:
     serializedVersion: 2
     m_Bits: 1280
   tagRecolectable: Coin
-  sonidoRecoger: {fileID: 8300000, guid: 0cd6c12ae8f939b4aac50ffb05fb5eb4, type: 3}
+  sonidoRecoger: {fileID: 8300000, guid: eec57b198de54f10b8e6c62cbad43939, type: 3}
   volumenSonido: 1
   cooldownSonido: 0.025
 --- !u!114 &584387208
@@ -22600,9 +22600,9 @@ MonoBehaviour:
   textoProgreso: {fileID: 0}
   particulasDesbloqueo: []
   audioSource: {fileID: 0}
-  sonidoMoneda: {fileID: 0}
+  sonidoMoneda: {fileID: 8300000, guid: a43aa963739945d1ab48ad487d1737cb, type: 3}
   sonidoDesbloqueo: {fileID: 0}
-  sonidoMejora: {fileID: 0}
+  sonidoMejora: {fileID: 8300000, guid: 2646bf9fcbdc4d0c904b6d4f16836db4, type: 3}
   antenaVisual: {fileID: 0}
   ledAntena: {fileID: 0}
   colorInicio: {r: 1, g: 0, b: 0, a: 1}
@@ -39511,7 +39511,7 @@ MonoBehaviour:
   particulasAspiradora: {fileID: 0}
   audioSource: {fileID: 584387205}
   sonidoEquipar: {fileID: 0}
-  sonidoDisparo: {fileID: 8300000, guid: 6628ae0a1a19ba346a46f7fb5c8b99ad, type: 3}
+  sonidoDisparo: {fileID: 8300000, guid: 36b8b5752adb453ab97df703e4859d16, type: 3}
   fuerzaRetrocesoVisual: 0.05
   velocidadRecuperacionRetroceso: 40
 --- !u!114 &2046494810

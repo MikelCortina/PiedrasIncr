@@ -363,7 +363,7 @@ public class HerramientaTorbellino : MonoBehaviour
     void Update()
     {
         // PLACEHOLDER: bucle mientras el torbellino está activo con el clic mantenido (igual que los neones).
-        AudioManager.MantenerBucle(ref sonidoTorbellino, Sonidos.PH_HerramientaTorbellino,
+        AudioManager.MantenerBucle(ref sonidoTorbellino, Sonidos.HerramientaTorbellino,
                                    equipada && torbellinoActivo && Input.GetMouseButton(0) && Time.timeScale > 0f, transform);
 
         if (equipada)

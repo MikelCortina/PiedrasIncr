@@ -432,7 +432,7 @@ public class CaraLedArana : MonoBehaviour
             {
                 case EstadoFallos.Sonriendo:
                     estadoFallos = EstadoFallos.ParpadeoATriste;
-                    AudioManager.Play(Sonidos.PH_PantallaLedFallo, transform.position);
+                    AudioManager.Play(Sonidos.PantallaLedFallo, transform.position);
                     finEstado = ahora + duracionParpadeo;
                     break;
                 case EstadoFallos.ParpadeoATriste:
@@ -442,7 +442,7 @@ public class CaraLedArana : MonoBehaviour
                     break;
                 case EstadoFallos.Triste:
                     estadoFallos = EstadoFallos.ParpadeoASonriente;
-                    AudioManager.Play(Sonidos.PH_PantallaLedFallo, transform.position);
+                    AudioManager.Play(Sonidos.PantallaLedFallo, transform.position);
                     finEstado = ahora + duracionParpadeo;
                     break;
                 case EstadoFallos.ParpadeoASonriente:

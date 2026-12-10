@@ -208,9 +208,9 @@ MonoBehaviour:
     prioridad: 96
     fadeIn: 0
     fadeOut: 0.5
-  - nombre: PH_Arma_Aspiradora
+  - nombre: Arma_Aspiradora
     clips:
-    - {fileID: 8300000, guid: ef7d472f71d04690908c5514674892ae, type: 3}
+    - {fileID: 8300000, guid: dce48f65157643a891036c7d0d7c342c, type: 3}
     evitarRepetir: 1
     bus: 0
     volumenMin: 1
@@ -227,9 +227,9 @@ MonoBehaviour:
     prioridad: 96
     fadeIn: 0.1
     fadeOut: 0.2
-  - nombre: PH_Ventilador_Bucle
+  - nombre: Ventilador_Bucle
     clips:
-    - {fileID: 8300000, guid: c4c6b5b05d7d42bbb0ab3b4348325e89, type: 3}
+    - {fileID: 8300000, guid: 10991ff429124b6db1af01a6cb0ed077, type: 3}
     evitarRepetir: 1
     bus: 0
     volumenMin: 1
@@ -246,9 +246,9 @@ MonoBehaviour:
     prioridad: 160
     fadeIn: 0.5
     fadeOut: 0.5
-  - nombre: PH_HerramientaTorbellino
+  - nombre: HerramientaTorbellino
     clips:
-    - {fileID: 8300000, guid: e9ddf0d27e25459196c45c7194ee0976, type: 3}
+    - {fileID: 8300000, guid: deb90809757245f2aad23f8c1861d954, type: 3}
     evitarRepetir: 1
     bus: 0
     volumenMin: 1
@@ -284,9 +284,9 @@ MonoBehaviour:
     prioridad: 200
     fadeIn: 0.5
     fadeOut: 0.5
-  - nombre: PH_PantallaLed_Fallo
+  - nombre: PantallaLed_Fallo
     clips:
-    - {fileID: 8300000, guid: 2946e6d762fb4b978623406548fca074, type: 3}
+    - {fileID: 8300000, guid: dd8833df387f4038bcc616f3e8d97a49, type: 3}
     evitarRepetir: 1
     bus: 0
     volumenMin: 1
@@ -303,9 +303,9 @@ MonoBehaviour:
     prioridad: 128
     fadeIn: 0
     fadeOut: 0
-  - nombre: PH_Fisionador_Desbloqueo
+  - nombre: Fisionador_Desbloqueo
     clips:
-    - {fileID: 8300000, guid: 245fd23a912942f5974b4e9ba5b75e44, type: 3}
+    - {fileID: 8300000, guid: 9e0fe7fb8bb443668bfc015105677dd5, type: 3}
     evitarRepetir: 1
     bus: 0
     volumenMin: 1

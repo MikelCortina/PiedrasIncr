@@ -437,7 +437,7 @@ public class Fisionador : MonoBehaviour
             foreach (ParticleSystem ps in particulasDesbloqueo)
                 if (ps != null) ps.Play();
         // Sin sonido asignado en la escena suena el PLACEHOLDER (recortado del vídeo de Iñigo).
-        AudioManager.Play(string.IsNullOrEmpty(sonidoDesbloqueo) ? Sonidos.PH_FisionadorDesbloqueo : sonidoDesbloqueo, transform.position);
+        AudioManager.Play(string.IsNullOrEmpty(sonidoDesbloqueo) ? Sonidos.FisionadorDesbloqueo : sonidoDesbloqueo, transform.position);
 
         ActualizarPantalla();
     }

@@ -37,23 +37,24 @@ namespace PiedrasIncr.Audio
         /// <summary>Una arana sale del generador (Spiderbot_01).</summary>
         public const string AranaSalida = "Arana_Salida";
 
+        // ---------- SFX de Inigo Herrera (Assets/Audio/SFX/Inigo) ----------
+        /// <summary>Aspiradora del fusil de monedas mientras se mantiene la tecla (Suction_Vapor_Loop). En bucle.</summary>
+        public const string ArmaAspiradora = "Arma_Aspiradora";
+        /// <summary>Ventilador construido girando (Fan). En bucle, 3D.</summary>
+        public const string VentiladorBucle = "Ventilador_Bucle";
+        /// <summary>Herramienta torbellino activa, clic izquierdo (Wind). En bucle.</summary>
+        public const string HerramientaTorbellino = "HerramientaTorbellino";
+        /// <summary>La cara de una pantalla LED falla, parpadeo a triste / a sonriente (Electric_Glitch).</summary>
+        public const string PantallaLedFallo = "PantallaLed_Fallo";
+        /// <summary>El Fisionador se desbloquea, estalla la roca y aparece la maquina (Magic_Poof_Appear).</summary>
+        public const string FisionadorDesbloqueo = "Fisionador_Desbloqueo";
+
         // ======================================================================
-        // PLACEHOLDERS: recortados del video "SFX Inigo Herrera 1" (mezcla del video,
-        // pueden llevar otros sonidos debajo). Clips en Assets/Audio/SFX/Placeholder,
-        // con la etiqueta "Placeholder". Sustituir el clip en la SoundLibrary, sin tocar codigo.
+        // PLACEHOLDERS: recortados del video "SFX Inigo Herrera 1". Clips en
+        // Assets/Audio/SFX/Placeholder. Sustituir el clip en la SoundLibrary, sin tocar codigo.
         // ======================================================================
 
-        /// <summary>PLACEHOLDER. Aspiradora del fusil de monedas mientras se mantiene la tecla. En bucle.</summary>
-        public const string PH_ArmaAspiradora = "PH_Arma_Aspiradora";
-        /// <summary>PLACEHOLDER. Ventilador construido girando. En bucle, 3D.</summary>
-        public const string PH_VentiladorBucle = "PH_Ventilador_Bucle";
-        /// <summary>PLACEHOLDER. Herramienta torbellino activa (clic izquierdo). En bucle.</summary>
-        public const string PH_HerramientaTorbellino = "PH_HerramientaTorbellino";
         /// <summary>PLACEHOLDER. Zumbido de las pantallas LED de la tienda. En bucle, 3D de corto alcance.</summary>
         public const string PH_PantallaLedZumbido = "PH_PantallaLed_Zumbido";
-        /// <summary>PLACEHOLDER. La cara de una pantalla LED falla (parpadeo a triste / a sonriente).</summary>
-        public const string PH_PantallaLedFallo = "PH_PantallaLed_Fallo";
-        /// <summary>PLACEHOLDER. El Fisionador se desbloquea (estalla la roca y aparece la maquina).</summary>
-        public const string PH_FisionadorDesbloqueo = "PH_Fisionador_Desbloqueo";
     }
 }

@@ -1,7 +1,5 @@
 fileFormatVersion: 2
-guid: ef7d472f71d04690908c5514674892ae
-labels:
-- Placeholder
+guid: 21d77792722e44499ab8f7ee4b49758e
 AudioImporter:
   externalObjects: {}
   serializedVersion: 8
@@ -22,4 +20,4 @@ AudioImporter:
   3D: 1
   userData: 
   assetBundleName: 
-  assetBundleVariant:  
+  assetBundleVariant: 

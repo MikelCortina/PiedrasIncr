@@ -204,7 +204,7 @@ public class ArmaLanzadora : MonoBehaviour
     void Update()
     {
         // PLACEHOLDER: bucle de la aspiradora mientras se mantiene la tecla con el fusil equipado.
-        AudioManager.MantenerBucle(ref sonidoAspiradora, Sonidos.PH_ArmaAspiradora,
+        AudioManager.MantenerBucle(ref sonidoAspiradora, Sonidos.ArmaAspiradora,
                                    armaEquipada && Time.timeScale > 0f && Input.GetKey(teclaAspirar), transform);
 
         if (armaEquipada)

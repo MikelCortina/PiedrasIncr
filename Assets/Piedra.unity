@@ -1876,9 +1876,9 @@ MonoBehaviour:
   particulasConstruccion: []
   particulasMejora: []
   audioSource: {fileID: 0}
-  sonidoMoneda: {fileID: 0}
-  sonidoConstruccion: {fileID: 0}
-  sonidoMejora: {fileID: 0}
+  sonidoMoneda: {fileID: 8300000, guid: a43aa963739945d1ab48ad487d1737cb, type: 3}
+  sonidoConstruccion: {fileID: 8300000, guid: 2646bf9fcbdc4d0c904b6d4f16836db4, type: 3}
+  sonidoMejora: {fileID: 8300000, guid: 2646bf9fcbdc4d0c904b6d4f16836db4, type: 3}
   multiplicadorBloopAntena: 1.05
   velocidadBloopAntena: 15
   multiplicadorBloopEstructura: 1.05
@@ -47267,8 +47267,8 @@ MonoBehaviour:
     NIVEL MAX'
   fuerzaBloop: 0.08
   velocidadBloop: 14
-  sonidoMoneda: {fileID: 0}
-  sonidoConstruir: {fileID: 0}
+  sonidoMoneda: {fileID: 8300000, guid: a43aa963739945d1ab48ad487d1737cb, type: 3}
+  sonidoConstruir: {fileID: 8300000, guid: 2646bf9fcbdc4d0c904b6d4f16836db4, type: 3}
   volumen: 0.8
   nivelActual: 0
   monedasAportadas: 0
@@ -57023,9 +57023,9 @@ MonoBehaviour:
   particulasConstruccion: []
   particulasMejora: []
   audioSource: {fileID: 0}
-  sonidoMoneda: {fileID: 0}
-  sonidoConstruccion: {fileID: 0}
-  sonidoMejora: {fileID: 0}
+  sonidoMoneda: {fileID: 8300000, guid: a43aa963739945d1ab48ad487d1737cb, type: 3}
+  sonidoConstruccion: {fileID: 8300000, guid: 2646bf9fcbdc4d0c904b6d4f16836db4, type: 3}
+  sonidoMejora: {fileID: 8300000, guid: 2646bf9fcbdc4d0c904b6d4f16836db4, type: 3}
   multiplicadorBloopAntena: 1.05
   velocidadBloopAntena: 15
   multiplicadorBloopEstructura: 1.05
@@ -64086,7 +64086,7 @@ MonoBehaviour:
     m_Bits: 135168
   puntoAgarreMisil: {fileID: 2022009502}
   velocidadRotacionMisilY: 180
-  sonidoLanzamiento: {fileID: 8300000, guid: 146b09968489530408e41ce8a1412321, type: 3}
+  sonidoLanzamiento: {fileID: 8300000, guid: 06d6afa57c014a49b5d70dccbb0f41c3, type: 3}
   volumenLanzamiento: 1
   margenPared: 0.05
 --- !u!82 &584387205
@@ -64339,7 +64339,7 @@ MonoBehaviour:
     serializedVersion: 2
     m_Bits: 1280
   tagRecolectable: Coin
-  sonidoRecoger: {fileID: 8300000, guid: 0cd6c12ae8f939b4aac50ffb05fb5eb4, type: 3}
+  sonidoRecoger: {fileID: 8300000, guid: eec57b198de54f10b8e6c62cbad43939, type: 3}
   volumenSonido: 1
   cooldownSonido: 0.025
 --- !u!114 &584387208
@@ -77840,7 +77840,7 @@ MonoBehaviour:
   colorAviso: {r: 1, g: 0.32, b: 0.36, a: 1}
   sonidoAbrir: {fileID: 0}
   sonidoCerrar: {fileID: 0}
-  sonidoComprar: {fileID: 0}
+  sonidoComprar: {fileID: 8300000, guid: 65c9d1674e4148be93a8a5a7e07f88b2, type: 3}
   sonidoError: {fileID: 0}
   volumen: 0.7
 --- !u!1001 &707778963
@@ -153731,8 +153731,8 @@ MonoBehaviour:
     NIVEL MAX'
   fuerzaBloop: 0.08
   velocidadBloop: 14
-  sonidoMoneda: {fileID: 0}
-  sonidoConstruir: {fileID: 0}
+  sonidoMoneda: {fileID: 8300000, guid: a43aa963739945d1ab48ad487d1737cb, type: 3}
+  sonidoConstruir: {fileID: 8300000, guid: 2646bf9fcbdc4d0c904b6d4f16836db4, type: 3}
   volumen: 0.8
   nivelActual: 0
   monedasAportadas: 0
@@ -178281,8 +178281,8 @@ MonoBehaviour:
     NIVEL MAX'
   fuerzaBloop: 0.08
   velocidadBloop: 14
-  sonidoMoneda: {fileID: 0}
-  sonidoConstruir: {fileID: 0}
+  sonidoMoneda: {fileID: 8300000, guid: a43aa963739945d1ab48ad487d1737cb, type: 3}
+  sonidoConstruir: {fileID: 8300000, guid: 2646bf9fcbdc4d0c904b6d4f16836db4, type: 3}
   volumen: 0.8
   nivelActual: 0
   monedasAportadas: 0
@@ -220819,9 +220819,9 @@ MonoBehaviour:
   particulasConstruccion: []
   particulasMejora: []
   audioSource: {fileID: 0}
-  sonidoMoneda: {fileID: 0}
-  sonidoConstruccion: {fileID: 0}
-  sonidoMejora: {fileID: 0}
+  sonidoMoneda: {fileID: 8300000, guid: a43aa963739945d1ab48ad487d1737cb, type: 3}
+  sonidoConstruccion: {fileID: 8300000, guid: 2646bf9fcbdc4d0c904b6d4f16836db4, type: 3}
+  sonidoMejora: {fileID: 8300000, guid: 2646bf9fcbdc4d0c904b6d4f16836db4, type: 3}
   multiplicadorBloopAntena: 1.05
   velocidadBloopAntena: 15
   multiplicadorBloopEstructura: 1.05
@@ -240170,7 +240170,7 @@ MonoBehaviour:
   particulasAspiradora: {fileID: 649810480}
   audioSource: {fileID: 584387205}
   sonidoEquipar: {fileID: 0}
-  sonidoDisparo: {fileID: 8300000, guid: 6628ae0a1a19ba346a46f7fb5c8b99ad, type: 3}
+  sonidoDisparo: {fileID: 8300000, guid: 36b8b5752adb453ab97df703e4859d16, type: 3}
   fuerzaRetrocesoVisual: 0.05
   velocidadRecuperacionRetroceso: 40
 --- !u!114 &2046494810

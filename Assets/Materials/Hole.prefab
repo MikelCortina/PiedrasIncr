@@ -106,7 +106,7 @@ MonoBehaviour:
   multiplicadorRebote: 1.2
   particulasTragar: {fileID: 0}
   audioSource: {fileID: 0}
-  sonidoTragar: {fileID: 0}
+  sonidoTragar: {fileID: 8300000, guid: de550c7cb4bc4e5eb3b86c1b3d09a5de, type: 3}
   sonidoEscupir: {fileID: 0}
   modeloVisual: {fileID: 8398146504121184851}
   fuerzaBloop: 0.3

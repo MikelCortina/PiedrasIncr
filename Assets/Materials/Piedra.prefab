@@ -148,11 +148,9 @@ MonoBehaviour:
   velocidadMinimaDeslizamiento: 3
   tiempoEntrePolvo: 0.1
   sonidosRebote:
-  - {fileID: 8300000, guid: 09f455def0d022945884cad4341d0985, type: 3}
-  - {fileID: 8300000, guid: b729dc26c76062d45b834d2cf8f44e11, type: 3}
-  - {fileID: 8300000, guid: 9e97ee90d3b422845a29b9104478b95a, type: 3}
-  - {fileID: 8300000, guid: 100c456ffb04d4d4b9510d72c043468a, type: 3}
-  - {fileID: 8300000, guid: 93defb717aad2384d963fe6dd42d28b0, type: 3}
+  - {fileID: 8300000, guid: 5f151ebc79864106b426401cee3618c1, type: 3}
+  - {fileID: 8300000, guid: 4a8ee409ffb34771a2b0eaee36631d3a, type: 3}
+  - {fileID: 8300000, guid: 21d77792722e44499ab8f7ee4b49758e, type: 3}
   fuerzaParaVolumenMaximo: 15
   distanciaMinimaSonido: 2
   distanciaMaximaSonido: 30

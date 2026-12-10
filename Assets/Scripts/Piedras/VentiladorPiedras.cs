@@ -75,13 +75,13 @@ public class VentiladorPiedras : MonoBehaviour
     private void Start()
     {
         sonidoIniciado = true;
-        sonidoMotor = AudioManager.PlayAttached(Sonidos.PH_VentiladorBucle, transform);
+        sonidoMotor = AudioManager.PlayAttached(Sonidos.VentiladorBucle, transform);
     }
 
     private void OnEnable()
     {
         if (sonidoIniciado && !sonidoMotor.IsPlaying)
-            sonidoMotor = AudioManager.PlayAttached(Sonidos.PH_VentiladorBucle, transform);
+            sonidoMotor = AudioManager.PlayAttached(Sonidos.VentiladorBucle, transform);
     }
 
     private void OnDisable()
