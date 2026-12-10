@@ -64948,6 +64948,9 @@ MonoBehaviour:
   - 1.3
   - 1.5
   multiplicadorExtraPorNivelBotas: 0.2
+  botasDePatada: 1
+  velocidadPorNivelBotas: 0.04
+  fuerzaPatadaPorNivelBotas: 0.2
   nivelJetpack: 0
   teclaSalto: 32
   alturaSalto: 2
@@ -65436,6 +65439,7 @@ MonoBehaviour:
     maximoEnMochila: 5
     unidades: 0
     compradasTotal: 0
+  soloVentiladorEnDemo: 1
 --- !u!114 &584387214
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -65502,11 +65506,14 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::HerramientaPulsoAire
   equipada: 0
   modeloHerramienta: {fileID: 0}
+  prefabModelo: {fileID: 919132149155446097, guid: 039aa329830403949b9b1b25b902432f, type: 3}
+  rotacionModelo: {x: 0, y: 0, z: 0}
+  escalaModelo: 1
   boca: {fileID: 0}
   posicionModelo: {x: 0.3, y: -0.27, z: 0.55}
   colorNeon: {r: 0.35, g: 0.9, b: 1, a: 1}
   teclaDisparo: 323
-  tiempoRecarga: 0.55
+  cooldown: 1.5
   costeMonedas: 0
   cartera: {fileID: 0}
   alcance: 9
@@ -65522,6 +65529,10 @@ MonoBehaviour:
   extraVerticalAlSuelo: 4
   pulsosEnAireMax: 2
   movimiento: {fileID: 0}
+  mostrarIndicador: 1
+  tamanoIndicador: 54
+  colorIndicador: {r: 0.55, g: 0.95, b: 1, a: 0.9}
+  sonidosCooldown: 1
   sonidoDisparo: {fileID: 0}
   volumen: 0.8
   temblorCamara: 0.05
@@ -88637,6 +88648,11 @@ MonoBehaviour:
   - Procesadora
   - Zona Piedras
   - "Autom\xE1tico"
+  forzarLegibilidad: 1
+  altoEnPantalla: 0.85
+  anchoMaximoEnPantalla: 0.92
+  letraMinima: 20
+  opacidadPlaca: 0.96
 --- !u!114 &807865289
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -155239,6 +155255,7 @@ MonoBehaviour:
   - {fileID: 1838250050}
   - {fileID: 49279566}
   textoAvisoCompra: {fileID: 1067006164}
+  mostrarPrecio: 0
   mostrarPanelBloqueado: 0
   particulasDesbloqueo: []
   sonidoDesbloqueo: 
@@ -182242,8 +182259,10 @@ MonoBehaviour:
   fovMaximoEnfoque: 35
   planoGeneralSiLejos: 1
   distanciaPlanoGeneral: 40
-  fovPlanoGeneral: 55
-  anguloPlanoGeneral: 50
+  fovEnfoqueLejano: 45
+  anguloEnfoqueLejano: 25
+  margenEnfoqueLejano: 1.6
+  alturaMinimaEnfoqueLejano: 3
   esperaMaximaRepostaje: 3
   fuenteTexto: {fileID: 0}
   escala: 1
@@ -242674,6 +242693,8 @@ MonoBehaviour:
   movilidadNivel3: 1
   multiplicadorMovilidadActual: 0.5
   limitarPiedrasPorNivel: 1
+  piedrasIlimitadas: 1
+  desgasteExtraPorNivel: 0.1
   nivelCapacidad: 1
   nivelesUnificados: 1
   anguloMinimoPared: 50

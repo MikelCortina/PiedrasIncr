@@ -15,12 +15,19 @@ public class HerramientaPulsoAire : MonoBehaviour
 {
     [Header("Modelo")]
     public bool equipada = false;
-    [Tooltip("Modelo del arma en la mano. Vacío = se crea uno provisional como hijo de la cámara.")]
+    [Tooltip("Modelo del arma ya colocado en la escena (hijo de la cámara). Vacío = se usa 'Prefab Modelo' o uno provisional.")]
     public GameObject modeloHerramienta;
+    [Tooltip("Modelo (FBX o prefab) que se crea al empezar como hijo de la cámara, en 'Posicion Modelo'. " +
+             "Su material con 'Neon' en el nombre brilla con el cooldown y su hijo 'Boca' marca la salida del aire.")]
+    public GameObject prefabModelo;
+    [Tooltip("Giro del modelo respecto a la cámara (grados).")]
+    public Vector3 rotacionModelo = Vector3.zero;
+    [Min(0.01f)] public float escalaModelo = 1.2f;
     [Tooltip("Punto de salida del aire. Vacío = un hijo del modelo llamado 'Boca' o la punta del modelo provisional.")]
     public Transform boca;
-    [Tooltip("Posición del modelo provisional respecto a la cámara.")]
-    public Vector3 posicionModelo = new Vector3(0.3f, -0.27f, 0.55f);
+    [Tooltip("Dónde se ve el arma respecto a la cámara, en metros reales (x derecha, y arriba, z delante). " +
+             "Se compensa la escala de la cámara (la Main Camera está a 0,1). Más de 0,3 en z para que no la corte el plano cercano.")]
+    public Vector3 posicionEnPantalla = new Vector3(0.3f, -0.3f, 0.8f);
     [ColorUsage(true, true)] public Color colorNeon = new Color(0.35f, 0.9f, 1f, 1f);
 
     [Header("Disparo")]
@@ -94,6 +101,8 @@ public class HerramientaPulsoAire : MonoBehaviour
     private Vector3 posicionBaseModelo;
     private float animRetroceso;
     private bool modeloProvisional;
+    private bool modeloDePrefab;
+    private float escalaPadre = 1f;
     private Material materialNeon;
     private bool listaAntes = true;
     private float destelloListo;
@@ -435,18 +444,44 @@ public class HerramientaPulsoAire : MonoBehaviour
         {
             if (posicionBaseModelo == Vector3.zero) posicionBaseModelo = modeloHerramienta.transform.localPosition;
             if (boca == null) boca = BuscarHijo(modeloHerramienta.transform, "Boca");
+            if (materialNeon == null) materialNeon = BuscarMaterialNeon(modeloHerramienta);
             return;
         }
         if (camara == null) camara = Camera.main;
         if (camara == null) return;
 
+        if (prefabModelo != null)
+        {
+            escalaPadre = Mathf.Max(0.0001f, camara.transform.lossyScale.x);
+            modeloHerramienta = Instantiate(prefabModelo, camara.transform, false);
+            modeloHerramienta.name = "PulsoAire_Modelo";
+            modeloDePrefab = true;
+            Transform t = modeloHerramienta.transform;
+            t.localPosition = posicionEnPantalla / escalaPadre;
+            t.localRotation = Quaternion.Euler(rotacionModelo);
+            t.localScale = Vector3.one * escalaModelo / escalaPadre;
+            posicionBaseModelo = t.localPosition;
+            foreach (Collider c in modeloHerramienta.GetComponentsInChildren<Collider>(true)) Destroy(c);
+            foreach (Renderer r in modeloHerramienta.GetComponentsInChildren<Renderer>(true))
+            {
+                r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                r.receiveShadows = false;
+            }
+            boca = BuscarHijo(t, "Boca");
+            materialNeon = BuscarMaterialNeon(modeloHerramienta);
+            modeloHerramienta.SetActive(equipada);
+            return;
+        }
+
         modeloProvisional = true;
+        escalaPadre = Mathf.Max(0.0001f, camara.transform.lossyScale.x);
         modeloHerramienta = new GameObject("PulsoAire_Modelo");
         Transform raiz = modeloHerramienta.transform;
         raiz.SetParent(camara.transform, false);
-        raiz.localPosition = posicionModelo;
+        raiz.localPosition = posicionEnPantalla / escalaPadre;
         raiz.localRotation = Quaternion.Euler(0f, -4f, 0f);
-        posicionBaseModelo = posicionModelo;
+        raiz.localScale = Vector3.one * 1.4f / escalaPadre;
+        posicionBaseModelo = raiz.localPosition;
 
         Material cuerpo = MaterialSimple(new Color(0.16f, 0.17f, 0.2f), Color.black);
         Material neon = MaterialSimple(colorNeon * 0.4f, colorNeon * 2.5f);
@@ -499,10 +534,20 @@ public class HerramientaPulsoAire : MonoBehaviour
     private void AnimarModelo()
     {
         if (modeloHerramienta == null || !equipada) return;
+
+        // Posición, giro y tamaño se leen en cada frame: se pueden ajustar en el Inspector jugando.
+        if (modeloDePrefab)
+        {
+            Transform t = modeloHerramienta.transform;
+            posicionBaseModelo = posicionEnPantalla / escalaPadre;
+            t.localRotation = Quaternion.Euler(rotacionModelo);
+            t.localScale = Vector3.one * escalaModelo / escalaPadre;
+        }
+
         animRetroceso = Mathf.MoveTowards(animRetroceso, 0f, Time.deltaTime * 6f);
         float k = animRetroceso * animRetroceso;
         if (modeloProvisional || retrocesoModelo > 0f)
-            modeloHerramienta.transform.localPosition = posicionBaseModelo + new Vector3(0f, 0.03f, -retrocesoModelo) * k;
+            modeloHerramienta.transform.localPosition = posicionBaseModelo + new Vector3(0f, 0.03f, -retrocesoModelo) * k / escalaPadre;
     }
 
     private void LanzarSoplo(Vector3 posicion, Vector3 direccion)
@@ -635,6 +680,25 @@ public class HerramientaPulsoAire : MonoBehaviour
         anillo.startColor = c;
         anillo.endColor = c;
         anillo.widthMultiplier = Mathf.Lerp(0.08f, 0.02f, t);
+    }
+
+    // En un modelo importado, el material cuyo nombre contiene "Neon" es el que brilla y marca el cooldown.
+    private Material BuscarMaterialNeon(GameObject modelo)
+    {
+        foreach (Renderer r in modelo.GetComponentsInChildren<Renderer>(true))
+        {
+            Material[] materiales = r.materials; // copia propia: no se toca el material del proyecto
+            for (int i = 0; i < materiales.Length; i++)
+            {
+                if (materiales[i] == null || materiales[i].name.IndexOf("Neon", System.StringComparison.OrdinalIgnoreCase) < 0) continue;
+                materiales[i].EnableKeyword("_EMISSION");
+                materiales[i].globalIlluminationFlags = MaterialGlobalIlluminationFlags.RealtimeEmissive;
+                materiales[i].SetColor("_EmissionColor", colorNeon * 2.5f);
+                r.materials = materiales;
+                return materiales[i];
+            }
+        }
+        return null;
     }
 
     private static Transform BuscarHijo(Transform raiz, string nombre)
