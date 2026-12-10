@@ -14,6 +14,7 @@ GameObject:
   - component: {fileID: 3444335068640928431}
   - component: {fileID: 7209967231060264848}
   - component: {fileID: 7775641312255566171}
+  - component: {fileID: 1326155430376106013}
   m_Layer: 12
   m_Name: Piedra
   m_TagString: Piedra
@@ -135,9 +136,16 @@ MonoBehaviour:
   intervaloComprobacion: 0.5
   umbralDistancia: 0.05
   umbralRotacion: 5
+  modoDeteccionColision: 2
+  intervaloActualizacionCollider: 0.3
+  verticesMaximosCollider: 64
+  tiempoEntreDeformaciones: 0.08
+  velocidadMinimaErosionArrastre: 3
+  intervaloErosionArrastre: 0.1
   radioDeImpacto: 0.5
   fuerzaDeErosion: 0.001
   fuerzaMinimaChoque: 1
+  radioFinalEsfera: 0.4
   multiplicadorErosion: 1
   retrasoEfectosInicial: 3
   particulasPolvo: {fileID: 0}
@@ -145,6 +153,8 @@ MonoBehaviour:
   fuerzaMaximaParticulas: 30
   minParticulasPorGolpe: 2
   maxParticulasPorGolpe: 5
+  colorParticulasNormal: {r: 1, g: 1, b: 1, a: 1}
+  colorParticulasErosionado: {r: 1, g: 0.92156863, b: 0.015686275, a: 1}
   velocidadMinimaDeslizamiento: 3
   tiempoEntrePolvo: 0.1
   sonidosRebote:
@@ -185,3 +195,32 @@ MeshCollider:
   m_Convex: 1
   m_CookingOptions: 30
   m_Mesh: {fileID: 10207, guid: 0000000000000000e000000000000000, type: 0}
+--- !u!114 &1326155430376106013
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2797108041265105071}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d4853201e97bcef408dfafd98e469b93, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::RachaPiedra
+  patadasPorNivel: 1
+  nivelMaximo: 4
+  velocidadParada: 1
+  tiempoParada: 0.5
+  ventanaEntrePatadas: 4
+  desgastePulso: 0.5
+  pulsoMantieneRacha: 1
+  mostrarTexto: 1
+  estela: 1
+  sonidos: 1
+  volumen: 0.5
+  tamanoTexto: 7
+  colorX2: {r: 1, g: 0.86, b: 0.2, a: 1}
+  colorX3: {r: 1, g: 0.52, b: 0.1, a: 1}
+  colorX4: {r: 1, g: 0.16, b: 0.36, a: 1}
+  sonidoSubir: {fileID: 0}
+  sonidoPerder: {fileID: 0}

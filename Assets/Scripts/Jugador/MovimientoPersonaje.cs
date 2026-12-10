@@ -59,6 +59,18 @@ public class MovimientoPersonaje : MonoBehaviour
     private float combustibleActual;
     private bool estaPropulsandose;
 
+    [Header("Impulsos externos (pulso de aire)")]
+    [Tooltip("Frenado del empujón horizontal en el suelo (m/s por segundo).")]
+    [Min(0f)] public float frenadoImpulsoSuelo = 22f;
+    [Tooltip("Frenado del empujón horizontal en el aire (m/s por segundo). Bajo = vuelas más lejos.")]
+    [Min(0f)] public float frenadoImpulsoAire = 5f;
+    [Tooltip("Velocidad horizontal máxima que pueden sumar los empujones.")]
+    [Min(0f)] public float impulsoHorizontalMaximo = 22f;
+
+    private Vector3 velocidadImpulso;
+
+    public bool EnSuelo => controller != null && controller.isGrounded;
+
     [Header("Sonido de Pasos")]
     public AudioClip sonidoPasos;
     [Range(0f, 1f)] public float volumenPasos = 0.5f;
@@ -169,10 +181,17 @@ public class MovimientoPersonaje : MonoBehaviour
 
         velocidadCaida.y += gravedad * Time.deltaTime;
 
+        // Empujones (pulso de aire): se van frenando, más rápido en el suelo que en el aire.
+        velocidadImpulso = Vector3.MoveTowards(
+            velocidadImpulso,
+            Vector3.zero,
+            (enSuelo ? frenadoImpulsoSuelo : frenadoImpulsoAire) * Time.deltaTime);
+
         Vector3 movimientoFinal =
             direccion * velocidadMovimiento +
             velocidadCaida +
-            movimientoCinta;
+            movimientoCinta +
+            velocidadImpulso;
 
         controller.Move(movimientoFinal * Time.deltaTime);
 
@@ -333,6 +352,24 @@ public class MovimientoPersonaje : MonoBehaviour
         return true;
     }
 
+    /// <summary>
+    /// Empujón al jugador (retroceso del pulso de aire). La parte horizontal se va frenando sola;
+    /// la vertical pasa a la caída, así la gravedad hace el resto (disparar al suelo = salto).
+    /// </summary>
+    public void AplicarImpulso(Vector3 impulso)
+    {
+        if (modoRescate || controller == null || !controller.enabled)
+            return;
+
+        Vector3 horizontal = new Vector3(impulso.x, 0f, impulso.z);
+        velocidadImpulso = Vector3.ClampMagnitude(velocidadImpulso + horizontal, impulsoHorizontalMaximo);
+
+        if (impulso.y > 0f)
+            velocidadCaida.y = Mathf.Max(velocidadCaida.y, 0f) + impulso.y;
+        else
+            velocidadCaida.y += impulso.y;
+    }
+
     private void DetectarSueloYCinta()
     {
         float radioEsfera = controller.radius * 0.9f;
@@ -384,6 +421,7 @@ public class MovimientoPersonaje : MonoBehaviour
         permitirMovimientoEnRescate = false;
         velocidadCaida = Vector3.zero;
         movimientoCinta = Vector3.zero;
+        velocidadImpulso = Vector3.zero;
         combustibleActual = ObtenerCombustibleMaximo();
         estaPropulsandose = false;
         tocandoSueloExtra = false;
@@ -398,6 +436,7 @@ public class MovimientoPersonaje : MonoBehaviour
         permitirMovimientoEnRescate = true;
         velocidadCaida = Vector3.zero;
         movimientoCinta = Vector3.zero;
+        velocidadImpulso = Vector3.zero;
         estaPropulsandose = false;
         ApagarPasos();
     }
@@ -408,6 +447,7 @@ public class MovimientoPersonaje : MonoBehaviour
         permitirMovimientoEnRescate = false;
         velocidadCaida = Vector3.zero;
         movimientoCinta = Vector3.zero;
+        velocidadImpulso = Vector3.zero;
         normalDelSuelo = Vector3.up;
         tocandoSueloExtra = false;
         puntoSueloDetectado = Vector3.zero;
@@ -423,6 +463,7 @@ public class MovimientoPersonaje : MonoBehaviour
         permitirMovimientoEnRescate = false;
         velocidadCaida = Vector3.zero;
         movimientoCinta = Vector3.zero;
+        velocidadImpulso = Vector3.zero;
         estaPropulsandose = false;
     }
 

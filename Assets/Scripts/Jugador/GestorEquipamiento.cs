@@ -8,12 +8,14 @@ public class GestorEquipamiento : MonoBehaviour
         ArmaLanzadora,
         Torbellino,
         Construccion,
-        MonedaEnMano // sin el fusil: una moneda en la mano que se lanza despacio
+        MonedaEnMano, // sin el fusil: una moneda en la mano que se lanza despacio
+        PulsoAire     // cañón de aire: empuja piedras y al jugador (va al final para no cambiar los valores guardados)
     }
 
     [Header("Desbloqueos")]
     [SerializeField] private bool armaLanzadoraDesbloqueada = false;
     [SerializeField] private bool torbellinoDesbloqueado = false;
+    [SerializeField] private bool pulsoAireDesbloqueado = false;
     // El martillo (modo construcción) ya no se desbloquea: está disponible desde el principio.
 
     [Header("Estado")]
@@ -29,11 +31,14 @@ public class GestorEquipamiento : MonoBehaviour
     [Tooltip("Sin el fusil, la tecla del fusil saca una moneda en la mano. Vacío = se crea sola.")]
     public LanzamientoMonedaMano lanzamientoMoneda;
     public bool monedaEnManoSinFusil = true;
+    [Tooltip("Arma de pulso de aire. Vacío = se busca en el jugador y, si no está, se crea sola (con un modelo provisional).")]
+    public HerramientaPulsoAire herramientaPulsoAire;
 
     [Header("Controles")]
     public KeyCode teclaArmaLanzadora = KeyCode.Alpha3;
     public KeyCode teclaTorbellino = KeyCode.Alpha4;
     public KeyCode teclaConstruccion = KeyCode.B;
+    public KeyCode teclaPulsoAire = KeyCode.Alpha5;
 
     public bool ManosLibres =>
         equipamientoActual == TipoEquipamiento.ManosVacias;
@@ -49,6 +54,11 @@ public class GestorEquipamiento : MonoBehaviour
         {
             if (lanzamientoMoneda.prefabMoneda == null) lanzamientoMoneda.prefabMoneda = armaLanzadora.prefabProyectil;
             if (lanzamientoMoneda.cartera == null) lanzamientoMoneda.cartera = armaLanzadora.cartera;
+        }
+        if (herramientaPulsoAire == null)
+        {
+            herramientaPulsoAire = GetComponentInChildren<HerramientaPulsoAire>(true);
+            if (herramientaPulsoAire == null) herramientaPulsoAire = gameObject.AddComponent<HerramientaPulsoAire>();
         }
         AplicarEstado();
     }
@@ -89,6 +99,19 @@ public class GestorEquipamiento : MonoBehaviour
         if (Input.GetKeyDown(teclaConstruccion))
         {
             AlternarEquipamiento(TipoEquipamiento.Construccion);
+        }
+
+        // PULSO DE AIRE
+        if (Input.GetKeyDown(teclaPulsoAire))
+        {
+            if (pulsoAireDesbloqueado)
+            {
+                AlternarEquipamiento(TipoEquipamiento.PulsoAire);
+            }
+            else
+            {
+                LogJuego.Info("El Pulso de aire todavía no está desbloqueado.");
+            }
         }
     }
 
@@ -139,6 +162,12 @@ public class GestorEquipamiento : MonoBehaviour
             lanzamientoMoneda.SetEquipada(
                 equipamientoActual == TipoEquipamiento.MonedaEnMano);
         }
+
+        if (herramientaPulsoAire != null)
+        {
+            herramientaPulsoAire.SetEquipada(
+                equipamientoActual == TipoEquipamiento.PulsoAire);
+        }
     }
 
     public bool PuedeUsarManos()
@@ -173,6 +202,17 @@ public class GestorEquipamiento : MonoBehaviour
         return torbellinoDesbloqueado;
     }
 
+    public void DesbloquearPulsoAire()
+    {
+        pulsoAireDesbloqueado = true;
+        LogJuego.Info("¡Pulso de aire desbloqueado!");
+    }
+
+    public bool PulsoAireDesbloqueado()
+    {
+        return pulsoAireDesbloqueado;
+    }
+
     /// <summary>El martillo ya no se desbloquea: siempre está disponible (se mantiene para la tienda, el guardado y los diálogos).</summary>
     public bool MartilloDesbloqueado()
     {
@@ -185,10 +225,11 @@ public class GestorEquipamiento : MonoBehaviour
     /// ni recompensas de desbloqueo. El jugador reaparece con manos vacias.
     /// (El martillo no se guarda: siempre está disponible.)
     /// </summary>
-    public void RestaurarDesbloqueos(bool arma, bool torbellino)
+    public void RestaurarDesbloqueos(bool arma, bool torbellino, bool pulsoAire = false)
     {
         armaLanzadoraDesbloqueada = arma;
         torbellinoDesbloqueado = torbellino;
+        pulsoAireDesbloqueado = pulsoAire;
 
         // No guardamos herramienta equipada (estado temporal). Tras cargar,
         // ninguna herramienta debe quedar activa involuntariamente.

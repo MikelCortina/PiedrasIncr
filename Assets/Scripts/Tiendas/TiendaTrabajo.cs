@@ -65,6 +65,18 @@ public class TiendaTrabajo : MonoBehaviour
 
 
     // =====================================================
+    // PULSO DE AIRE
+    // =====================================================
+
+    [Header("Pulso de aire")]
+    [Tooltip("Precio del arma de pulso de aire. Si en la matriz de economía hay una fila 'PulsoAire', manda esa.")]
+    [Min(0)] public int precioPulsoAire = 15;
+
+    private const string IdPulsoAire = "PulsoAire";
+    private int Ep_precioPulsoAire => P(IdPulsoAire, 1, precioPulsoAire);
+
+
+    // =====================================================
     // ARMA DE LA LUNA
     // =====================================================
 
@@ -1687,6 +1699,25 @@ public class TiendaTrabajo : MonoBehaviour
     }
 
 
+    public void ComprarPulsoAire()
+    {
+        if (cartera == null || gestorEquipamiento == null) return;
+        if (gestorEquipamiento.PulsoAireDesbloqueado()) return;
+
+        int precio = Ep_precioPulsoAire;
+        if (precio > 0 && !cartera.GastarMonedas(precio))
+        {
+            LogJuego.Info("No tienes monedas suficientes para el Pulso de aire.");
+            ActualizarTienda();
+            return;
+        }
+
+        gestorEquipamiento.DesbloquearPulsoAire();
+        EventosEconomia.NotificarCompra(IdPulsoAire, 1, precio);
+        ActualizarTienda();
+    }
+
+
     // =====================================================
     // REFRESCAR DESDE OTROS SISTEMAS
     // =====================================================
@@ -1705,7 +1736,8 @@ public class TiendaTrabajo : MonoBehaviour
     public enum Articulo
     {
         Fusil, Torbellino, TorbellinoAlcance, TorbellinoMovilidad,
-        Iman, ImanAlcance, Martillo, Botas, Jetpack
+        Iman, ImanAlcance, Martillo, Botas, Jetpack,
+        PulsoAire // al final: no cambia el número de los que ya había
     }
 
     public struct EstadoArticulo
@@ -1821,6 +1853,14 @@ public class TiendaTrabajo : MonoBehaviour
                 if (!e.Maximo) e.precio = ObtenerPrecioJetpack(e.nivel);
                 break;
             }
+            case Articulo.PulsoAire:
+            {
+                e.noDisponible = !equipo;
+                e.nivelMax = 1;
+                e.nivel = equipo && gestorEquipamiento.PulsoAireDesbloqueado() ? 1 : 0;
+                if (!e.Maximo) e.precio = Ep_precioPulsoAire;
+                break;
+            }
         }
 
         if (e.Maximo) e.precio = 0;
@@ -1850,6 +1890,7 @@ public class TiendaTrabajo : MonoBehaviour
             case Articulo.Martillo: ComprarMartillo(); break;
             case Articulo.Botas: ComprarMejoraBotas(); break;
             case Articulo.Jetpack: ComprarMejoraJetpack(); break;
+            case Articulo.PulsoAire: ComprarPulsoAire(); break;
         }
 
         EstadoArticulo despues = Consultar(articulo);

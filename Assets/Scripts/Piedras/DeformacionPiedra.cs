@@ -354,7 +354,8 @@ public class DeformacionPiedra : MonoBehaviour
         if (vertices == null) return;
 
         bool mallaModificada = false;
-        float fuerzaErosionFinal = fuerzaDeErosion * multiplicadorErosion;
+        // Racha de patadas (x2-x4) o pulso de aire (menos desgaste): lo marca RachaPiedra en DesgastePiedra.
+        float fuerzaErosionFinal = fuerzaDeErosion * multiplicadorErosion * Desgaste.MultiplicadorRacha;
 
         for (int i = 0; i < vertices.Length; i++)
         {

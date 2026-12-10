@@ -27,6 +27,11 @@ public class SistemaPatada : MonoBehaviour
     [Header("Efectos Visuales")]
     public ParticleSystem particulasPatada;
 
+    [Header("Racha de patadas")]
+    [Tooltip("Patear una piedra que aún no se ha parado sube su racha (x2, x3, x4) y multiplica su desgaste. " +
+             "Las reglas están en RachaPiedra (se añade sola a cada piedra).")]
+    public bool usarRacha = true;
+
     private AudioSource audioSource;
     private AgarreLanzamiento scriptAgarre;
     private GestorEquipamiento gestorEquipamiento;
@@ -226,10 +231,14 @@ public class SistemaPatada : MonoBehaviour
 
             DeformacionPiedra scriptPiedra = rbPiedra.GetComponent<DeformacionPiedra>();
             if (scriptPiedra != null)
-            {
                 scriptPiedra.Despertar();
+
+            // Racha: patadas seguidas sin que la piedra se pare multiplican su desgaste (x2, x3, x4).
+            if (usarRacha)
+                RachaPiedra.De(rbPiedra).RegistrarPatada();
+
+            if (scriptPiedra != null)
                 scriptPiedra.Desgaste.AplicarGolpePatada();
-            }
 
             Vector3 dirCamara = camaraTrans.forward;
             float anguloCamara = Mathf.Asin(Mathf.Clamp(dirCamara.y, -1f, 1f)) * Mathf.Rad2Deg;

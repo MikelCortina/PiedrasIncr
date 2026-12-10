@@ -645,7 +645,8 @@ public class HUDCasco : MonoBehaviour
         GestorEquipamiento.TipoEquipamiento tipo = equipo.ObtenerEquipamientoActual();
         bool sosteniendo = agarre != null && agarre.EstaSosteniendoPiedra();
         int firma = (int)tipo * 16 + (sosteniendo ? 1 : 0) + (equipo.ArmaLanzadoraDesbloqueada() ? 2 : 0) +
-                    (equipo.TorbellinoDesbloqueado() ? 4 : 0) + (mostrarTeclasEquipar ? 8 : 0);
+                    (equipo.TorbellinoDesbloqueado() ? 4 : 0) + (mostrarTeclasEquipar ? 8 : 0) +
+                    (equipo.PulsoAireDesbloqueado() ? 1 << 10 : 0);
         if (firma == firmaControles) return;
         firmaControles = firma;
 
@@ -666,6 +667,8 @@ public class HUDCasco : MonoBehaviour
             }
             if (equipo.TorbellinoDesbloqueado())
                 filas.Add(FilaEquipar(equipo.teclaTorbellino, "TORBELLINO", tipo == GestorEquipamiento.TipoEquipamiento.Torbellino));
+            if (equipo.PulsoAireDesbloqueado())
+                filas.Add(FilaEquipar(equipo.teclaPulsoAire, "PULSO DE AIRE", tipo == GestorEquipamiento.TipoEquipamiento.PulsoAire));
             filas.Add(FilaEquipar(equipo.teclaConstruccion, "MARTILLO", tipo == GestorEquipamiento.TipoEquipamiento.Construccion));
         }
 
@@ -685,6 +688,7 @@ public class HUDCasco : MonoBehaviour
             case GestorEquipamiento.TipoEquipamiento.MonedaEnMano: return "MONEDA";
             case GestorEquipamiento.TipoEquipamiento.Torbellino: return "TORBELLINO";
             case GestorEquipamiento.TipoEquipamiento.Construccion: return "MARTILLO";
+            case GestorEquipamiento.TipoEquipamiento.PulsoAire: return "PULSO DE AIRE";
             default: return sosteniendo ? "PIEDRA" : "MANOS LIBRES";
         }
     }
@@ -710,6 +714,13 @@ public class HUDCasco : MonoBehaviour
             case GestorEquipamiento.TipoEquipamiento.Torbellino:
                 filas.Add(new Fila { teclas = new[] { KeyCode.Mouse0 }, texto = "TORBELLINO (MANTÉN)" });
                 break;
+            case GestorEquipamiento.TipoEquipamiento.PulsoAire:
+            {
+                HerramientaPulsoAire pulso = equipo.herramientaPulsoAire;
+                filas.Add(new Fila { teclas = new[] { pulso != null ? pulso.teclaDisparo : KeyCode.Mouse0 }, texto = "EMPUJAR PIEDRAS" });
+                filas.Add(new Fila { texto = "APUNTA ATRÁS O AL SUELO PARA IMPULSARTE", tenue = true });
+                break;
+            }
             case GestorEquipamiento.TipoEquipamiento.Construccion:
             {
                 SistemaConstruccion s = equipo.sistemaConstruccion;
@@ -926,6 +937,9 @@ public class HUDCasco : MonoBehaviour
                 break;
             case GestorEquipamiento.TipoEquipamiento.Construccion:
                 if (equipo.sistemaConstruccion != null) fuente = equipo.sistemaConstruccion.modeloMartillo;
+                break;
+            case GestorEquipamiento.TipoEquipamiento.PulsoAire:
+                if (equipo.herramientaPulsoAire != null) fuente = equipo.herramientaPulsoAire.modeloHerramienta;
                 break;
             case GestorEquipamiento.TipoEquipamiento.MonedaEnMano:
                 if (equipo.lanzamientoMoneda != null) fuente = equipo.lanzamientoMoneda.prefabMoneda;

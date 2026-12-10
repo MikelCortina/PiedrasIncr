@@ -45,6 +45,8 @@ public class TiendaHolografica : MonoBehaviour
     public bool mostrarIman = false;
     [Tooltip("Desactivado: el Martillo no sale en la tienda (su compra sigue en TiendaTrabajo por si se recupera).")]
     public bool mostrarMartillo = false;
+    [Tooltip("El arma de pulso de aire sale en la tienda. Si el panel de la escena no tiene su tarjeta, se crea sola al darle a Play.")]
+    public bool mostrarPulsoAire = true;
 
     [Header("Textos")]
     [Tooltip("Título grande arriba a la izquierda.")]
@@ -65,6 +67,7 @@ public class TiendaHolografica : MonoBehaviour
     public string nombreMartillo = "Martillo";
     public string nombreBotas = "Botas";
     public string nombreJetpack = "Jetpack";
+    public string nombrePulsoAire = "Pulso de aire";
     [Tooltip("Botones pequeños del Torbellino (solo salen si sus mejoras van por separado).")]
     public string nombreMejoraAlcance = "ALCANCE";
     public string nombreMejoraMovilidad = "MOVILIDAD";
@@ -102,6 +105,7 @@ public class TiendaHolografica : MonoBehaviour
     public GameObject modeloMartillo;
     public GameObject modeloBotas;
     public GameObject modeloJetpack;
+    public GameObject modeloPulsoAire;
 
     [Header("Máquina ATM (de su pantalla sale el holograma)")]
     [Tooltip("La máquina ATM que hay junto a la tienda. Vacío = se busca sola por su nombre ('nombreMaquina').")]
@@ -566,6 +570,8 @@ public class TiendaHolografica : MonoBehaviour
             tarjetas.Add(new Tarjeta { nombre = nombreMartillo, principal = TiendaTrabajo.Articulo.Martillo });
         tarjetas.Add(new Tarjeta { nombre = nombreBotas, principal = TiendaTrabajo.Articulo.Botas });
         tarjetas.Add(new Tarjeta { nombre = nombreJetpack, principal = TiendaTrabajo.Articulo.Jetpack });
+        if (mostrarPulsoAire)
+            tarjetas.Add(new Tarjeta { nombre = nombrePulsoAire, principal = TiendaTrabajo.Articulo.PulsoAire });
     }
 
     private HerramientaTorbellino BuscarTorbellino()
@@ -614,6 +620,7 @@ public class TiendaHolografica : MonoBehaviour
             case TiendaTrabajo.Articulo.Martillo: return nombreMartillo;
             case TiendaTrabajo.Articulo.Botas: return nombreBotas;
             case TiendaTrabajo.Articulo.Jetpack: return nombreJetpack;
+            case TiendaTrabajo.Articulo.PulsoAire: return nombrePulsoAire;
             default: return a.ToString();
         }
     }
@@ -1200,11 +1207,17 @@ public class TiendaHolografica : MonoBehaviour
         panelEscalaBase = panel.localScale;
         colorVeloBase = velo != null ? velo.color : Color.clear;
 
-        // Tarjetas: las que no estén en el panel no salen; las que sobren se esconden.
+        // Tarjetas: las que no estén en el panel se crean (así un objeto nuevo, como el Pulso de aire,
+        // sale sin rehacer el panel); si aun así no se puede, no salen. Las que sobren se esconden.
         for (int i = tarjetas.Count - 1; i >= 0; i--)
         {
             if (!EnlazarTarjeta(tarjetas[i]))
             {
+                ConstruirTarjeta(tarjetas[i], i, panel);
+                if (EnlazarTarjeta(tarjetas[i])) continue;
+                Transform creada = BuscarTransform(panel, NombreTarjeta(tarjetas[i].principal));
+                if (creada != null) Destroy(creada.gameObject);
+
                 Debug.LogWarning("TiendaHolografica: no encuentro '" + NombreTarjeta(tarjetas[i].principal) + "' en el panel; esa tarjeta no saldrá.", c);
                 tarjetas.RemoveAt(i);
             }
@@ -1898,6 +1911,10 @@ public class TiendaHolografica : MonoBehaviour
             case TiendaTrabajo.Articulo.Martillo: fuente = modeloMartillo; break;
             case TiendaTrabajo.Articulo.Botas: fuente = modeloBotas; break;
             case TiendaTrabajo.Articulo.Jetpack: fuente = modeloJetpack; break;
+            case TiendaTrabajo.Articulo.PulsoAire:
+                fuente = modeloPulsoAire != null ? modeloPulsoAire : (equipo != null && equipo.herramientaPulsoAire != null
+                    ? equipo.herramientaPulsoAire.modeloHerramienta : null);
+                break;
         }
 
         GameObject copia = fuente != null ? CopiarMallas(fuente) : null;
@@ -1996,6 +2013,12 @@ public class TiendaHolografica : MonoBehaviour
                     Primitiva(raiz, PrimitiveType.Capsule, new Vector3(lado * 0.22f, 0.02f, -0.06f), new Vector3(0.16f, 0.28f, 0.16f));
                     Primitiva(raiz, PrimitiveType.Cylinder, new Vector3(lado * 0.22f, -0.31f, -0.06f), new Vector3(0.1f, 0.05f, 0.1f));
                 }
+                break;
+            case TiendaTrabajo.Articulo.PulsoAire: // cañón de aire con aro en la boca
+                Primitiva(raiz, PrimitiveType.Cylinder, new Vector3(0f, 0f, 0.1f), new Vector3(0.17f, 0.3f, 0.17f), new Vector3(90f, 0f, 0f));
+                Primitiva(raiz, PrimitiveType.Cylinder, new Vector3(0f, 0f, 0.42f), new Vector3(0.3f, 0.03f, 0.3f), new Vector3(90f, 0f, 0f));
+                Primitiva(raiz, PrimitiveType.Sphere, new Vector3(0f, 0f, -0.25f), new Vector3(0.3f, 0.3f, 0.36f));
+                Primitiva(raiz, PrimitiveType.Cube, new Vector3(0f, -0.2f, -0.12f), new Vector3(0.09f, 0.24f, 0.11f));
                 break;
             default:
                 Primitiva(raiz, PrimitiveType.Cube, Vector3.zero, Vector3.one * 0.4f, new Vector3(20f, 30f, 0f));

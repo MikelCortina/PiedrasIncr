@@ -33,6 +33,11 @@ public class DesgastePiedra : MonoBehaviour
     public bool EsferaPerfectaAlcanzada { get { return esferaPerfectaAlcanzada; } }
     public float MetrosContados { get; private set; }
 
+    /// <summary>Multiplicador del desgaste por golpes y rodando (racha de patadas x2-x4, pulso de aire 0,5). Lo pone RachaPiedra.</summary>
+    public float MultiplicadorRacha { get; set; } = 1f;
+    /// <summary>La piedra está dentro de un torbellino ahora mismo.</summary>
+    public bool EnTorbellino { get { return Time.fixedTime <= enTorbellinoHasta; } }
+
     public static int PatadasMedidas { get; private set; }
     public static float MediaMetrosPorPatada { get { return PatadasMedidas > 0 ? metrosTotalesPatadas / PatadasMedidas : 0f; } }
     public static float MediaDesgastePorPatada { get { return PatadasMedidas > 0 ? desgasteTotalPatadas / PatadasMedidas : 0f; } }
@@ -85,7 +90,7 @@ public class DesgastePiedra : MonoBehaviour
         metrosPatada = 0f;
         tiempoQuieta = 0f;
         desgasteInicioPatada = desgaste;
-        if (!controladoPorMalla) AnadirDesgaste(ProveedorEconomia.Actual.golpePatada);
+        if (!controladoPorMalla) AnadirDesgaste(ProveedorEconomia.Actual.golpePatada * MultiplicadorRacha);
     }
 
     private void TerminarMedicionPatada()
@@ -163,7 +168,7 @@ public class DesgastePiedra : MonoBehaviour
 
         MetrosContados += metros;
         if (midiendoPatada) metrosPatada += metros;
-        if (!controladoPorMalla) AnadirDesgaste(ProveedorEconomia.Actual.desgastePorMetro * metros);
+        if (!controladoPorMalla) AnadirDesgaste(ProveedorEconomia.Actual.desgastePorMetro * metros * MultiplicadorRacha);
     }
 
     private void OnCollisionStay(Collision colision)
