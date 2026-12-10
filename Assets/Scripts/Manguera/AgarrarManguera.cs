@@ -75,6 +75,18 @@ public class AgarrarManguera : MonoBehaviour
     [Tooltip("Aviso que sale al acercar la boquilla a la toma con la válvula cerrada.")]
     public string textoValvulaCerrada = "ABRE LA VÁLVULA PRIMERO";
 
+    [Header("Indicador de la toma")]
+    [Tooltip("Con la válvula abierta y la manguera sin enchufar, marca en pantalla la toma de la nave.")]
+    public bool mostrarIndicadorToma = true;
+    [Tooltip("Texto del indicador (se le añade la distancia).")]
+    public string textoIndicadorToma = "METE LA MANGUERA AQUÍ";
+    [Tooltip("Texto cuando la boquilla ya está junto a la toma.")]
+    public string textoIndicadorSoltar = "SUELTA PARA ENCHUFAR";
+    [Tooltip("Altura sobre la toma a la que se dibuja el indicador (metros).")]
+    public float alturaIndicadorToma = 0.6f;
+    [Tooltip("Separación con el borde cuando la toma está fuera de pantalla (a 1080p).")]
+    public float margenBordeIndicador = 70f;
+
     [Header("Tapa del agujero")]
     [Tooltip("Ruleta de la tapa del agujero, que no se puede abrir hasta enchufar la manguera. " +
              "Vacío = la RuletaInteractivaGasoil más cercana al agujero (AgujeroSimple).")]
@@ -305,11 +317,118 @@ public class AgarrarManguera : MonoBehaviour
                                   EstiloNeonIMGUI.ConAlfa(aviso, a * parpadeo), 1f);
     }
 
+    private float alfaIndicadorToma;
+
+    // Tras abrir la válvula: rombo de neón sobre la toma de la nave con la distancia, para saber dónde va la manguera.
+    // Si la toma no se ve, se queda en el borde de la pantalla con una flecha hacia ella.
+    void DibujarIndicadorToma()
+    {
+        bool mostrar = mostrarIndicadorToma && !conectada && puntoConexionNave != null &&
+                       exigirValvulaAbierta && ValvulaAbierta();
+        alfaIndicadorToma = Mathf.MoveTowards(alfaIndicadorToma, mostrar ? 1f : 0f, Time.unscaledDeltaTime / 0.3f);
+        if (alfaIndicadorToma <= 0.001f || puntoConexionNave == null) return;
+
+        Camera cam = Camera.main;
+        TemaUINeon tema = TemaUINeon.Actual;
+        if (cam == null || tema == null) return;
+
+        float e = Screen.height / 1080f;
+        float a = alfaIndicadorToma * alfaIndicadorToma * (3f - 2f * alfaIndicadorToma);
+        bool listaParaSoltar = agarrada && JuntoALaToma();
+
+        Vector3 punto = puntoConexionNave.position + Vector3.up * alturaIndicadorToma;
+        Vector3 p = cam.WorldToScreenPoint(punto);
+        float margen = margenBordeIndicador * e;
+        bool enPantalla = p.z > 0f && p.x >= margen && p.x <= Screen.width - margen &&
+                          p.y >= margen && p.y <= Screen.height - margen;
+
+        Vector2 mitad = new Vector2(Screen.width * 0.5f, Screen.height * 0.5f);
+        Vector2 centro;
+        Vector2 direccion = Vector2.zero;
+        if (enPantalla)
+        {
+            centro = new Vector2(p.x, Screen.height - p.y);
+        }
+        else
+        {
+            // Delante: dirección en pantalla. Detrás: la del espacio de la cámara (la proyección sale invertida).
+            Vector2 d;
+            if (p.z > 0f) d = new Vector2(p.x, Screen.height - p.y) - mitad;
+            else
+            {
+                Vector3 local = cam.transform.InverseTransformPoint(punto);
+                d = new Vector2(local.x, -local.y);
+                if (d.sqrMagnitude < 0.0001f) d = Vector2.up;
+            }
+            direccion = d.normalized;
+            float limiteX = Mathf.Max(1f, mitad.x - margen);
+            float limiteY = Mathf.Max(1f, mitad.y - margen);
+            float t = Mathf.Min(limiteX / Mathf.Max(Mathf.Abs(direccion.x), 0.0001f),
+                                limiteY / Mathf.Max(Mathf.Abs(direccion.y), 0.0001f));
+            centro = mitad + direccion * t;
+        }
+
+        Color neon = listaParaSoltar ? tema.colorNeonAlto : tema.colorNeon;
+        float lado = 26f * e * (1f + Mathf.Sin(Time.unscaledTime * 4f) * 0.1f);
+        // Sobre la toma el rombo bota un poco hacia ella.
+        if (enPantalla) centro.y -= Mathf.Abs(Mathf.Sin(Time.unscaledTime * 3f)) * 10f * e;
+
+        // Rombo: un cuadrado con borde de neón girado 45°.
+        Matrix4x4 matriz = GUI.matrix;
+        GUIUtility.RotateAroundPivot(45f, centro);
+        Rect rombo = new Rect(centro.x - lado * 0.5f, centro.y - lado * 0.5f, lado, lado);
+        EstiloNeonIMGUI.Rectangulo(rombo, EstiloNeonIMGUI.ConAlfa(tema.colorPlaca, tema.colorPlaca.a * 0.8f * a), 3f * e);
+        EstiloNeonIMGUI.BordeNeon(rombo, EstiloNeonIMGUI.ConAlfa(neon, 0.9f * a), e, 3f * e);
+        float interior = lado * 0.4f;
+        EstiloNeonIMGUI.Rectangulo(new Rect(centro.x - interior * 0.5f, centro.y - interior * 0.5f, interior, interior),
+                                   EstiloNeonIMGUI.ConAlfa(neon, 0.9f * a), 1.5f * e);
+        GUI.matrix = matriz;
+
+        if (estiloAviso == null) estiloAviso = new GUIStyle(GUI.skin.label) { wordWrap = false, clipping = TextClipping.Overflow };
+        Font fuente = TemaUINeon.FuenteHUD();
+        if (fuente != null) estiloAviso.font = fuente;
+
+        float distancia = Vector3.Distance(cam.transform.position, puntoConexionNave.position);
+        string texto = listaParaSoltar ? textoIndicadorSoltar : textoIndicadorToma + "  " + Mathf.RoundToInt(distancia) + " M";
+        Rect etiqueta;
+        if (enPantalla)
+        {
+            etiqueta = new Rect(centro.x - 160f * e, centro.y - lado - 26f * e, 320f * e, 20f * e);
+        }
+        else
+        {
+            DibujarFlechaIndicador(centro + direccion * (lado * 1.05f), direccion, lado * 0.5f, 2.5f * e,
+                                   EstiloNeonIMGUI.ConAlfa(neon, a));
+            Vector2 pos = centro - direccion * (lado * 1.3f + 14f * e);
+            etiqueta = new Rect(pos.x - 160f * e, pos.y - 10f * e, 320f * e, 20f * e);
+        }
+        EstiloNeonIMGUI.TextoNeon(estiloAviso, etiqueta, texto, 15f * e, TextAnchor.MiddleCenter,
+                                  EstiloNeonIMGUI.ConAlfa(neon, a), 0.5f);
+    }
+
+    // Flecha ">" con la punta en 'punta', apuntando en 'direccion' (coordenadas de GUI).
+    static void DibujarFlechaIndicador(Vector2 punta, Vector2 direccion, float largo, float grosor, Color color)
+    {
+        float angulo = Mathf.Atan2(direccion.y, direccion.x) * Mathf.Rad2Deg;
+        Matrix4x4 matriz = GUI.matrix;
+        Rect brazo = new Rect(punta.x - largo, punta.y - grosor * 0.5f, largo, grosor);
+        foreach (float abertura in new[] { 40f, -40f })
+        {
+            GUI.matrix = matriz;
+            GUIUtility.RotateAroundPivot(angulo + abertura, punta);
+            EstiloNeonIMGUI.Rectangulo(brazo, color, grosor * 0.5f);
+        }
+        GUI.matrix = matriz;
+    }
+
     // Iconito de ratón con el botón de agarrar pulsándose, junto a la mira.
     void OnGUI()
     {
         if (Event.current.type == EventType.Repaint)
+        {
             DibujarAvisoValvula();
+            DibujarIndicadorToma();
+        }
 
         if (Event.current.type != EventType.Repaint || alfaAviso <= 0.001f || conectada || agarrada)
             return;
