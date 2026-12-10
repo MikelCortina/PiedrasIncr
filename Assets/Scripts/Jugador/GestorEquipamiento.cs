@@ -184,6 +184,13 @@ public class GestorEquipamiento : MonoBehaviour
     {
         armaLanzadoraDesbloqueada = true;
         LogJuego.Info("¡Arma de la Luna desbloqueada!");
+
+        // Si llevabas la moneda en la mano (la tecla del fusil antes del fusil), pasa a ser el fusil al momento.
+        if (equipamientoActual == TipoEquipamiento.MonedaEnMano)
+        {
+            equipamientoActual = TipoEquipamiento.ArmaLanzadora;
+            AplicarEstado();
+        }
     }
 
     public bool ArmaLanzadoraDesbloqueada()

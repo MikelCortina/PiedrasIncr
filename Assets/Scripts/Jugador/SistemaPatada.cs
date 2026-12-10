@@ -95,6 +95,35 @@ public class SistemaPatada : MonoBehaviour
             camaraTrans.forward.z
         ).normalized;
 
+        List<Collider> listaPiedras = PiedrasAlAlcance(camaraTrans, forwardCamaraPlano);
+        DarPatadaA(listaPiedras, camaraTrans, forwardCamaraPlano);
+    }
+
+    /// <summary>
+    /// Piedras que golpearía una patada ahora mismo (como mucho 'maxPiedrasPorPatada', solo las que tienen Rigidbody).
+    /// No cambia nada: la usa el aura de las piedras alcanzables.
+    /// </summary>
+    public List<Rigidbody> PiedrasPateablesAhora()
+    {
+        List<Rigidbody> resultado = new List<Rigidbody>();
+        Camera camara = Camera.main;
+        if (puntoGolpe == null || camara == null) return resultado;
+
+        Transform camaraTrans = camara.transform;
+        Vector3 forwardCamaraPlano = new Vector3(camaraTrans.forward.x, 0f, camaraTrans.forward.z).normalized;
+        List<Collider> lista = PiedrasAlAlcance(camaraTrans, forwardCamaraPlano);
+        int cantidad = Mathf.Min(lista.Count, maxPiedrasPorPatada);
+        for (int i = 0; i < cantidad; i++)
+        {
+            Rigidbody rb = lista[i].attachedRigidbody != null ? lista[i].attachedRigidbody : lista[i].GetComponent<Rigidbody>();
+            if (rb != null && !resultado.Contains(rb)) resultado.Add(rb);
+        }
+        return resultado;
+    }
+
+    // Piedras dentro de la esfera de golpe y delante de la cámara, de la más cercana a la más lejana.
+    private List<Collider> PiedrasAlAlcance(Transform camaraTrans, Vector3 forwardCamaraPlano)
+    {
         Collider[] objetosGolpeados = Physics.OverlapSphere(
             puntoGolpe.position,
             radioGolpe,
@@ -128,6 +157,11 @@ public class SistemaPatada : MonoBehaviour
             Vector3.Distance(puntoGolpe.position, a.transform.position)
             .CompareTo(Vector3.Distance(puntoGolpe.position, b.transform.position)));
 
+        return listaPiedras;
+    }
+
+    private void DarPatadaA(List<Collider> listaPiedras, Transform camaraTrans, Vector3 forwardCamaraPlano)
+    {
         float distanciaPiedraCuadrada = float.PositiveInfinity;
 
         foreach (Collider col in listaPiedras)

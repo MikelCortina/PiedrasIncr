@@ -34,6 +34,18 @@ public class PanelNeonUI : MonoBehaviour
 
     public MarcoNeonUI Marco => marco;
 
+    /// <summary>Escala del panel ya abierto (la animación de apertura parte de ella). Para agrandar un panel desde otro script.</summary>
+    public Vector3 EscalaBase
+    {
+        get => escalaBase;
+        set
+        {
+            escalaBase = value;
+            if (progreso >= 1f) transform.localScale = value;
+            else Aplicar(TemaUINeon.EaseOutCubico(progreso));
+        }
+    }
+
     bool AjustaAlContenido
     {
         get

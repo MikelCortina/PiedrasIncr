@@ -548,6 +548,8 @@ public class MenuBotUI : MonoBehaviour
             panel.SetActive(
                 true
             );
+
+            HacerLegible();
         }
 
 
@@ -1210,6 +1212,130 @@ public class MenuBotUI : MonoBehaviour
     // Se usa al empezar la partida y, en el editor, cada vez
     // que se cambia algo en el Inspector.
     // =====================================================
+
+    // =====================================================
+    // LEGIBILIDAD
+    // =====================================================
+
+    [Header("Legibilidad")]
+    [Tooltip("Al abrir el menú: lo agranda para que ocupe buena parte de la pantalla, lo centra, " +
+             "sube las letras pequeñas y oscurece la placa para que no se transparente el fondo.")]
+    public bool forzarLegibilidad = true;
+    [Tooltip("Parte de la pantalla (alto) que ocupa el contenido del menú.")]
+    [Range(0.4f, 1f)] public float altoEnPantalla = 0.85f;
+    [Tooltip("Parte de la pantalla (ancho) que puede ocupar como mucho.")]
+    [Range(0.4f, 1f)] public float anchoMaximoEnPantalla = 0.92f;
+    [Tooltip("Tamaño mínimo de letra (en unidades del menú, como el Font Size de los textos).")]
+    [Min(0f)] public float letraMinima = 20f;
+    [Tooltip("Opacidad de la placa del menú (1 = no se ve nada detrás).")]
+    [Range(0f, 1f)] public float opacidadPlaca = 0.96f;
+
+    private bool posicionPanelGuardada;
+    private Vector2 posicionPanelOriginal;
+    private Vector3 escalaPanelOriginal;
+    private TemaUINeon temaLegible;
+    private static readonly Vector3[] esquinasLegibilidad = new Vector3[4];
+
+    private void HacerLegible()
+    {
+        if (!forzarLegibilidad || panel == null) return;
+        RectTransform rect = panel.transform as RectTransform;
+        Canvas canvas = panel.GetComponentInParent<Canvas>();
+        if (rect == null || canvas == null) return;
+        canvas = canvas.rootCanvas;
+        Camera camaraCanvas = canvas.renderMode == RenderMode.ScreenSpaceOverlay ? null : canvas.worldCamera;
+
+        PanelNeonUI panelNeon = panel.GetComponent<PanelNeonUI>();
+        if (!posicionPanelGuardada)
+        {
+            posicionPanelGuardada = true;
+            posicionPanelOriginal = rect.anchoredPosition;
+            escalaPanelOriginal = panelNeon != null ? panelNeon.EscalaBase : rect.localScale;
+        }
+
+        // Letras: ninguna por debajo del mínimo (las estadísticas y las etiquetas de pureza eran diminutas).
+        foreach (TMP_Text texto in panel.GetComponentsInChildren<TMP_Text>(true))
+        {
+            if (texto.enableAutoSizing)
+            {
+                texto.fontSizeMin = Mathf.Max(texto.fontSizeMin, letraMinima);
+                texto.fontSizeMax = Mathf.Max(texto.fontSizeMax, letraMinima);
+            }
+            else if (texto.fontSize < letraMinima)
+            {
+                texto.fontSize = letraMinima;
+            }
+        }
+
+        // Tamaño: se parte de la escala original y de la posición original (abrir varias veces no acumula).
+        rect.anchoredPosition = posicionPanelOriginal;
+        PonerEscalaPanel(rect, panelNeon, escalaPanelOriginal);
+        float factorAnimacion = rect.localScale.x != 0f ? escalaPanelOriginal.x / rect.localScale.x : 1f;
+
+        if (LimitesContenidoEnPantalla(rect, camaraCanvas, out Rect contenido) && contenido.height > 1f && contenido.width > 1f)
+        {
+            // Tamaño en pantalla con la escala ya abierta (puede estar empezando la animación de apertura).
+            Vector2 tamano = contenido.size * factorAnimacion;
+            float factor = Mathf.Min(Screen.height * altoEnPantalla / tamano.y, Screen.width * anchoMaximoEnPantalla / tamano.x);
+            PonerEscalaPanel(rect, panelNeon, escalaPanelOriginal * factor);
+
+            // Centrar el contenido en la pantalla (donde quedará al acabar la animación de apertura,
+            // que escala desde el pivote del panel).
+            if (LimitesContenidoEnPantalla(rect, camaraCanvas, out contenido) && rect.parent is RectTransform padre)
+            {
+                Vector2 pivote = RectTransformUtility.WorldToScreenPoint(camaraCanvas, rect.position);
+                Vector2 centroFinal = pivote + (contenido.center - pivote) * factorAnimacion;
+                Vector2 centroPantalla = new Vector2(Screen.width * 0.5f, Screen.height * 0.5f);
+                if (RectTransformUtility.ScreenPointToLocalPointInRectangle(padre, centroFinal, camaraCanvas, out Vector2 desde) &&
+                    RectTransformUtility.ScreenPointToLocalPointInRectangle(padre, centroPantalla, camaraCanvas, out Vector2 hasta))
+                    rect.anchoredPosition += hasta - desde;
+            }
+        }
+
+        // Placa casi opaca: el bot de detrás se veía a través y no se distinguía nada.
+        MarcoNeonUI marco = panelNeon != null ? panelNeon.Marco : panel.GetComponentInChildren<MarcoNeonUI>(true);
+        if (marco != null && TemaUINeon.Actual != null)
+        {
+            if (temaLegible == null)
+            {
+                temaLegible = Instantiate(TemaUINeon.Actual);
+                Color placa = temaLegible.colorPlaca;
+                placa.a = Mathf.Max(placa.a, opacidadPlaca);
+                temaLegible.colorPlaca = placa;
+                temaLegible.alfaScanlines *= 0.5f;
+            }
+            marco.temaPropio = temaLegible;
+            marco.Refrescar();
+        }
+    }
+
+    private static void PonerEscalaPanel(RectTransform rect, PanelNeonUI panelNeon, Vector3 escala)
+    {
+        if (panelNeon != null) panelNeon.EscalaBase = escala;
+        else rect.localScale = escala;
+    }
+
+    // Caja en píxeles de pantalla de los hijos visibles del panel (sin la placa del tema).
+    private static bool LimitesContenidoEnPantalla(RectTransform rect, Camera camaraCanvas, out Rect limites)
+    {
+        limites = new Rect();
+        bool hay = false;
+        Vector2 min = Vector2.zero, max = Vector2.zero;
+        for (int i = 0; i < rect.childCount; i++)
+        {
+            if (!(rect.GetChild(i) is RectTransform hijo) || !hijo.gameObject.activeSelf) continue;
+            if (hijo.name == PanelNeonUI.NombreMarco) continue;
+            hijo.GetWorldCorners(esquinasLegibilidad);
+            for (int k = 0; k < 4; k++)
+            {
+                Vector2 p = RectTransformUtility.WorldToScreenPoint(camaraCanvas, esquinasLegibilidad[k]);
+                if (!hay) { min = max = p; hay = true; }
+                else { min = Vector2.Min(min, p); max = Vector2.Max(max, p); }
+            }
+        }
+        if (hay) limites = Rect.MinMaxRect(min.x, min.y, max.x, max.y);
+        return hay;
+    }
 
     private void AplicarConfiguracion()
     {
