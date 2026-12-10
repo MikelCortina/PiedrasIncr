@@ -2,14 +2,14 @@ using UnityEngine;
 
 /// <summary>
 /// DEBUG: deja la gasolinera lista de golpe para no repetirlo en cada prueba.
-///  F6 → abre la válvula de la nave, enchufa la manguera y abre la tapa del agujero.
+///  F3 → abre la válvula de la nave, enchufa la manguera y abre la tapa del agujero.
 /// Usa lo mismo que la carga de partida (sin animaciones ni partículas). El guion se entera de que la manguera
 /// está enchufada como si lo hubieras hecho tú.
 /// Se crea solo en el editor y en builds de desarrollo; en la build final no existe.
 /// </summary>
 public class DebugGasolinera : MonoBehaviour
 {
-    public KeyCode teclaPreparar = KeyCode.F6;
+    public KeyCode teclaPreparar = KeyCode.F3;
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
     private static void CrearSolo()
