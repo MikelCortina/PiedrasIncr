@@ -354,9 +354,14 @@ public class AgujeroSimple : MonoBehaviour
         }
     }
 
+    // Monedas que ya están saliendo por la ranura (el detector y la zona del agujero pueden avisar las dos).
+    private readonly HashSet<Rigidbody> monedasRebotando = new HashSet<Rigidbody>();
+
     public void RebotarMoneda(GameObject moneda)
     {
+        if (moneda == null) return;
         Rigidbody rb = moneda.GetComponent<Rigidbody>();
+        if (rb != null && monedasRebotando.Contains(rb)) return;
 
         // Una moneda que cae al agujero vuelve a salir por la ranura del PayZone.
         Transform ranura = RanuraPayzone();
@@ -381,6 +386,7 @@ public class AgujeroSimple : MonoBehaviour
     // La moneda espera quieta en el agujero a que se abra la tapa y luego sale por la ranura.
     private IEnumerator RebotarPorRanura(Rigidbody rb, Transform ranura)
     {
+        monedasRebotando.Add(rb);
         bool eraCinematica = rb.isKinematic;
         rb.linearVelocity = Vector3.zero;
         rb.isKinematic = true;
@@ -394,6 +400,8 @@ public class AgujeroSimple : MonoBehaviour
             SacarPorRanura(rb, ranura);
         }
         LiberarTapa();
+        monedasRebotando.Remove(rb);
+        monedasRebotando.RemoveWhere(m => m == null);
     }
 
     private void AplicarFuerzaMoneda(Rigidbody rb, float multiplicadorFuerza)
