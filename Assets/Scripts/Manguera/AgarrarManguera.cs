@@ -369,7 +369,7 @@ public class AgarrarManguera : MonoBehaviour
         }
 
         Color neon = listaParaSoltar ? tema.colorNeonAlto : tema.colorNeon;
-        float lado = 26f * e * (1f + Mathf.Sin(Time.unscaledTime * 4f) * 0.1f);
+        float lado = 34f * e * (1f + Mathf.Sin(Time.unscaledTime * 4f) * 0.1f);
         // Sobre la toma el rombo bota un poco hacia ella.
         if (enPantalla) centro.y -= Mathf.Abs(Mathf.Sin(Time.unscaledTime * 3f)) * 10f * e;
 
@@ -390,20 +390,32 @@ public class AgarrarManguera : MonoBehaviour
 
         float distancia = Vector3.Distance(cam.transform.position, puntoConexionNave.position);
         string texto = listaParaSoltar ? textoIndicadorSoltar : textoIndicadorToma + "  " + Mathf.RoundToInt(distancia) + " M";
-        Rect etiqueta;
+
+        // Placa oscura detrás del texto, como el aviso de la válvula: sobre la nave (blanca) el neón solo no se leía.
+        float tamanoTexto = 20f * e;
+        estiloAviso.fontSize = Mathf.Max(8, Mathf.RoundToInt(tamanoTexto));
+        float ancho = estiloAviso.CalcSize(new GUIContent(texto)).x + 32f * e;
+        float alto = 36f * e;
+        Vector2 centroPlaca;
         if (enPantalla)
         {
-            etiqueta = new Rect(centro.x - 160f * e, centro.y - lado - 26f * e, 320f * e, 20f * e);
+            centroPlaca = new Vector2(centro.x, centro.y - lado - alto * 0.5f - 8f * e);
         }
         else
         {
             DibujarFlechaIndicador(centro + direccion * (lado * 1.05f), direccion, lado * 0.5f, 2.5f * e,
                                    EstiloNeonIMGUI.ConAlfa(neon, a));
-            Vector2 pos = centro - direccion * (lado * 1.3f + 14f * e);
-            etiqueta = new Rect(pos.x - 160f * e, pos.y - 10f * e, 320f * e, 20f * e);
+            // Hacia dentro de la pantalla, sin salirse por los lados.
+            centroPlaca = centro - direccion * (lado * 1.3f + alto);
+            centroPlaca.x = Mathf.Clamp(centroPlaca.x, ancho * 0.5f + 8f * e, Screen.width - ancho * 0.5f - 8f * e);
+            centroPlaca.y = Mathf.Clamp(centroPlaca.y, alto * 0.5f + 8f * e, Screen.height - alto * 0.5f - 8f * e);
         }
-        EstiloNeonIMGUI.TextoNeon(estiloAviso, etiqueta, texto, 15f * e, TextAnchor.MiddleCenter,
-                                  EstiloNeonIMGUI.ConAlfa(neon, a), 0.5f);
+        Rect etiqueta = new Rect(centroPlaca.x - ancho * 0.5f, centroPlaca.y - alto * 0.5f, ancho, alto);
+        Color placa = tema.colorPlaca;
+        EstiloNeonIMGUI.Rectangulo(etiqueta, EstiloNeonIMGUI.ConAlfa(placa, Mathf.Max(placa.a, 0.92f) * a), 4f * e);
+        EstiloNeonIMGUI.BordeNeon(etiqueta, EstiloNeonIMGUI.ConAlfa(neon, 0.8f * a), e, 4f * e);
+        EstiloNeonIMGUI.TextoNeon(estiloAviso, etiqueta, texto, tamanoTexto, TextAnchor.MiddleCenter,
+                                  EstiloNeonIMGUI.ConAlfa(neon, a), 1f);
     }
 
     // Flecha ">" con la punta en 'punta', apuntando en 'direccion' (coordenadas de GUI).
