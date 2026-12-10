@@ -643,6 +643,45 @@ public class RescateVacioPiedra : MonoBehaviour
     /// Fija la altura del suelo de referencia (para detectar que se ha caído al vacío).
     /// Lo usa el meteorito inicial: nace en la Luna y allí no hay suelo que medir.
     /// </summary>
+    /// <summary>
+    /// Para piedras cuyo prefab no trae rescate (lluvia de meteoritos, piedras de debug): le añade uno con la misma
+    /// configuración que las piedras del generador de meteoritos y le da la altura del suelo donde va a caer.
+    /// Las de nivel 2 no llevan rescate a propósito (PiedraNivel2): esas se dejan como están.
+    /// </summary>
+    public static RescateVacioPiedra Asegurar(GameObject piedra, float alturaSuelo, RescateVacioPiedra plantilla = null)
+    {
+        if (piedra == null || piedra.GetComponent<PiedraNivel2>() != null) return null;
+        RescateVacioPiedra rescate = piedra.GetComponent<RescateVacioPiedra>();
+        if (rescate == null)
+        {
+            if (plantilla == null) plantilla = PlantillaEscena();
+            if (plantilla == null || piedra.GetComponent<Rigidbody>() == null) return null;
+            rescate = piedra.AddComponent<RescateVacioPiedra>();
+            JsonUtility.FromJsonOverwrite(JsonUtility.ToJson(plantilla), rescate);
+        }
+        rescate.EstablecerAlturaSuelo(alturaSuelo);
+        return rescate;
+    }
+
+    private static RescateVacioPiedra plantillaEscena;
+
+    // El rescate de las piedras que sí lo llevan: las del generador de meteoritos o la primera del tutorial.
+    private static RescateVacioPiedra PlantillaEscena()
+    {
+        if (plantillaEscena != null) return plantillaEscena;
+        DianaBloop diana = FindAnyObjectByType<DianaBloop>(FindObjectsInactive.Include);
+        if (diana != null && diana.prefabPiedra != null)
+            plantillaEscena = diana.prefabPiedra.GetComponent<RescateVacioPiedra>();
+        if (plantillaEscena == null)
+        {
+            MeteoritoInicial inicial = FindAnyObjectByType<MeteoritoInicial>(FindObjectsInactive.Include);
+            if (inicial != null)
+                plantillaEscena = inicial.plantillaRescate != null ? inicial.plantillaRescate
+                                : inicial.prefabMeteorito != null ? inicial.prefabMeteorito.GetComponent<RescateVacioPiedra>() : null;
+        }
+        return plantillaEscena;
+    }
+
     public void EstablecerAlturaSuelo(float altura)
     {
         alturaReferenciaSuelo = altura;

@@ -38,6 +38,10 @@ public class RachaPiedra : MonoBehaviour
     [Range(0f, 1f)] public float volumen = 0.5f;
     [Tooltip("Tamaño del número sobre la piedra.")]
     [Min(0.1f)] public float tamanoTexto = 7f;
+    [Tooltip("Usa la paleta neón del tema del juego (violeta → lila → lavanda) en vez de los colores de abajo.")]
+    public bool usarColoresTema = true;
+    [Tooltip("Texto pequeño encima del multiplicador (vacío = solo el número).")]
+    public string etiqueta = "RACHA";
     public Color colorX2 = new Color(1f, 0.86f, 0.2f, 1f);
     public Color colorX3 = new Color(1f, 0.52f, 0.1f, 1f);
     public Color colorX4 = new Color(1f, 0.16f, 0.36f, 1f);
@@ -50,7 +54,7 @@ public class RachaPiedra : MonoBehaviour
     public static event System.Action<RachaPiedra, int> OnNivelCambiado;
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-    private static void ReiniciarEstaticos() { OnNivelCambiado = null; materialTexto = null; materialEstela = null; }
+    private static void ReiniciarEstaticos() { OnNivelCambiado = null; materialTexto = null; materialEstela = null; materialesNeon.Clear(); }
 
     public int Nivel { get; private set; } = 1;
     public bool Activa { get; private set; }
@@ -185,6 +189,14 @@ public class RachaPiedra : MonoBehaviour
 
     public Color ColorNivel(int nivel)
     {
+        TemaUINeon tema = usarColoresTema ? TemaUINeon.Actual : null;
+        if (tema != null)
+        {
+            // Como la barra de desgaste del escáner: cuanto más alta la racha, más encendido el neón.
+            if (nivel >= nivelMaximo) return tema.colorNeonListo;
+            if (nivel >= 3) return tema.colorNeonAlto;
+            return tema.colorNeonMedio;
+        }
         if (nivel >= 4) return colorX4;
         if (nivel == 3) return colorX3;
         return colorX2;
@@ -214,21 +226,39 @@ public class RachaPiedra : MonoBehaviour
         Color color = ColorNivel(nivelMostrado);
         float escalaPop = 1f + 0.7f * pop * pop;
 
-        if (fundidoPerdida > 0f && !(Activa && Nivel >= 2))
+        TemaUINeon tema = usarColoresTema ? TemaUINeon.Actual : null;
+        bool perdiendo = fundidoPerdida > 0f && !(Activa && Nivel >= 2);
+        if (perdiendo)
         {
-            // Al perderla: el número se vuelve gris, tiembla, cae un poco y se apaga.
+            // Al perderla: pasa al rojo neón de aviso, parpadea como un LED que falla, cae un poco y se apaga.
             float t = 1f - fundidoPerdida;
             posicion += Vector3.down * 0.6f * t + cam.transform.right * Mathf.Sin(Time.time * 60f) * 0.06f * fundidoPerdida;
-            color = Color.Lerp(color, new Color(0.55f, 0.55f, 0.55f, 1f), Mathf.Clamp01(t * 3f));
-            color.a = fundidoPerdida;
+            Color perdida = tema != null ? tema.colorNeonBajo : new Color(0.55f, 0.55f, 0.55f, 1f);
+            color = Color.Lerp(color, perdida, Mathf.Clamp01(t * 3f));
+            float fallo = tema != null && Mathf.Repeat(Time.unscaledTime * 14f, 1f) < 0.3f ? 0.4f : 1f;
+            color.a = fundidoPerdida * fallo;
             escalaPop = 1f;
+        }
+        else if (tema != null && Nivel >= nivelMaximo)
+        {
+            // En el máximo parpadea como los LED del juego.
+            color.a *= tema.Parpadeo(true);
         }
 
         float distancia = Vector3.Distance(cam.transform.position, posicion);
         float escalaDistancia = Mathf.Clamp(distancia / 8f, 0.6f, 3f);
 
-        texto.text = "x" + nivelMostrado;
+        string numero = "X" + nivelMostrado;
+        texto.text = tema != null && !string.IsNullOrEmpty(etiqueta)
+            ? "<size=38%><cspace=0.15em>" + etiqueta + "</cspace></size>\n" + numero
+            : numero;
         texto.color = color;
+        if (tema != null)
+        {
+            Material neon = MaterialNeon(tema, perdiendo ? -1 : Mathf.Min(nivelMostrado, nivelMaximo),
+                                         perdiendo ? tema.colorNeonBajo : ColorNivel(nivelMostrado));
+            if (neon != null && texto.fontSharedMaterial != neon) texto.fontSharedMaterial = neon;
+        }
         texto.transform.position = posicion;
         texto.transform.rotation = Quaternion.LookRotation(posicion - cam.transform.position, cam.transform.up);
         texto.transform.localScale = Vector3.one * escalaDistancia * escalaPop;
@@ -241,9 +271,18 @@ public class RachaPiedra : MonoBehaviour
         GameObject go = new GameObject("Racha_" + name);
         texto = go.AddComponent<TextMeshPro>();
         texto.alignment = TextAlignmentOptions.Center;
-        texto.fontStyle = FontStyles.Bold;
         texto.fontSize = tamanoTexto;
-        texto.rectTransform.sizeDelta = new Vector2(8f, 3f);
+        texto.rectTransform.sizeDelta = new Vector2(8f, 4f);
+        texto.lineSpacing = -20f;
+
+        // Con el tema: la fuente del HUD (Digital-7) y un halo de neón (ver MaterialNeon).
+        TemaUINeon tema = usarColoresTema ? TemaUINeon.Actual : null;
+        if (tema != null && tema.fuenteTMP != null)
+        {
+            texto.font = tema.fuenteTMP;
+            return;
+        }
+        texto.fontStyle = FontStyles.Bold;
 
         // Un solo material con contorno negro para todas las piedras (así no se crea uno por piedra).
         if (materialTexto == null && texto.fontSharedMaterial != null)
@@ -255,6 +294,28 @@ public class RachaPiedra : MonoBehaviour
             materialTexto.SetFloat(ShaderUtilities.ID_FaceDilate, 0.15f);
         }
         if (materialTexto != null) texto.fontSharedMaterial = materialTexto;
+    }
+
+    // Un material por nivel (y uno para la racha perdida), compartido por todas las piedras: la fuente del tema
+    // con halo del color del nivel y un contorno fino del violeta oscuro de las placas, como los carteles.
+    private static readonly System.Collections.Generic.Dictionary<int, Material> materialesNeon =
+        new System.Collections.Generic.Dictionary<int, Material>();
+
+    private static Material MaterialNeon(TemaUINeon tema, int clave, Color color)
+    {
+        if (materialesNeon.TryGetValue(clave, out Material m) && m != null) return m;
+        if (tema.fuenteTMP == null || tema.fuenteTMP.material == null) return null;
+
+        m = new Material(tema.fuenteTMP.material) { name = "RachaNeon " + clave, hideFlags = HideFlags.DontSave };
+        m.EnableKeyword(ShaderUtilities.Keyword_Glow);
+        m.SetColor(ShaderUtilities.ID_GlowColor, new Color(color.r, color.g, color.b, 0.6f));
+        m.SetFloat(ShaderUtilities.ID_GlowOuter, 0.6f);
+        m.SetFloat(ShaderUtilities.ID_GlowPower, 0.6f);
+        m.EnableKeyword(ShaderUtilities.Keyword_Outline);
+        m.SetColor(ShaderUtilities.ID_OutlineColor, new Color(tema.colorPlaca.r, tema.colorPlaca.g, tema.colorPlaca.b, 1f));
+        m.SetFloat(ShaderUtilities.ID_OutlineWidth, 0.12f);
+        materialesNeon[clave] = m;
+        return m;
     }
 
     private void ActualizarEstela()
@@ -270,9 +331,25 @@ public class RachaPiedra : MonoBehaviour
         {
             if (materialEstela == null)
             {
-                Shader shader = Shader.Find("Sprites/Default");
-                if (shader == null) return;
-                materialEstela = new Material(shader) { name = "RachaEstela" };
+                // Neón aditivo (brilla sobre el suelo oscuro, como los demás efectos de luz); si no, el de sprites.
+                Shader shader = Shader.Find("Universal Render Pipeline/Particles/Unlit");
+                if (shader != null)
+                {
+                    materialEstela = new Material(shader) { name = "RachaEstela" };
+                    materialEstela.SetFloat("_Surface", 1f);
+                    materialEstela.SetFloat("_Blend", 2f);
+                    materialEstela.SetFloat("_SrcBlend", (float)UnityEngine.Rendering.BlendMode.SrcAlpha);
+                    materialEstela.SetFloat("_DstBlend", (float)UnityEngine.Rendering.BlendMode.One);
+                    materialEstela.SetFloat("_ZWrite", 0f);
+                    materialEstela.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
+                    materialEstela.renderQueue = (int)UnityEngine.Rendering.RenderQueue.Transparent;
+                }
+                else
+                {
+                    shader = Shader.Find("Sprites/Default");
+                    if (shader == null) return;
+                    materialEstela = new Material(shader) { name = "RachaEstela" };
+                }
             }
 
             GameObject go = new GameObject("RachaEstela");
@@ -283,7 +360,7 @@ public class RachaPiedra : MonoBehaviour
             trail.minVertexDistance = 0.15f;
             trail.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             trail.receiveShadows = false;
-            float ancho = colisionador != null ? Mathf.Max(0.2f, colisionador.bounds.extents.x * 1.4f) : 0.6f;
+            float ancho = colisionador != null ? Mathf.Max(0.2f, colisionador.bounds.extents.x * 0.9f) : 0.6f;
             trail.widthCurve = new AnimationCurve(new Keyframe(0f, ancho), new Keyframe(1f, 0f));
         }
 

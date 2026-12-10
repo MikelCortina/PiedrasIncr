@@ -15,7 +15,7 @@ public class DetectorAgujero : MonoBehaviour
             agujeroPrincipal.RecibirPiedra(otro.gameObject);
         }
         // 2. Si es una moneda que ha vuelto a caer, la escupimos
-        else if (otro.CompareTag("Coin"))
+        else if (otro.CompareTag("Coin") || otro.GetComponentInParent<Moneda>() != null)
         {
             // Usamos attachedRigidbody por si el collider de la moneda estuviera en un hijo
             GameObject objetoMoneda = otro.attachedRigidbody != null ? otro.attachedRigidbody.gameObject : otro.gameObject;

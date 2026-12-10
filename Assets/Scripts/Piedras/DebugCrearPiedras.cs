@@ -82,5 +82,8 @@ public class DebugCrearPiedras : MonoBehaviour
         if (visual != null) visual.ConfigurarAlturas(posicion.y, suelo);
         GeneradorPiedra generador = piedra.GetComponent<GeneradorPiedra>();
         if (generador != null) generador.Generar();
+
+        // Rescate del vacío como las demás piedras (el prefab de la lluvia no lo trae de serie).
+        RescateVacioPiedra.Asegurar(piedra, suelo);
     }
 }
