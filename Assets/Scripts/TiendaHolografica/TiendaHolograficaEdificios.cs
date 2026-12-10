@@ -95,6 +95,10 @@ public class TiendaHolograficaEdificios : MonoBehaviour
     public string textoNoDisponible = "NO DISPONIBLE";
     [Tooltip("Botón cuando la estructura no está configurada.")]
     public string textoBotonNoDisponible = "—";
+    [Tooltip("Precio de las estructuras que no están en la demo (InventarioEdificios.soloVentiladorEnDemo).")]
+    public string textoVersionCompleta = "VERSIÓN COMPLETA";
+    [Tooltip("Botón de las estructuras que no están en la demo. Al pulsarlo sale un aviso que se desvanece.")]
+    public string textoBotonVersionCompleta = "PRÓXIMAMENTE";
 
     [Header("Proyector del suelo")]
     public bool crearProyector = true;
@@ -153,6 +157,7 @@ public class TiendaHolograficaEdificios : MonoBehaviour
         public Button boton;
         public RawImage vista;
         public bool sinFondos;
+        public bool soloVersionCompleta;
 
         public Transform modelo;
         public float giroExtra;
@@ -278,6 +283,7 @@ public class TiendaHolograficaEdificios : MonoBehaviour
         tEstado += dt;
         AnimarPanel();
         AnimarTarjetas(dt);
+        AnimarAvisoAyuda();
 
         if (barrido != null)
         {
@@ -350,6 +356,48 @@ public class TiendaHolograficaEdificios : MonoBehaviour
     private void AlCambiarMonedas(int monedas) => Refrescar();
 
     // =====================================================
+    // AVISO EN LA LÍNEA DE AYUDA (aparece y se desvanece)
+    // =====================================================
+
+    private TextMeshProUGUI ayudaAviso;
+    private string textoAyudaOriginal;
+    private Color colorAyudaOriginal;
+    private float avisoAyudaDesde = -1f;
+    private const float DuracionAvisoAyuda = 2.5f;
+
+    private void AvisoEnAyuda(string mensaje)
+    {
+        if (ayudaAviso == null)
+        {
+            ayudaAviso = panel != null ? H.Buscar<TextMeshProUGUI>(panel, "Ayuda") : null;
+            if (ayudaAviso == null) return;
+        }
+        if (avisoAyudaDesde < 0f)
+        {
+            textoAyudaOriginal = ayudaAviso.text;
+            colorAyudaOriginal = ayudaAviso.color;
+        }
+        ayudaAviso.text = mensaje.ToUpperInvariant();
+        avisoAyudaDesde = Time.unscaledTime;
+    }
+
+    private void AnimarAvisoAyuda()
+    {
+        if (avisoAyudaDesde < 0f || ayudaAviso == null) return;
+        float t = Time.unscaledTime - avisoAyudaDesde;
+        if (t >= DuracionAvisoAyuda)
+        {
+            ayudaAviso.text = textoAyudaOriginal;
+            ayudaAviso.color = colorAyudaOriginal;
+            avisoAyudaDesde = -1f;
+            return;
+        }
+        float entrada = Mathf.Clamp01(t / 0.15f);
+        float salida = Mathf.Clamp01((DuracionAvisoAyuda - t) / 0.6f);
+        ayudaAviso.color = H.ConAlfa(colorAviso, Mathf.Min(entrada, salida));
+    }
+
+    // =====================================================
     // TARJETAS
     // =====================================================
 
@@ -400,10 +448,20 @@ public class TiendaHolograficaEdificios : MonoBehaviour
             Color colorPrecio = colorTexto;
             bool activo;
             t.sinFondos = false;
+            t.soloVersionCompleta = false;
 
             if (a == null)
             {
                 precio = textoNoDisponible; boton = textoBotonNoDisponible; colorBoton = H.ConAlfa(colorTexto, 0.35f); activo = false;
+            }
+            else if (!InventarioEdificios.PermitidoEnDemo(t.datos.tipo))
+            {
+                // Demo: se ve pero no se compra; al pulsar sale el aviso de la versión completa.
+                precio = textoVersionCompleta; boton = textoBotonVersionCompleta; colorBoton = H.ConAlfa(colorTexto, 0.5f);
+                colorPrecio = H.ConAlfa(colorTexto, 0.6f);
+                t.soloVersionCompleta = true;
+                t.sinFondos = true; // mismo aspecto apagado que "sin fondos"
+                activo = true;
             }
             else
             {
@@ -449,6 +507,14 @@ public class TiendaHolograficaEdificios : MonoBehaviour
     private void AlPulsar(Tarjeta t)
     {
         if (inventario == null) return;
+
+        if (t.soloVersionCompleta)
+        {
+            t.temblor = 1f;
+            Sonar(sonidoError);
+            AvisoEnAyuda(InventarioEdificios.TextoVersionCompleta);
+            return;
+        }
 
         if (t.sinFondos)
         {

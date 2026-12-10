@@ -29,9 +29,17 @@ public class DesgastePiedra : MonoBehaviour
     public static event Action<DesgastePiedra, float, float> OnAlgunDesgasteCambiado;
 
     public float Desgaste { get { return desgaste; } }
-    public bool EsEsferaPerfecta { get { return desgaste >= 1f; } }
+    /// <summary>Desgaste a partir del cual la piedra ya cuenta como esfera perfecta (0,9 = 90 %). Sigue desgastándose hasta el 100 %.</summary>
+    public const float UmbralEsferaPerfecta = 0.9f;
+
+    public bool EsEsferaPerfecta { get { return desgaste >= UmbralEsferaPerfecta - 0.0001f; } }
     public bool EsferaPerfectaAlcanzada { get { return esferaPerfectaAlcanzada; } }
     public float MetrosContados { get; private set; }
+
+    /// <summary>Multiplicador del desgaste por golpes y rodando (racha de patadas x2-x4, pulso de aire 0,5). Lo pone RachaPiedra.</summary>
+    public float MultiplicadorRacha { get; set; } = 1f;
+    /// <summary>La piedra está dentro de un torbellino ahora mismo.</summary>
+    public bool EnTorbellino { get { return Time.fixedTime <= enTorbellinoHasta; } }
 
     public static int PatadasMedidas { get; private set; }
     public static float MediaMetrosPorPatada { get { return PatadasMedidas > 0 ? metrosTotalesPatadas / PatadasMedidas : 0f; } }
@@ -85,7 +93,7 @@ public class DesgastePiedra : MonoBehaviour
         metrosPatada = 0f;
         tiempoQuieta = 0f;
         desgasteInicioPatada = desgaste;
-        if (!controladoPorMalla) AnadirDesgaste(ProveedorEconomia.Actual.golpePatada);
+        if (!controladoPorMalla) AnadirDesgaste(ProveedorEconomia.Actual.golpePatada * MultiplicadorRacha);
     }
 
     private void TerminarMedicionPatada()
@@ -109,7 +117,7 @@ public class DesgastePiedra : MonoBehaviour
     public void Restaurar(float valor, bool esferaYaPremiada)
     {
         desgaste = Mathf.Clamp01(valor);
-        esferaPerfectaAlcanzada = esferaYaPremiada || desgaste >= 1f;
+        esferaPerfectaAlcanzada = esferaYaPremiada || EsEsferaPerfecta;
         midiendoPatada = false;
         if (OnDesgasteRestaurado != null) OnDesgasteRestaurado(desgaste);
     }
@@ -121,7 +129,7 @@ public class DesgastePiedra : MonoBehaviour
         if (OnDesgasteCambiado != null) OnDesgasteCambiado(antes, desgaste);
         if (OnAlgunDesgasteCambiado != null) OnAlgunDesgasteCambiado(this, antes, desgaste);
 
-        if (desgaste >= 1f && !esferaPerfectaAlcanzada)
+        if (EsEsferaPerfecta && !esferaPerfectaAlcanzada)
         {
             esferaPerfectaAlcanzada = true;
             if (OnEsferaPerfecta != null) OnEsferaPerfecta();
@@ -163,7 +171,7 @@ public class DesgastePiedra : MonoBehaviour
 
         MetrosContados += metros;
         if (midiendoPatada) metrosPatada += metros;
-        if (!controladoPorMalla) AnadirDesgaste(ProveedorEconomia.Actual.desgastePorMetro * metros);
+        if (!controladoPorMalla) AnadirDesgaste(ProveedorEconomia.Actual.desgastePorMetro * metros * MultiplicadorRacha);
     }
 
     private void OnCollisionStay(Collision colision)

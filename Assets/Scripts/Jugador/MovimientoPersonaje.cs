@@ -24,8 +24,19 @@ public class MovimientoPersonaje : MonoBehaviour
 
     public int NivelBotas => nivelBotas;
 
+    [Tooltip("Si está activo, las botas dan solo un poquito de velocidad por nivel y, sobre todo, más fuerza de patada (ignora la lista de multiplicadores).")]
+    public bool botasDePatada = true;
+    [Tooltip("Velocidad extra por nivel de botas cuando 'botasDePatada' está activo (0.04 = +4 %).")]
+    [Min(0f)] public float velocidadPorNivelBotas = 0.04f;
+    [Tooltip("Fuerza de patada extra por nivel de botas (0.2 = +20 %).")]
+    [Min(0f)] public float fuerzaPatadaPorNivelBotas = 0.2f;
+
+    /// <summary>Multiplicador de fuerza de patada que dan las botas.</summary>
+    public float MultiplicadorPatadaBotas =>
+        1f + fuerzaPatadaPorNivelBotas * Mathf.Max(0, nivelBotas);
+
     public float VelocidadActual =>
-        velocidad * ObtenerMultiplicadorBotas();
+        velocidad * ObtenerMultiplicadorBotas() * ObjetivosDemo.MultiplicadorVelocidad; // + recompensas de objetivos
 
     [Header("Jetpack")]
     [SerializeField, Min(0)]
@@ -58,6 +69,18 @@ public class MovimientoPersonaje : MonoBehaviour
 
     private float combustibleActual;
     private bool estaPropulsandose;
+
+    [Header("Impulsos externos (pulso de aire)")]
+    [Tooltip("Frenado del empujón horizontal en el suelo (m/s por segundo).")]
+    [Min(0f)] public float frenadoImpulsoSuelo = 22f;
+    [Tooltip("Frenado del empujón horizontal en el aire (m/s por segundo). Bajo = vuelas más lejos.")]
+    [Min(0f)] public float frenadoImpulsoAire = 5f;
+    [Tooltip("Velocidad horizontal máxima que pueden sumar los empujones.")]
+    [Min(0f)] public float impulsoHorizontalMaximo = 22f;
+
+    private Vector3 velocidadImpulso;
+
+    public bool EnSuelo => controller != null && controller.isGrounded;
 
     [Header("Sonido de Pasos")]
     public AudioClip sonidoPasos;
@@ -106,11 +129,15 @@ public class MovimientoPersonaje : MonoBehaviour
     private void Update()
     {
         if (controller == null || !controller.enabled)
+        {
+            ApagarPasos();
             return;
+        }
 
         if (Time.timeScale == 0f)
         {
             estaPropulsandose = false;
+            ApagarPasos();
             return;
         }
 
@@ -165,10 +192,17 @@ public class MovimientoPersonaje : MonoBehaviour
 
         velocidadCaida.y += gravedad * Time.deltaTime;
 
+        // Empujones (pulso de aire): se van frenando, más rápido en el suelo que en el aire.
+        velocidadImpulso = Vector3.MoveTowards(
+            velocidadImpulso,
+            Vector3.zero,
+            (enSuelo ? frenadoImpulsoSuelo : frenadoImpulsoAire) * Time.deltaTime);
+
         Vector3 movimientoFinal =
             direccion * velocidadMovimiento +
             velocidadCaida +
-            movimientoCinta;
+            movimientoCinta +
+            velocidadImpulso;
 
         controller.Move(movimientoFinal * Time.deltaTime);
 
@@ -281,6 +315,9 @@ public class MovimientoPersonaje : MonoBehaviour
 
     public float ObtenerMultiplicadorBotas()
     {
+        if (botasDePatada)
+            return 1f + velocidadPorNivelBotas * Mathf.Max(0, nivelBotas);
+
         if (multiplicadoresBotas == null ||
             multiplicadoresBotas.Length == 0)
             return 1f;
@@ -308,7 +345,8 @@ public class MovimientoPersonaje : MonoBehaviour
 
         LogJuego.Info(
             "Botas nivel " + nivelBotas +
-            " - Velocidad: " + VelocidadActual
+            " - Velocidad: " + VelocidadActual +
+            " - Patada x" + MultiplicadorPatadaBotas
         );
 
         return true;
@@ -327,6 +365,24 @@ public class MovimientoPersonaje : MonoBehaviour
 
         LogJuego.Info("Jetpack nivel " + nivelJetpack);
         return true;
+    }
+
+    /// <summary>
+    /// Empujón al jugador (retroceso del pulso de aire). La parte horizontal se va frenando sola;
+    /// la vertical pasa a la caída, así la gravedad hace el resto (disparar al suelo = salto).
+    /// </summary>
+    public void AplicarImpulso(Vector3 impulso)
+    {
+        if (modoRescate || controller == null || !controller.enabled)
+            return;
+
+        Vector3 horizontal = new Vector3(impulso.x, 0f, impulso.z);
+        velocidadImpulso = Vector3.ClampMagnitude(velocidadImpulso + horizontal, impulsoHorizontalMaximo);
+
+        if (impulso.y > 0f)
+            velocidadCaida.y = Mathf.Max(velocidadCaida.y, 0f) + impulso.y;
+        else
+            velocidadCaida.y += impulso.y;
     }
 
     private void DetectarSueloYCinta()
@@ -380,6 +436,7 @@ public class MovimientoPersonaje : MonoBehaviour
         permitirMovimientoEnRescate = false;
         velocidadCaida = Vector3.zero;
         movimientoCinta = Vector3.zero;
+        velocidadImpulso = Vector3.zero;
         combustibleActual = ObtenerCombustibleMaximo();
         estaPropulsandose = false;
         tocandoSueloExtra = false;
@@ -394,6 +451,7 @@ public class MovimientoPersonaje : MonoBehaviour
         permitirMovimientoEnRescate = true;
         velocidadCaida = Vector3.zero;
         movimientoCinta = Vector3.zero;
+        velocidadImpulso = Vector3.zero;
         estaPropulsandose = false;
         ApagarPasos();
     }
@@ -404,6 +462,7 @@ public class MovimientoPersonaje : MonoBehaviour
         permitirMovimientoEnRescate = false;
         velocidadCaida = Vector3.zero;
         movimientoCinta = Vector3.zero;
+        velocidadImpulso = Vector3.zero;
         normalDelSuelo = Vector3.up;
         tocandoSueloExtra = false;
         puntoSueloDetectado = Vector3.zero;
@@ -419,7 +478,15 @@ public class MovimientoPersonaje : MonoBehaviour
         permitirMovimientoEnRescate = false;
         velocidadCaida = Vector3.zero;
         movimientoCinta = Vector3.zero;
+        velocidadImpulso = Vector3.zero;
         estaPropulsandose = false;
+    }
+
+    // Las explicaciones del guion (zoom a la zona de pago...) desactivan este script mientras andas:
+    // sin Update el bucle de pasos se quedaba sonando.
+    private void OnDisable()
+    {
+        ApagarPasos();
     }
 
     private void ApagarPasos()

@@ -1491,6 +1491,13 @@ public class SistemaConstruccion : MonoBehaviour
                 return;
             }
 
+            // Demo: solo el ventilador; el resto avisa de que estará en la versión completa.
+            if (hologramaActual.activeSelf && !InventarioEdificios.PermitidoEnDemo(edificios[indiceEdificioActual].tipo))
+            {
+                HUDCasco.Aviso("Versión completa", InventarioEdificios.TextoVersionCompleta);
+                return;
+            }
+
             if (PuedeColocarActual() && hologramaActual.activeSelf)
             {
                 InfoEdificio actual = edificios[indiceEdificioActual];

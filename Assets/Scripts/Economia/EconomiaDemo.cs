@@ -89,6 +89,7 @@ public class EconomiaDemo : ScriptableObject
         public const string TorbellinoMovilidad = "TorbellinoMovilidad";
         public const string Martillo = "Martillo";
         public const string Bot = "Bot";
+        public const string PulsoAire = "PulsoAire";
 
         // Estructuras de la Tienda de Estructuras (precio por unidad comprada, como Cinta y Pared).
         public const string Libre = "Libre";
@@ -120,6 +121,7 @@ public class EconomiaDemo : ScriptableObject
             case Ids.TorbellinoMovilidad: return "Movilidad del torbellino";
             case Ids.Martillo: return "Martillo";
             case Ids.Bot: return "Tienda de arañas: comprar araña";
+            case Ids.PulsoAire: return "Arma de pulso de aire";
             case Ids.Libre: return "Pieza libre";
             case Ids.Procesadora: return "Procesadora (estructura)";
             case Ids.Ventilador: return "Ventilador";
@@ -169,18 +171,15 @@ public class EconomiaDemo : ScriptableObject
 
     public static List<PasoCompra> OrdenDelExcel()
     {
+        // Plan de la demo v2 (doc «Rock It: economía, objetivos y mejoras»): primer cohete hacia el minuto 9,5
+        // con 3 esferas y segundo misil (el final) hacia el 30.
         return new List<PasoCompra>
         {
-            new PasoCompra(Ids.FusilMonedas, 1, 2.9f), new PasoCompra(Ids.Torbellino, 1, 4.8f), new PasoCompra(Ids.Pared, 1, 5.1f),
-            new PasoCompra(Ids.Pared, 2, 5.5f), new PasoCompra(Ids.Lanzapiedras, 2, 7.2f), new PasoCompra(Ids.FusilMonedas, 2, 7.8f),
-            new PasoCompra(Ids.Pared, 3, 8.1f), new PasoCompra(Ids.Cinta, 1, 9.5f), new PasoCompra(Ids.Torbellino, 2, 10.7f),
-            new PasoCompra(Ids.FusilMonedas, 3, 11.3f), new PasoCompra(Ids.Pared, 4, 11.6f), new PasoCompra(Ids.ArmaLunar, 1, 13.6f),
-            new PasoCompra(Ids.Cinta, 2, 14.4f), new PasoCompra(Ids.Torbellino, 3, 15.5f), new PasoCompra(Ids.Pared, 5, 15.7f),
-            new PasoCompra(Ids.Cinta, 3, 16.4f), new PasoCompra(Ids.Lanzapiedras, 3, 17.2f), new PasoCompra(Ids.FusilMonedas, 4, 17.7f),
-            new PasoCompra(Ids.Torbellino, 4, 19.0f), new PasoCompra(Ids.ArmaLunar, 2, 20.1f), new PasoCompra(Ids.Cinta, 4, 20.7f),
-            new PasoCompra(Ids.Pared, 6, 20.9f), new PasoCompra(Ids.Cinta, 5, 21.7f), new PasoCompra(Ids.Torbellino, 5, 23.5f),
-            new PasoCompra(Ids.ArmaLunar, 3, 25.0f), new PasoCompra(Ids.Cinta, 6, 25.8f), new PasoCompra(Ids.Fisionador, 1, 27.5f),
-            new PasoCompra(Ids.MisilGrande, 1, 29.7f)
+            new PasoCompra(Ids.Jetpack, 1, 2.4f), new PasoCompra(Ids.Botas, 1, 3.1f), new PasoCompra(Ids.PulsoAire, 1, 4.5f),
+            new PasoCompra(Ids.Botas, 2, 6.6f), new PasoCompra(Ids.Jetpack, 2, 9.5f), new PasoCompra(Ids.MisilGrande, 1, 9.5f),
+            new PasoCompra(Ids.TiendaEdificios, 1, 12.7f), new PasoCompra(Ids.Torbellino, 1, 17.0f), new PasoCompra(Ids.Botas, 3, 19.5f),
+            new PasoCompra(Ids.FusilMonedas, 1, 22.4f), new PasoCompra(Ids.Ventilador, 1, 24.5f), new PasoCompra(Ids.Torbellino, 2, 27.7f),
+            new PasoCompra(Ids.MisilGrande, 2, 30.0f)
         };
     }
 
@@ -193,7 +192,7 @@ public class EconomiaDemo : ScriptableObject
             new PrecioMejora(Ids.Lanzapiedras, 30, 2.5f, 3, PagoMejora.Monedas, true),
             new PrecioMejora(Ids.ArmaLunar, 90, 1.7f, 3),
             new PrecioMejora(Ids.Fisionador, 300, 1f, 1),
-            new PrecioMejora(Ids.MisilGrande, 8, 1f, 1, PagoMejora.EsferasPerfectas),
+            new PrecioMejora(Ids.MisilGrande, 3, 1f, 2, PagoMejora.EsferasPerfectas) { costesFijos = new[] { 3, 8 } },
             MarcarSinLimite(new PrecioMejora(Ids.Cinta, 40, 1.3f, 10)),
             MarcarSinLimite(new PrecioMejora(Ids.Pared, 5, 1.3f, 10)),
             Extra(new PrecioMejora(Ids.Botas, 5, 2f, 3)),
@@ -208,7 +207,8 @@ public class EconomiaDemo : ScriptableObject
             MarcarSinLimite(Extra(new PrecioMejora(Ids.Procesadora, 150, 1.3f, 10))),
             MarcarSinLimite(Extra(new PrecioMejora(Ids.Ventilador, 60, 1.3f, 10))),
             Extra(new PrecioMejora(Ids.GeneradorAranas, 30, 2f, 3)),
-            Extra(new PrecioMejora(Ids.TiendaEdificios, 15, 2f, 3))
+            Extra(new PrecioMejora(Ids.TiendaEdificios, 15, 2f, 3)),
+            Extra(new PrecioMejora(Ids.PulsoAire, 15, 1f, 1))
         };
     }
 

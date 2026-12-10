@@ -216,6 +216,8 @@ public sealed class EquipmentUnlocksSaveData
     public bool armaLanzadoraDesbloqueada;
     public bool torbellinoDesbloqueado;
     public bool martilloDesbloqueado;
+    // Guardados anteriores no lo tienen: se lee como false (sin comprar).
+    public bool pulsoAireDesbloqueado;
 }
 
 [Serializable]

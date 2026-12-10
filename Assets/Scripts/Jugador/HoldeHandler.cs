@@ -55,8 +55,28 @@ public class HoleHandler : MonoBehaviour
         }
     }
 
+    private AgujeroSimple agujero;
+
     private void OnTriggerEnter(Collider other)
     {
+        // Monedas (también las lanzadas con la mano o el fusil, que no llevan el tag Coin ni la capa de las piedras):
+        // no pasan por la rejilla y se quedaban encima. Salen por la ranura del PayZone, como las que caen dentro.
+        Moneda moneda = other.GetComponentInParent<Moneda>();
+        if (moneda == null && other.attachedRigidbody != null) moneda = other.attachedRigidbody.GetComponent<Moneda>();
+        if (moneda != null)
+        {
+            if (agujero == null) agujero = GetComponentInParent<AgujeroSimple>();
+            if (agujero == null)
+            {
+                // Sin AgujeroSimple en los padres: el de la gasolinera, solo si este agujero es el suyo (está cerca).
+                AgujeroSimple cercano = FindAnyObjectByType<AgujeroSimple>();
+                if (cercano != null && Vector3.Distance(cercano.transform.position, transform.position) < 15f) agujero = cercano;
+            }
+            if (agujero != null)
+                agujero.RebotarMoneda(other.attachedRigidbody != null ? other.attachedRigidbody.gameObject : moneda.gameObject);
+            return;
+        }
+
         // Magia bitwise: Comprueba si la capa del objeto chocado está marcada dentro de nuestro LayerMask 'normalSphereLayers'
         if ((normalSphereLayers.value & (1 << other.gameObject.layer)) != 0)
         {

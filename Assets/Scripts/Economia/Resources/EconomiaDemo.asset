@@ -41,7 +41,7 @@ MonoBehaviour:
     nivelesMax: 5
     pagaCon: 0
     primerNivelGratis: 0
-    costesFijos: 1e0000002c010000840300008c0a0000a41f0000
+    costesFijos: 500000002c010000840300008c0a0000a41f0000
     extra: 0
     sinLimite: 0
     subeCadaUnidades: 1
@@ -53,7 +53,7 @@ MonoBehaviour:
     nivelesMax: 5
     pagaCon: 0
     primerNivelGratis: 0
-    costesFijos: 
+    costesFijos: 3c0000005a00000087000000c80000002c010000
     extra: 0
     sinLimite: 0
     subeCadaUnidades: 1
@@ -96,12 +96,12 @@ MonoBehaviour:
     sumaPorEscalon: 0
     precioMaximo: 0
   - id: MisilGrande
-    costeBase: 8
+    costeBase: 3
     multiplicador: 1
-    nivelesMax: 1
+    nivelesMax: 2
     pagaCon: 1
     primerNivelGratis: 0
-    costesFijos: 
+    costesFijos: 0300000008000000
     extra: 0
     sinLimite: 0
     subeCadaUnidades: 1
@@ -137,7 +137,7 @@ MonoBehaviour:
     nivelesMax: 5
     pagaCon: 0
     primerNivelGratis: 0
-    costesFijos: 050000000a0000000f0000001400000019000000
+    costesFijos: 050000000a00000046000000640000008c000000
     extra: 1
     sinLimite: 0
     subeCadaUnidades: 1
@@ -149,7 +149,7 @@ MonoBehaviour:
     nivelesMax: 5
     pagaCon: 0
     primerNivelGratis: 0
-    costesFijos: 190000003200000064000000c800000090010000
+    costesFijos: 050000002800000064000000c800000090010000
     extra: 1
     sinLimite: 0
     subeCadaUnidades: 1
@@ -276,7 +276,7 @@ MonoBehaviour:
     sumaPorEscalon: 0
     precioMaximo: 0
   - id: TiendaEdificios
-    costeBase: 15
+    costeBase: 45
     multiplicador: 2
     nivelesMax: 3
     pagaCon: 0
@@ -287,89 +287,56 @@ MonoBehaviour:
     subeCadaUnidades: 1
     sumaPorEscalon: 0
     precioMaximo: 0
+  - id: PulsoAire
+    costeBase: 15
+    multiplicador: 1
+    nivelesMax: 1
+    pagaCon: 0
+    primerNivelGratis: 0
+    costesFijos: 
+    extra: 1
+    sinLimite: 0
+    subeCadaUnidades: 1
+    sumaPorEscalon: 0
+    precioMaximo: 0
   ordenCompras:
-  - id: FusilMonedas
+  - id: Jetpack
     nivel: 1
-    minutoPrevisto: 2.9
-  - id: Torbellino
+    minutoPrevisto: 2.4
+  - id: Botas
     nivel: 1
-    minutoPrevisto: 4.8
-  - id: Pared
+    minutoPrevisto: 3.1
+  - id: PulsoAire
     nivel: 1
-    minutoPrevisto: 5.1
-  - id: Pared
+    minutoPrevisto: 4.5
+  - id: Botas
     nivel: 2
-    minutoPrevisto: 5.5
-  - id: Lanzapiedras
+    minutoPrevisto: 6.6
+  - id: Jetpack
     nivel: 2
-    minutoPrevisto: 7.2
-  - id: FusilMonedas
-    nivel: 2
-    minutoPrevisto: 7.8
-  - id: Pared
-    nivel: 3
-    minutoPrevisto: 8.1
-  - id: Cinta
-    nivel: 1
     minutoPrevisto: 9.5
-  - id: Torbellino
-    nivel: 2
-    minutoPrevisto: 10.7
-  - id: FusilMonedas
-    nivel: 3
-    minutoPrevisto: 11.3
-  - id: Pared
-    nivel: 4
-    minutoPrevisto: 11.6
-  - id: ArmaLunar
-    nivel: 1
-    minutoPrevisto: 13.6
-  - id: Cinta
-    nivel: 2
-    minutoPrevisto: 14.4
-  - id: Torbellino
-    nivel: 3
-    minutoPrevisto: 15.5
-  - id: Pared
-    nivel: 5
-    minutoPrevisto: 15.7
-  - id: Cinta
-    nivel: 3
-    minutoPrevisto: 16.4
-  - id: Lanzapiedras
-    nivel: 3
-    minutoPrevisto: 17.2
-  - id: FusilMonedas
-    nivel: 4
-    minutoPrevisto: 17.7
-  - id: Torbellino
-    nivel: 4
-    minutoPrevisto: 19
-  - id: ArmaLunar
-    nivel: 2
-    minutoPrevisto: 20.1
-  - id: Cinta
-    nivel: 4
-    minutoPrevisto: 20.7
-  - id: Pared
-    nivel: 6
-    minutoPrevisto: 20.9
-  - id: Cinta
-    nivel: 5
-    minutoPrevisto: 21.7
-  - id: Torbellino
-    nivel: 5
-    minutoPrevisto: 23.5
-  - id: ArmaLunar
-    nivel: 3
-    minutoPrevisto: 25
-  - id: Cinta
-    nivel: 6
-    minutoPrevisto: 25.8
-  - id: Fisionador
-    nivel: 1
-    minutoPrevisto: 27.5
   - id: MisilGrande
     nivel: 1
-    minutoPrevisto: 29.7
+    minutoPrevisto: 9.5
+  - id: TiendaEdificios
+    nivel: 1
+    minutoPrevisto: 12.7
+  - id: Torbellino
+    nivel: 1
+    minutoPrevisto: 17
+  - id: Botas
+    nivel: 3
+    minutoPrevisto: 19.5
+  - id: FusilMonedas
+    nivel: 1
+    minutoPrevisto: 22.4
+  - id: Ventilador
+    nivel: 1
+    minutoPrevisto: 24.5
+  - id: Torbellino
+    nivel: 2
+    minutoPrevisto: 27.7
+  - id: MisilGrande
+    nivel: 2
+    minutoPrevisto: 30
   versionDatos: 3

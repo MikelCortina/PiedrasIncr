@@ -431,7 +431,7 @@ public abstract class ConstruccionMonedasBase : MonoBehaviour
     /// <summary>Si 'otro' es una moneda lanzada (fusil o mano), paga y la destruye. Lo usan también las ruinas.</summary>
     public void IntentarCobrar(Collider otro)
     {
-        if (otro == null || NivelMaximo) return;
+        if (otro == null || NivelMaximo || !aceptarMonedas) return;
 
         Rigidbody rb = otro.attachedRigidbody;
         ProyectilArma proyectil = rb != null ? rb.GetComponent<ProyectilArma>() : null;
@@ -605,6 +605,27 @@ public abstract class ConstruccionMonedasBase : MonoBehaviour
     {
         if (!EstadoConstruida) return;
         AplicarEstadisticasNivel(EstadoNivel);
+    }
+
+    /// <summary>Si es false, las monedas lanzadas no pagan nada (p. ej. se desbloquea de otra forma, ObjetivosDemo).</summary>
+    [System.NonSerialized] public bool aceptarMonedas = true;
+
+    /// <summary>Construye el nivel 1 sin cobrar ni avisar a la economía (desbloqueo por objetivos), con su animación.</summary>
+    public void ConstruirGratis()
+    {
+        if (EstadoConstruida) return;
+        if (!EscalasRegistradas)
+        {
+            // Aún no ha pasado Start: se marca construida y Start pondrá el aspecto.
+            SubirEtapa();
+            return;
+        }
+        if (!SubirEtapa()) return;
+        SincronizarAspecto(true);
+        AplicarEstadisticas();
+        ReproducirParticulas(particulasConstruccion);
+        ReproducirSonido(sonidoConstruccion);
+        ActualizarPresentacion();
     }
 
     public void ComprarConstruccionDesdeTienda() { if (!EstadoConstruida) PagarRestanteDesdeTienda(); }

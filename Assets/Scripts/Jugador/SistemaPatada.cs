@@ -27,6 +27,11 @@ public class SistemaPatada : MonoBehaviour
     [Header("Efectos Visuales")]
     public ParticleSystem particulasPatada;
 
+    [Header("Racha de patadas")]
+    [Tooltip("Patear una piedra que aún no se ha parado sube su racha (x2, x3, x4) y multiplica su desgaste. " +
+             "Las reglas están en RachaPiedra (se añade sola a cada piedra).")]
+    public bool usarRacha = true;
+
     private AudioSource audioSource;
     private AgarreLanzamiento scriptAgarre;
     private GestorEquipamiento gestorEquipamiento;
@@ -45,11 +50,16 @@ public class SistemaPatada : MonoBehaviour
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
     private static void ReiniciarEventos() { OnPiedraPateada = null; }
 
+    private MovimientoPersonaje movimiento; // botas: más fuerza de patada por nivel
+
     private void Start()
     {
         audioSource = GetComponent<AudioSource>();
         scriptAgarre = FindAnyObjectByType<AgarreLanzamiento>();
         gestorEquipamiento = FindAnyObjectByType<GestorEquipamiento>();
+        movimiento = GetComponentInParent<MovimientoPersonaje>();
+        if (movimiento == null)
+            movimiento = FindAnyObjectByType<MovimientoPersonaje>();
         recolectorMagnetico = GetComponentInParent<RecolectorMagnetico>();
         if (recolectorMagnetico == null)
             recolectorMagnetico = FindAnyObjectByType<RecolectorMagnetico>();
@@ -90,6 +100,35 @@ public class SistemaPatada : MonoBehaviour
             camaraTrans.forward.z
         ).normalized;
 
+        List<Collider> listaPiedras = PiedrasAlAlcance(camaraTrans, forwardCamaraPlano);
+        DarPatadaA(listaPiedras, camaraTrans, forwardCamaraPlano);
+    }
+
+    /// <summary>
+    /// Piedras que golpearía una patada ahora mismo (como mucho 'maxPiedrasPorPatada', solo las que tienen Rigidbody).
+    /// No cambia nada: la usa el aura de las piedras alcanzables.
+    /// </summary>
+    public List<Rigidbody> PiedrasPateablesAhora()
+    {
+        List<Rigidbody> resultado = new List<Rigidbody>();
+        Camera camara = Camera.main;
+        if (puntoGolpe == null || camara == null) return resultado;
+
+        Transform camaraTrans = camara.transform;
+        Vector3 forwardCamaraPlano = new Vector3(camaraTrans.forward.x, 0f, camaraTrans.forward.z).normalized;
+        List<Collider> lista = PiedrasAlAlcance(camaraTrans, forwardCamaraPlano);
+        int cantidad = Mathf.Min(lista.Count, maxPiedrasPorPatada);
+        for (int i = 0; i < cantidad; i++)
+        {
+            Rigidbody rb = lista[i].attachedRigidbody != null ? lista[i].attachedRigidbody : lista[i].GetComponent<Rigidbody>();
+            if (rb != null && !resultado.Contains(rb)) resultado.Add(rb);
+        }
+        return resultado;
+    }
+
+    // Piedras dentro de la esfera de golpe y delante de la cámara, de la más cercana a la más lejana.
+    private List<Collider> PiedrasAlAlcance(Transform camaraTrans, Vector3 forwardCamaraPlano)
+    {
         Collider[] objetosGolpeados = Physics.OverlapSphere(
             puntoGolpe.position,
             radioGolpe,
@@ -123,6 +162,11 @@ public class SistemaPatada : MonoBehaviour
             Vector3.Distance(puntoGolpe.position, a.transform.position)
             .CompareTo(Vector3.Distance(puntoGolpe.position, b.transform.position)));
 
+        return listaPiedras;
+    }
+
+    private void DarPatadaA(List<Collider> listaPiedras, Transform camaraTrans, Vector3 forwardCamaraPlano)
+    {
         float distanciaPiedraCuadrada = float.PositiveInfinity;
 
         foreach (Collider col in listaPiedras)
@@ -226,10 +270,14 @@ public class SistemaPatada : MonoBehaviour
 
             DeformacionPiedra scriptPiedra = rbPiedra.GetComponent<DeformacionPiedra>();
             if (scriptPiedra != null)
-            {
                 scriptPiedra.Despertar();
+
+            // Racha: patadas seguidas sin que la piedra se pare multiplican su desgaste (x2, x3, x4).
+            if (usarRacha)
+                RachaPiedra.De(rbPiedra).RegistrarPatada();
+
+            if (scriptPiedra != null)
                 scriptPiedra.Desgaste.AplicarGolpePatada();
-            }
 
             Vector3 dirCamara = camaraTrans.forward;
             float anguloCamara = Mathf.Asin(Mathf.Clamp(dirCamara.y, -1f, 1f)) * Mathf.Rad2Deg;
@@ -254,7 +302,7 @@ public class SistemaPatada : MonoBehaviour
                 dirPlano * Mathf.Cos(anguloPatada * Mathf.Deg2Rad) +
                 Vector3.up * Mathf.Sin(anguloPatada * Mathf.Deg2Rad);
 
-            rbPiedra.AddForce(direccionFinal * fuerzaPatada, ForceMode.Impulse);
+            rbPiedra.AddForce(direccionFinal * fuerzaPatada * ObjetivosDemo.MultiplicadorPatada * (movimiento != null ? movimiento.MultiplicadorPatadaBotas : 1f), ForceMode.Impulse); // + recompensas de objetivos
             OnPiedraPateada?.Invoke(rbPiedra);
             rbPiedra.AddTorque(new Vector3(
                 Random.Range(-5f, 5f),

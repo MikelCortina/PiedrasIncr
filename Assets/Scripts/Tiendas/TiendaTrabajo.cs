@@ -65,6 +65,22 @@ public class TiendaTrabajo : MonoBehaviour
 
 
     // =====================================================
+    // PULSO DE AIRE
+    // =====================================================
+
+    [Header("Pulso de aire")]
+    [Tooltip("Precio del arma de pulso de aire. Si en la matriz de economía hay una fila 'PulsoAire', manda esa.")]
+    [Min(0)] public int precioPulsoAire = 15;
+
+    private const string IdPulsoAire = "PulsoAire";
+
+    [Tooltip("Las primeras compras van en orden: jetpack, botas, pulso de aire y después lo demás (fusil, torbellino). " +
+             "Lo siguiente sale bloqueado hasta comprar lo anterior.")]
+    public bool ordenComprasInicial = true;
+    private int Ep_precioPulsoAire => P(IdPulsoAire, 1, precioPulsoAire);
+
+
+    // =====================================================
     // ARMA DE LA LUNA
     // =====================================================
 
@@ -1687,6 +1703,25 @@ public class TiendaTrabajo : MonoBehaviour
     }
 
 
+    public void ComprarPulsoAire()
+    {
+        if (cartera == null || gestorEquipamiento == null) return;
+        if (gestorEquipamiento.PulsoAireDesbloqueado()) return;
+
+        int precio = Ep_precioPulsoAire;
+        if (precio > 0 && !cartera.GastarMonedas(precio))
+        {
+            LogJuego.Info("No tienes monedas suficientes para el Pulso de aire.");
+            ActualizarTienda();
+            return;
+        }
+
+        gestorEquipamiento.DesbloquearPulsoAire();
+        EventosEconomia.NotificarCompra(IdPulsoAire, 1, precio);
+        ActualizarTienda();
+    }
+
+
     // =====================================================
     // REFRESCAR DESDE OTROS SISTEMAS
     // =====================================================
@@ -1705,7 +1740,8 @@ public class TiendaTrabajo : MonoBehaviour
     public enum Articulo
     {
         Fusil, Torbellino, TorbellinoAlcance, TorbellinoMovilidad,
-        Iman, ImanAlcance, Martillo, Botas, Jetpack
+        Iman, ImanAlcance, Martillo, Botas, Jetpack,
+        PulsoAire // al final: no cambia el número de los que ya había
     }
 
     public struct EstadoArticulo
@@ -1732,6 +1768,25 @@ public class TiendaTrabajo : MonoBehaviour
         {
             Iniciar();
             return cartera != null ? cartera.Monedas : 0;
+        }
+    }
+
+    /// <summary>Lo que hay que comprar antes por el orden de las primeras compras (null = nada).</summary>
+    public Articulo? CompraAnteriorPendiente(Articulo articulo)
+    {
+        if (!ordenComprasInicial) return null;
+        bool jetpack = movimientoPersonaje != null && movimientoPersonaje.NivelJetpack >= 1;
+        bool botas = movimientoPersonaje != null && movimientoPersonaje.NivelBotas >= 1;
+        bool pulso = gestorEquipamiento != null && gestorEquipamiento.PulsoAireDesbloqueado();
+        switch (articulo)
+        {
+            case Articulo.Botas: return jetpack ? (Articulo?)null : Articulo.Jetpack;
+            case Articulo.PulsoAire: return botas ? (Articulo?)null : (jetpack ? Articulo.Botas : Articulo.Jetpack);
+            case Articulo.Fusil:
+            case Articulo.Torbellino:
+                if (pulso) return null;
+                return !jetpack ? Articulo.Jetpack : !botas ? Articulo.Botas : Articulo.PulsoAire;
+            default: return null;
         }
     }
 
@@ -1821,6 +1876,31 @@ public class TiendaTrabajo : MonoBehaviour
                 if (!e.Maximo) e.precio = ObtenerPrecioJetpack(e.nivel);
                 break;
             }
+            case Articulo.PulsoAire:
+            {
+                e.noDisponible = !equipo;
+                e.nivelMax = 1;
+                e.nivel = equipo && gestorEquipamiento.PulsoAireDesbloqueado() ? 1 : 0;
+                if (!e.Maximo) e.precio = Ep_precioPulsoAire;
+                break;
+            }
+        }
+
+        // Orden de las primeras compras: jetpack -> botas -> pulso de aire -> lo demás.
+        if (ordenComprasInicial && e.nivel == 0 && !e.Maximo)
+        {
+            bool jetpack = movimientoPersonaje != null && movimientoPersonaje.NivelJetpack >= 1;
+            bool botas = movimientoPersonaje != null && movimientoPersonaje.NivelBotas >= 1;
+            bool pulso = equipo && gestorEquipamiento.PulsoAireDesbloqueado();
+            switch (articulo)
+            {
+                case Articulo.Botas: if (!jetpack) e.requisitoPendiente = true; break;
+                case Articulo.PulsoAire: if (!botas) e.requisitoPendiente = true; break;
+                case Articulo.Fusil:
+                case Articulo.Torbellino:
+                    if (!pulso && e.precio > 0) e.requisitoPendiente = true;
+                    break;
+            }
         }
 
         if (e.Maximo) e.precio = 0;
@@ -1850,6 +1930,7 @@ public class TiendaTrabajo : MonoBehaviour
             case Articulo.Martillo: ComprarMartillo(); break;
             case Articulo.Botas: ComprarMejoraBotas(); break;
             case Articulo.Jetpack: ComprarMejoraJetpack(); break;
+            case Articulo.PulsoAire: ComprarPulsoAire(); break;
         }
 
         EstadoArticulo despues = Consultar(articulo);

@@ -80,10 +80,22 @@ public class AgarreLanzamiento : MonoBehaviour
 
     void IntentarAgarrar()
     {
+        Rigidbody objetivo = ObjetivoAgarre();
+        if (objetivo == null) return;
+        objetoSostenido = objetivo;
+        PrepararObjetoAgarrado();
+    }
+
+    /// <summary>
+    /// La piedra (o misil) que se cogería ahora mismo al pulsar agarrar; null si no hay ninguna a tu alcance.
+    /// No cambia nada: la usa también el aura de las piedras alcanzables.
+    /// </summary>
+    public Rigidbody ObjetivoAgarre()
+    {
         // El mismo clic agarra la manguera: si la tienes en la mano o la estás mirando, no se coge piedra.
         if (Camera.main != null &&
             AgarrarManguera.OcupaElClic(Camera.main.ScreenPointToRay(new Vector3(Screen.width / 2f, Screen.height / 2f, 0))))
-            return;
+            return null;
 
         if (AimAssistVisual.Instancia != null && AimAssistVisual.Instancia.objetivoActual != null)
         {
@@ -97,15 +109,11 @@ public class AgarreLanzamiento : MonoBehaviour
             {
                 Rigidbody rbInspeccionado = rocaInspeccionada.GetComponentInChildren<Rigidbody>();
                 if (rbInspeccionado != null)
-                {
-                    objetoSostenido = rbInspeccionado;
-                    PrepararObjetoAgarrado();
-                    return;
-                }
+                    return rbInspeccionado;
             }
         }
 
-        if (Camera.main == null) return;
+        if (Camera.main == null) return null;
         Ray rayo = Camera.main.ScreenPointToRay(new Vector3(Screen.width / 2f, Screen.height / 2f, 0));
 
         // Todo lo que toca el rayo (sin triggers): la piedra más cercana, aunque delante haya otra cosa
@@ -141,11 +149,7 @@ public class AgarreLanzamiento : MonoBehaviour
             }
         }
 
-        if (mejor != null)
-        {
-            objetoSostenido = mejor;
-            PrepararObjetoAgarrado();
-        }
+        return mejor;
     }
 
     void PrepararObjetoAgarrado()

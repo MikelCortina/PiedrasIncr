@@ -151,7 +151,7 @@ public class VentiladorPiedras : MonoBehaviour
                     rb.isKinematic = false;
                 }
 
-                rb.AddForce(direccionFuerza * fuerzaViento, ForceMode.Acceleration);
+                rb.AddForce(direccionFuerza * fuerzaViento * ObjetivosDemo.MultiplicadorVentilador, ForceMode.Acceleration); // + recompensa de objetivos
             }
         }
     }

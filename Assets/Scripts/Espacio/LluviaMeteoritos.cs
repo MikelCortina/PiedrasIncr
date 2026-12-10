@@ -5,6 +5,9 @@ public class LluviaMeteoritos : MonoBehaviour
 {
     [Header("Referencias")]
     public GameObject prefabPiedra;
+    [Tooltip("Rescate del vacío que se pone a las piedras que caen (si su prefab no lo trae). " +
+             "Vacío = el de las piedras del generador de meteoritos.")]
+    public RescateVacioPiedra plantillaRescate;
 
     [Tooltip("Si asignas el Cinturón de Asteroides, los meteoritos orbitarán en él hasta estar en la zona de caída.")]
     public CinturonAsteroides cinturonOrigen;
@@ -128,12 +131,18 @@ public class LluviaMeteoritos : MonoBehaviour
     GameObject InstanciarYPrepararMeteorito(Vector3 posSpawn, float alturaCieloVisual, float alturaSueloVisual)
     {
         GameObject meteorito = Instantiate(prefabPiedra, posSpawn, Random.rotation);
+        // Marca de meteorito: el agujero la reconoce para los objetivos y el bonus de monedas (ObjetivosDemo).
+        if (meteorito.GetComponent<MarcaMeteorito>() == null) meteorito.AddComponent<MarcaMeteorito>();
 
         MeteoritoVisual visualMeteorito = meteorito.GetComponent<MeteoritoVisual>();
         if (visualMeteorito != null) visualMeteorito.ConfigurarAlturas(alturaCieloVisual, alturaSueloVisual);
 
         GeneradorPiedra generador = meteorito.GetComponent<GeneradorPiedra>();
         if (generador != null) generador.Generar();
+
+        // El prefab de la lluvia no trae rescate del vacío: se le pone el de las demás piedras, con la altura
+        // del suelo donde va a caer (si no, tomaría la del cielo y se "rescataría" en plena caída).
+        RescateVacioPiedra.Asegurar(meteorito, alturaSueloVisual, plantillaRescate);
 
         return meteorito;
     }

@@ -107,6 +107,14 @@ public class AgujeroSimple : MonoBehaviour
     public int premioAceptable = 2;
     public int premioMalo = 0;
 
+    [Header("Monedas por desgaste (tabla)")]
+    [Tooltip("Si está activo, las monedas salen de la tabla de abajo en vez de los tramos de arriba.")]
+    public bool usarTablaDesgaste = true;
+    [Tooltip("% de desgaste mínimo de cada escalón (de menor a mayor).")]
+    public float[] escalonesDesgaste = { 45f, 50f, 55f, 60f, 65f, 70f, 75f, 80f, 85f, 90f, 95f, 100f };
+    [Tooltip("Monedas de cada escalón (mismo orden que la lista de arriba). Por debajo del primero: 'premioMalo'.")]
+    public int[] monedasPorEscalon = { 1, 2, 3, 4, 5, 6, 7, 8, 9, 11, 13, 17 };
+
     [Header("Expulsión (Hacia Arriba)")]
     public float tiempoEntreMonedas = 0.05f;
     public float fuerzaHaciaArriba = 8f;
@@ -210,6 +218,10 @@ public class AgujeroSimple : MonoBehaviour
             pureza = scriptPiedra.ObtenerPorcentajeDesgasteHaciaEsfera();
             if (darMonedasPorTramos) cantidadMonedas = CalcularRecompensa(pureza);
 
+            // + el porcentaje de monedas ganado con los objetivos (ObjetivosDemo), para cualquier piedra.
+            if (cantidadMonedas > 0)
+                cantidadMonedas = ObjetivosDemo.AplicarBonusMonedas(cantidadMonedas);
+
             incrementoCombustible = ProveedorEconomia.Actual.GasolinaPorPiedra(pureza / 100f);
             esPiedraAceptable = incrementoCombustible > 0f;
         }
@@ -294,6 +306,18 @@ public class AgujeroSimple : MonoBehaviour
 
     private int CalcularRecompensa(float pureza)
     {
+        if (usarTablaDesgaste && escalonesDesgaste != null && monedasPorEscalon != null &&
+            escalonesDesgaste.Length > 0)
+        {
+            // Pequeño margen para que un 59.999 % cuente como 60 %.
+            float p = pureza + 0.01f;
+            int premio = premioMalo;
+            int n = Mathf.Min(escalonesDesgaste.Length, monedasPorEscalon.Length);
+            for (int i = 0; i < n; i++)
+                if (p >= escalonesDesgaste[i]) premio = monedasPorEscalon[i];
+            return premio;
+        }
+
         if (pureza >= umbralPerfecto) return premioPerfecto;
         else if (pureza >= umbralBueno) return premioBueno;
         else if (pureza >= umbralAceptable) return premioAceptable;
@@ -354,9 +378,14 @@ public class AgujeroSimple : MonoBehaviour
         }
     }
 
+    // Monedas que ya están saliendo por la ranura (el detector y la zona del agujero pueden avisar las dos).
+    private readonly HashSet<Rigidbody> monedasRebotando = new HashSet<Rigidbody>();
+
     public void RebotarMoneda(GameObject moneda)
     {
+        if (moneda == null) return;
         Rigidbody rb = moneda.GetComponent<Rigidbody>();
+        if (rb != null && monedasRebotando.Contains(rb)) return;
 
         // Una moneda que cae al agujero vuelve a salir por la ranura del PayZone.
         Transform ranura = RanuraPayzone();
@@ -381,6 +410,7 @@ public class AgujeroSimple : MonoBehaviour
     // La moneda espera quieta en el agujero a que se abra la tapa y luego sale por la ranura.
     private IEnumerator RebotarPorRanura(Rigidbody rb, Transform ranura)
     {
+        monedasRebotando.Add(rb);
         bool eraCinematica = rb.isKinematic;
         rb.linearVelocity = Vector3.zero;
         rb.isKinematic = true;
@@ -394,6 +424,8 @@ public class AgujeroSimple : MonoBehaviour
             SacarPorRanura(rb, ranura);
         }
         LiberarTapa();
+        monedasRebotando.Remove(rb);
+        monedasRebotando.RemoveWhere(m => m == null);
     }
 
     private void AplicarFuerzaMoneda(Rigidbody rb, float multiplicadorFuerza)

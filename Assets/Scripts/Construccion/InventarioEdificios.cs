@@ -165,6 +165,32 @@ public class InventarioEdificios : MonoBehaviour
 
     public event Action InventarioCambiado;
 
+    /// <summary>Se ha colocado una estructura en el mundo (para los objetivos de ObjetivosDemo).</summary>
+    public static event Action<SistemaConstruccion.TipoEdificio> OnEstructuraColocada;
+
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+    private static void ReiniciarEventos()
+    {
+        OnEstructuraColocada = null;
+        instanciaDemo = null;
+    }
+
+    [Header("Demo")]
+    [Tooltip("En la demo solo se puede comprar y colocar el ventilador; el resto enseña 'Disponible en la versión completa'.")]
+    public bool soloVentiladorEnDemo = true;
+
+    private static InventarioEdificios instanciaDemo;
+
+    /// <summary>¿Se puede comprar / colocar esta estructura en la demo?</summary>
+    public static bool PermitidoEnDemo(SistemaConstruccion.TipoEdificio tipo)
+    {
+        if (instanciaDemo == null) instanciaDemo = FindAnyObjectByType<InventarioEdificios>();
+        bool soloVentilador = instanciaDemo == null || instanciaDemo.soloVentiladorEnDemo;
+        return !soloVentilador || tipo == SistemaConstruccion.TipoEdificio.Ventilador;
+    }
+
+    public const string TextoVersionCompleta = "Disponible en la versión completa";
+
     private void Reset()
     {
         CrearArticulosQueFaltan();
@@ -244,7 +270,11 @@ public class InventarioEdificios : MonoBehaviour
         SistemaConstruccion.TipoEdificio tipo)
     {
         // Con construcción infinita colocar no gasta nada.
-        if (construccionInfinita) return true;
+        if (construccionInfinita)
+        {
+            OnEstructuraColocada?.Invoke(tipo);
+            return true;
+        }
 
         Articulo a = Obtener(tipo);
 
@@ -252,6 +282,7 @@ public class InventarioEdificios : MonoBehaviour
             return false;
 
         InventarioCambiado?.Invoke();
+        OnEstructuraColocada?.Invoke(tipo);
 
         return true;
     }
@@ -261,6 +292,12 @@ public class InventarioEdificios : MonoBehaviour
         out string mensaje)
     {
         Articulo a = Obtener(tipo);
+
+        if (!PermitidoEnDemo(tipo))
+        {
+            mensaje = TextoVersionCompleta + ".";
+            return false;
+        }
 
         if (a == null)
         {

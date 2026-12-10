@@ -15,7 +15,8 @@ public static class EquipmentUnlocksSaveAdapter
         {
             armaLanzadoraDesbloqueada = equipment.ArmaLanzadoraDesbloqueada(),
             torbellinoDesbloqueado = equipment.TorbellinoDesbloqueado(),
-            martilloDesbloqueado = equipment.MartilloDesbloqueado()
+            martilloDesbloqueado = equipment.MartilloDesbloqueado(),
+            pulsoAireDesbloqueado = equipment.PulsoAireDesbloqueado()
         };
         // La marca diferencia "todas bloqueadas" de "datos inexistentes".
         save.hasEquipmentUnlocksData = true;
@@ -33,6 +34,7 @@ public static class EquipmentUnlocksSaveAdapter
         // martilloDesbloqueado sigue en el archivo por compatibilidad, pero ya no se usa (el martillo siempre está).
         equipment.RestaurarDesbloqueos(
             snapshot.armaLanzadoraDesbloqueada,
-            snapshot.torbellinoDesbloqueado);
+            snapshot.torbellinoDesbloqueado,
+            snapshot.pulsoAireDesbloqueado);
     }
 }

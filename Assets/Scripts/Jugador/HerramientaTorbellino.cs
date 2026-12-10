@@ -153,11 +153,18 @@ public class HerramientaTorbellino : MonoBehaviour
     public bool TorbellinoActivo => torbellinoActivo;
 
     [Header("Mejora - Nivel del Excel (EconomiaDemo)")]
-    [Tooltip("Si está activo, el torbellino lleva como máximo tantas piedras como su nivel (1-5).")]
+    [Tooltip("Si está activo, el torbellino lleva como máximo tantas piedras como su nivel (1-5). " +
+             "Solo cuenta si 'Piedras Ilimitadas' está desactivado.")]
     public bool limitarPiedrasPorNivel = true;
+    [Tooltip("Desde el nivel 1 lleva todas las piedras que quieras; los niveles hacen que se desgasten más rápido.")]
+    public bool piedrasIlimitadas = true;
+    [Tooltip("Desgaste extra por cada nivel por encima del 1 (0,10 = +10 % por nivel).")]
+    [Range(0f, 1f)] public float desgasteExtraPorNivel = 0.10f;
     [SerializeField, Range(1, 5)] private int nivelCapacidad = 1;
     public int NivelCapacidad => nivelCapacidad;
-    public int MaximoPiedras => limitarPiedrasPorNivel ? nivelCapacidad : int.MaxValue;
+    public int MaximoPiedras => piedrasIlimitadas || !limitarPiedrasPorNivel ? int.MaxValue : nivelCapacidad;
+    /// <summary>Multiplicador del desgaste del torbellino según su nivel (1 en el nivel 1).</summary>
+    public float MultiplicadorDesgaste => 1f + desgasteExtraPorNivel * (nivelCapacidad - 1);
     public bool CapacidadAlMaximo() => nivelCapacidad >= 5;
 
     [Header("Mejora unificada")]
@@ -691,7 +698,7 @@ public class HerramientaTorbellino : MonoBehaviour
         foreach (Rigidbody rb in piedrasAtrapadas)
         {
             DesgastePiedra desgaste = rb.GetComponent<DesgastePiedra>();
-            if (desgaste != null) desgaste.AplicarTorbellino(Time.fixedDeltaTime);
+            if (desgaste != null) desgaste.AplicarTorbellino(Time.fixedDeltaTime * MultiplicadorDesgaste * ObjetivosDemo.MultiplicadorTorbellino);
 
             Vector3 posicionPlana = new Vector3(rb.position.x, 0f, rb.position.z);
             Vector3 centroPlano = new Vector3(centroTorbellino.x, 0f, centroTorbellino.z);
