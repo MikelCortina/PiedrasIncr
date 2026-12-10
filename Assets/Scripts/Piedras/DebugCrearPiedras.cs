@@ -82,5 +82,36 @@ public class DebugCrearPiedras : MonoBehaviour
         if (visual != null) visual.ConfigurarAlturas(posicion.y, suelo);
         GeneradorPiedra generador = piedra.GetComponent<GeneradorPiedra>();
         if (generador != null) generador.Generar();
+
+        // La piedra de la lluvia no lleva rescate del vacío: se le pone uno como el de las piedras del generador,
+        // para que si la tiras por un borde vuelva arriba como las demás.
+        RescateVacioPiedra rescate = piedra.GetComponent<RescateVacioPiedra>();
+        if (rescate == null)
+        {
+            RescateVacioPiedra plantilla = PlantillaRescate();
+            if (plantilla != null)
+            {
+                rescate = piedra.AddComponent<RescateVacioPiedra>();
+                JsonUtility.FromJsonOverwrite(JsonUtility.ToJson(plantilla), rescate);
+            }
+        }
+        if (rescate != null) rescate.EstablecerAlturaSuelo(suelo);
+    }
+
+    // Configuración del rescate de las piedras que sí lo llevan (las del generador de meteoritos o la primera).
+    private RescateVacioPiedra plantillaRescate;
+
+    private RescateVacioPiedra PlantillaRescate()
+    {
+        if (plantillaRescate != null) return plantillaRescate;
+        DianaBloop diana = FindAnyObjectByType<DianaBloop>(FindObjectsInactive.Include);
+        if (diana != null && diana.prefabPiedra != null) plantillaRescate = diana.prefabPiedra.GetComponent<RescateVacioPiedra>();
+        if (plantillaRescate == null)
+        {
+            MeteoritoInicial inicial = FindAnyObjectByType<MeteoritoInicial>(FindObjectsInactive.Include);
+            if (inicial != null && inicial.prefabMeteorito != null)
+                plantillaRescate = inicial.prefabMeteorito.GetComponent<RescateVacioPiedra>();
+        }
+        return plantillaRescate;
     }
 }
