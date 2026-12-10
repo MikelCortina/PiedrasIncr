@@ -464,6 +464,9 @@ public class Fisionador : MonoBehaviour
         }
     }
 
+    /// <summary>Al desbloquearse con Desbloquear() (p. ej. la primera esfera perfecta). No salta al cargar partida.</summary>
+    public event System.Action AlDesbloquear;
+
     /// <summary>Desbloquea sin cobrar (restaurar partida, trucos de testeo).</summary>
     public void Desbloquear()
     {
@@ -472,6 +475,7 @@ public class Fisionador : MonoBehaviour
         limitesCalculados = false;
 
         AplicarEstadoVisualDesbloqueo();
+        AlDesbloquear?.Invoke();
         popContador = 0.25f;
         if (particulasDesbloqueo != null)
             foreach (ParticleSystem ps in particulasDesbloqueo)

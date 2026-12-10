@@ -47,9 +47,12 @@ public class ConstruccionConMonedas : MonoBehaviour
     public List<Nivel> niveles = new List<Nivel>();
 
     [Header("Ruinas y edificio")]
-    [Tooltip("Lo que se ve antes de construirlo (el cubo). Vacío = se crea un cubo del tamaño del edificio.")]
+    [Tooltip("Lo que se ve antes de construirlo. Vacío = se crean las ruinas (las rocas de la ametralladora) del tamaño del edificio. " +
+             "Si aquí hay un cubo gris, al jugar se cambia por esas ruinas en su sitio y con su huella.")]
     public GameObject[] partesRuinas;
-    [Tooltip("Material del cubo de ruinas que se genera solo. Vacío = el de otras ruinas de la escena.")]
+    [Tooltip("Tamaño de las ruinas respecto al hueco del edificio (el cubo): 1 = las rocas ocupan la base del cubo.")]
+    [Min(0.05f)] public float escalaRuinas = 1f;
+    [Tooltip("Solo si no hay ruinas que copiar en la escena: material del cubo de ruinas. Vacío = el de otras ruinas de la escena.")]
     public Material materialRuinas;
     [Tooltip("Lo que aparece al construirlo. Vacío = lo maneja su propio script (Generador, Fisionador) o los hijos del objeto.")]
     public GameObject[] partesConstruidas;
@@ -141,6 +144,17 @@ public class ConstruccionConMonedas : MonoBehaviour
     private AudioSource audioSource;
     private Bounds limitesEdificio;
 
+    // Animación de construir: se copian los valores de la ametralladora / diana / desgastadora de la escena
+    // (estos son sus valores por defecto, por si no hay ninguna).
+    private bool enTransicion;
+    private float escalaTransicionAntena = 1f;
+    private float velocidadDesaparicion = 10f, velocidadAparicion = 15f;
+    private float velocidadRebote = 12f, intensidadRebote = 0.15f;
+    private float multiplicadorBloopAntena = 1.15f, velocidadBloopAntena = 15f;
+    private float porcentajeCascada = 0.5f;
+    private float EsperaCascada => Mathf.Lerp(0.01f, 0.2f, porcentajeCascada);
+    private const string NombreModeloRuinas = "Modelo Ruinas";
+
     // =====================================================
     // MONTAJE AUTOMÁTICO
     // =====================================================
@@ -227,11 +241,12 @@ public class ConstruccionConMonedas : MonoBehaviour
 
     private void Start()
     {
-        // Fisionador sin precio (se desbloquea con la primera esfera perfecta, ObjetivosDemo): sin cartel ni cobro.
+        // Fisionador sin precio (se desbloquea con la primera esfera perfecta, ObjetivosDemo): sin antena ni cobro;
+        // solo las ruinas en vez del cubo y su animación al desbloquearse.
         Fisionador fisionadorSinPrecio = GetComponent<Fisionador>();
         if (fisionadorSinPrecio != null && !fisionadorSinPrecio.mostrarPrecio)
         {
-            Destroy(this);
+            PrepararFisionadorSinPrecio(fisionadorSinPrecio);
             return;
         }
 
@@ -246,9 +261,13 @@ public class ConstruccionConMonedas : MonoBehaviour
         if (fisionador != null) fisionador.compraConTecla = false;
 
         limitesEdificio = CalcularLimites();
-        // Generador, Fisionador y Tienda sin ruinas: se genera el cubo.
-        if (tipo != Tipo.Personalizado && !TieneRuinas())
-            CrearCuboRuinas();
+        CopiarAnimacionDeOtrasRuinas();
+        // Generador, Fisionador y Tienda: sin ruinas se generan; con el cubo gris, se cambia por el modelo de ruinas.
+        if (tipo != Tipo.Personalizado)
+        {
+            if (!TieneRuinas()) CrearCuboRuinas();
+            else CambiarCubosPorRuinas();
+        }
 
         // Ya construido por otro lado (guardado, Inspector): empieza en nivel 1.
         if (YaDesbloqueadoPorSuScript()) nivelActual = Mathf.Max(nivelActual, 1);
@@ -269,9 +288,84 @@ public class ConstruccionConMonedas : MonoBehaviour
         iniciado = true;
     }
 
+    // ---------- Fisionador sin precio ----------
+
+    private Fisionador fisionadorSinPrecio;
+
+    private bool EsFisionadorSinPrecio()
+    {
+        Fisionador f = GetComponent<Fisionador>();
+        return f != null && !f.mostrarPrecio;
+    }
+
+    private void PrepararFisionadorSinPrecio(Fisionador f)
+    {
+        tipo = Tipo.Fisionador;
+        if (string.IsNullOrEmpty(nombre) || nombre == "EDIFICIO") nombre = "FISIONADOR";
+        if (!TieneRuinas() && f.objetosBloqueado != null) partesRuinas = (GameObject[])f.objetosBloqueado.Clone();
+        if (!TieneRuinas()) { Destroy(this); return; }
+
+        limitesEdificio = CalcularLimites();
+        CopiarAnimacionDeOtrasRuinas();
+        CambiarCubosPorRuinas();
+
+        // Las ruinas las esconde este componente (con la animación), no el fisionador de golpe.
+        if (f.objetosBloqueado != null)
+        {
+            List<GameObject> quedan = new List<GameObject>();
+            foreach (GameObject go in f.objetosBloqueado) if (go != null && !EsRuina(go)) quedan.Add(go);
+            f.objetosBloqueado = quedan.ToArray();
+        }
+        foreach (GameObject p in partesRuinas) if (p != null) p.SetActive(!f.Desbloqueado);
+
+        fisionadorSinPrecio = f;
+        f.AlDesbloquear += AlDesbloquearFisionador;
+    }
+
+    private void AlDesbloquearFisionador()
+    {
+        if (this != null && isActiveAndEnabled) StartCoroutine(AnimarDesbloqueoSinPrecio());
+    }
+
+    // Como al construir los otros: las rocas desaparecen en cascada y el fisionador brota con rebote.
+    private IEnumerator AnimarDesbloqueoSinPrecio()
+    {
+        enTransicion = true;
+        List<Transform> aparecen = new List<Transform>();
+        if (fisionadorSinPrecio != null && fisionadorSinPrecio.objetosDesbloqueado != null)
+            foreach (GameObject go in fisionadorSinPrecio.objetosDesbloqueado)
+                if (go != null && go.activeSelf) { aparecen.Add(go.transform); Escalar(go.transform, 0f); }
+
+        yield return DesaparecerRuinas();
+        if (aparecen.Count > 0) yield return AparecerEnCascada(aparecen);
+        enTransicion = false;
+    }
+
+    private void OnDisable()
+    {
+        if (fisionadorSinPrecio != null) fisionadorSinPrecio.AlDesbloquear -= AlDesbloquearFisionador;
+    }
+
+    private void OnEnable()
+    {
+        if (fisionadorSinPrecio != null)
+        {
+            fisionadorSinPrecio.AlDesbloquear -= AlDesbloquearFisionador;
+            fisionadorSinPrecio.AlDesbloquear += AlDesbloquearFisionador;
+        }
+    }
+
     private void Update()
     {
-        if (bloop > 0f)
+        if (fisionadorSinPrecio != null)
+        {
+            // Desbloqueado sin el evento (partida cargada): las ruinas se van sin animar.
+            if (fisionadorSinPrecio.Desbloqueado && !enTransicion && partesRuinas != null)
+                foreach (GameObject p in partesRuinas) if (p != null && p.activeSelf) p.SetActive(false);
+            return;
+        }
+
+        if (bloop > 0f && !enTransicion)
         {
             bloop = Mathf.MoveTowards(bloop, 0f, Time.deltaTime * velocidadBloop * fuerzaBloop);
             AplicarBloop();
@@ -393,29 +487,80 @@ public class ConstruccionConMonedas : MonoBehaviour
         AplicarEfectoPorDefecto();
     }
 
+    // Como la ametralladora, la diana y la desgastadora (ConstruccionMonedasBase):
+    // 1. la antena hace bloop y se esconde, 2. las rocas desaparecen en cascada,
+    // 3. la antena renace y 4. el edificio brota en cascada con rebote.
     private IEnumerator Construir()
     {
-        // Las ruinas se encogen y desaparecen.
-        float t = 0f;
-        List<Transform> ruinas = new List<Transform>();
-        if (partesRuinas != null)
-            foreach (GameObject p in partesRuinas)
-                if (p != null && p.activeSelf) { ruinas.Add(p.transform); GuardarEscala(p.transform); }
+        enTransicion = true;
+        bloop = 0f;
 
-        while (t < 1f)
-        {
-            t += Time.deltaTime / 0.35f;
-            foreach (Transform r in ruinas)
-                if (r != null) Escalar(r, Mathf.Lerp(1f, 0f, t * t));
-            yield return null;
-        }
-        foreach (Transform r in ruinas)
-            if (r != null) { r.gameObject.SetActive(false); Escalar(r, 1f); }
+        yield return EsconderAntena();                                   // 1
+        yield return DesaparecerRuinas();                                // 2
+        yield return MostrarAntena();                                    // 3
 
-        AplicarEstado(true);
+        AplicarEstado(true);                                             // 4
         AplicarNivel(1, true);
         alConstruir?.Invoke();
         ActualizarCartel();
+        enTransicion = false;
+    }
+
+    // Las rocas de las ruinas desaparecen en cascada y luego se apagan las ruinas.
+    private IEnumerator DesaparecerRuinas()
+    {
+        // Las ruinas, a su tamaño normal (sin el bloop de la última moneda).
+        List<GameObject> partes = new List<GameObject>();
+        if (partesRuinas != null)
+            foreach (GameObject p in partesRuinas)
+                if (p != null && p.activeSelf) { partes.Add(p); Escalar(p.transform, 1f); }
+
+        List<Transform> piezas = new List<Transform>();
+        foreach (GameObject p in partes) piezas.AddRange(PiezasDeRuina(p));
+        Dictionary<Transform, Vector3> escalasPiezas = new Dictionary<Transform, Vector3>();
+        foreach (Transform pieza in piezas)
+            if (pieza != null && pieza.gameObject.activeInHierarchy) escalasPiezas[pieza] = pieza.localScale;
+        int animando = 0;
+        foreach (Transform pieza in piezas)
+        {
+            if (pieza == null || !escalasPiezas.ContainsKey(pieza)) continue;
+            animando++;
+            StartCoroutine(DesaparecerPieza(pieza, escalasPiezas[pieza], () => animando--));
+            yield return new WaitForSeconds(EsperaCascada);
+        }
+        for (float espera = 0f; animando > 0 && espera < 3f; espera += Time.deltaTime) yield return null;
+
+        // Fuera las ruinas; sus piezas se quedan como estaban (por si se vuelve a cargar una partida sin construir).
+        foreach (GameObject p in partes) if (p != null) p.SetActive(false);
+        foreach (KeyValuePair<Transform, Vector3> kv in escalasPiezas)
+            if (kv.Key != null) { kv.Key.localScale = kv.Value; kv.Key.gameObject.SetActive(true); }
+    }
+
+    // Las piezas que desaparecen en cascada: las rocas del modelo de ruinas, o la parte entera si no lo es.
+    private static List<Transform> PiezasDeRuina(GameObject parte)
+    {
+        List<Transform> piezas = new List<Transform>();
+        Transform modelo = parte.transform.Find(NombreModeloRuinas);
+        if (modelo != null && modelo.childCount > 0)
+        {
+            foreach (Transform hijo in modelo) if (hijo.gameObject.activeSelf) piezas.Add(hijo);
+        }
+        else piezas.Add(parte.transform);
+        return piezas;
+    }
+
+    private IEnumerator DesaparecerPieza(Transform pieza, Vector3 escalaOriginal, Action alTerminar)
+    {
+        float umbralCero = escalaOriginal.magnitude * 0.05f + 0.01f;
+        float tiempo = 0f;
+        while (pieza != null && pieza.localScale.magnitude > umbralCero && tiempo < 2f)
+        {
+            tiempo += Time.deltaTime;
+            pieza.localScale = Vector3.Lerp(pieza.localScale, Vector3.zero, Time.deltaTime * velocidadDesaparicion);
+            yield return null;
+        }
+        if (pieza != null) { pieza.localScale = Vector3.zero; pieza.gameObject.SetActive(false); }
+        alTerminar?.Invoke();
     }
 
     // Lo que hay que activar o desactivar según esté construido o no.
@@ -511,12 +656,19 @@ public class ConstruccionConMonedas : MonoBehaviour
         else
         {
             // Lo que se ocultó aquí y lo que haya vuelto a encender su propio script (el generador oculta su modelo él solo).
+            List<Transform> aparecen = new List<Transform>();
             foreach (Transform hijo in transform)
             {
                 if (EsRuina(hijo.gameObject) || EsIndicador(hijo)) continue;
                 if (!hijo.gameObject.activeSelf && !hijosModelo.Contains(hijo.gameObject)) continue;
                 hijo.gameObject.SetActive(true);
-                if (animar) StartCoroutine(Aparecer(hijo));
+                aparecen.Add(hijo);
+            }
+            // Brotan en cascada, como las armas de los otros edificios (todas empiezan a cero para que no se vean antes de su turno).
+            if (animar && aparecen.Count > 0)
+            {
+                foreach (Transform hijo in aparecen) Escalar(hijo, 0f);
+                StartCoroutine(AparecerEnCascada(aparecen));
             }
         }
 
@@ -538,9 +690,202 @@ public class ConstruccionConMonedas : MonoBehaviour
         return false;
     }
 
-    // Un cubo gris del tamaño del edificio, como los de las otras ruinas.
+    // =====================================================
+    // RUINAS: EL MODELO DE LAS OTRAS (ROCAS) EN VEZ DEL CUBO
+    // =====================================================
+
+    private void CopiarAnimacionDeOtrasRuinas()
+    {
+        ConstruccionMonedasBase otra = FindAnyObjectByType<ConstruccionAmetralladoraMonedas>(FindObjectsInactive.Include);
+        if (otra == null) otra = FindAnyObjectByType<ConstruccionMonedasBase>(FindObjectsInactive.Include);
+        if (otra == null) return;
+        velocidadDesaparicion = otra.velocidadDesaparicion;
+        velocidadAparicion = otra.velocidadAparicion;
+        velocidadRebote = otra.velocidadReboteArma;
+        intensidadRebote = otra.intensidadReboteArma;
+        multiplicadorBloopAntena = otra.multiplicadorBloopAntena;
+        velocidadBloopAntena = otra.velocidadBloopAntena;
+        porcentajeCascada = otra.porcentajeCascada;
+    }
+
+    // El grupo de rocas de las ruinas de otro edificio (la ametralladora antes que nadie): el padre que
+    // reúne más piezas de sus Partes Ruinas. 'dueno' es ese edificio (para copiar el giro relativo).
+    private static Transform BuscarModeloRuinas(out Transform dueno)
+    {
+        dueno = null;
+        Transform mejor = null;
+        int mejorPuntos = 0;
+        foreach (ConstruccionMonedasBase c in FindObjectsByType<ConstruccionMonedasBase>(FindObjectsInactive.Include))
+        {
+            if (c == null || c.partesRuinas == null) continue;
+            Dictionary<Transform, int> cuenta = new Dictionary<Transform, int>();
+            foreach (GameObject p in c.partesRuinas)
+            {
+                if (p == null) continue;
+                Transform padre = p.transform.parent;
+                if (padre == null || padre == c.transform) continue;
+                cuenta.TryGetValue(padre, out int n);
+                cuenta[padre] = n + 1;
+            }
+            foreach (KeyValuePair<Transform, int> kv in cuenta)
+            {
+                if (kv.Value < 2) continue;
+                int puntos = kv.Value
+                           + (kv.Key.name.StartsWith("Ruinas", StringComparison.OrdinalIgnoreCase) ? 100 : 0)
+                           + (c is ConstruccionAmetralladoraMonedas ? 1000 : 0);
+                if (puntos > mejorPuntos) { mejorPuntos = puntos; mejor = kv.Key; dueno = c.transform; }
+            }
+        }
+        return mejor;
+    }
+
+    private static bool EsCubo(Renderer r)
+    {
+        MeshFilter mf = r != null ? r.GetComponent<MeshFilter>() : null;
+        return mf != null && mf.sharedMesh != null && mf.sharedMesh.name == "Cube";
+    }
+
+    // La pieza de ruinas que solo es un cubo gris (o un pivote con un cubo dentro): su renderer; si no, null.
+    private static Renderer CuboDe(GameObject parte)
+    {
+        if (parte == null) return null;
+        Renderer[] renders = parte.GetComponentsInChildren<Renderer>(true);
+        return renders.Length == 1 && EsCubo(renders[0]) ? renders[0] : null;
+    }
+
+    private static Bounds LimitesRenderers(GameObject go, out bool hay)
+    {
+        hay = false;
+        Bounds b = new Bounds(go.transform.position, Vector3.zero);
+        foreach (Renderer r in go.GetComponentsInChildren<Renderer>(false))
+        {
+            if (r is ParticleSystemRenderer || r is TrailRenderer) continue;
+            if (!hay) { b = r.bounds; hay = true; }
+            else b.Encapsulate(r.bounds);
+        }
+        return b;
+    }
+
+    /// <summary>
+    /// Copia el modelo de ruinas de otro edificio, apoyado en 'baseMundo' (centro de abajo), girado 'giroY' grados
+    /// y escalado (sin deformarlo) para que su huella quepa en 'hueco' (ancho x fondo del edificio) × escalaRuinas.
+    /// Devuelve el pivote (en el suelo, con un BoxCollider para que las monedas paguen) o null si no hay modelo que copiar.
+    /// </summary>
+    private GameObject CrearModeloRuinas(Vector3 baseMundo, float giroY, Vector2 hueco, int capa)
+    {
+        Transform modelo = BuscarModeloRuinas(out Transform dueno);
+        if (modelo == null || hueco.x <= 0.001f || hueco.y <= 0.001f) return null;
+
+        GameObject copia = Instantiate(modelo.gameObject);
+        copia.name = NombreModeloRuinas;
+        // Que no cobre para el edificio del que se ha copiado (inmediato: luego se le ponen los receptores de este).
+        foreach (ReceptorPagoConstruccion r in copia.GetComponentsInChildren<ReceptorPagoConstruccion>(true)) DestroyImmediate(r);
+        foreach (ReceptorMonedasConstruccion r in copia.GetComponentsInChildren<ReceptorMonedasConstruccion>(true)) DestroyImmediate(r);
+
+        // Si la original estaba a medio animar (encogida o apagada), sus rocas vuelven a verse con la escala de las demás.
+        copia.SetActive(true);
+        Vector3 escalaRoca = Vector3.zero;
+        foreach (Transform roca in copia.transform)
+            if (roca.localScale.sqrMagnitude > 0.0001f) { escalaRoca = roca.localScale; break; }
+        foreach (Transform roca in copia.transform)
+        {
+            roca.gameObject.SetActive(true);
+            if (roca.localScale.sqrMagnitude <= 0.0001f) roca.localScale = escalaRoca;
+        }
+
+        // Mismo giro respecto a su edificio que el de la ametralladora; tamaño de mundo igual que el original.
+        Quaternion giroDueno = dueno != null ? Quaternion.Euler(0f, dueno.eulerAngles.y, 0f) : Quaternion.identity;
+        copia.transform.SetPositionAndRotation(baseMundo, Quaternion.Inverse(giroDueno) * modelo.rotation);
+        copia.transform.localScale = modelo.lossyScale;
+
+        Bounds b = LimitesRenderers(copia, out bool hay);
+        if (!hay || b.size.x <= 0.0001f || b.size.z <= 0.0001f)
+        {
+            DestroyImmediate(copia);
+            return null;
+        }
+
+        // La huella de las rocas, al hueco del edificio (sin deformar: manda el lado que antes llena).
+        float escala = Mathf.Min(hueco.x / b.size.x, hueco.y / b.size.z) * escalaRuinas;
+        copia.transform.localScale *= escala;
+        b = LimitesRenderers(copia, out _);
+        copia.transform.position += baseMundo - new Vector3(b.center.x, b.min.y, b.center.z);
+        b = LimitesRenderers(copia, out _);
+
+        GameObject pivote = new GameObject("Ruinas " + nombre);
+        pivote.layer = capa;
+        pivote.transform.SetPositionAndRotation(baseMundo, Quaternion.identity);
+        copia.transform.SetParent(pivote.transform, true);
+
+        // Las rocas no tienen collider: una caja a su medida para que las monedas que le den paguen (como el cubo).
+        BoxCollider caja = pivote.AddComponent<BoxCollider>();
+        caja.center = b.center - baseMundo;
+        caja.size = b.size;
+
+        pivote.transform.rotation = Quaternion.Euler(0f, giroY, 0f);
+        return pivote;
+    }
+
+    // Los cubos grises de Partes Ruinas (y de los Objetos Bloqueado del generador / fisionador) se cambian por el modelo.
+    private void CambiarCubosPorRuinas()
+    {
+        GeneradorAranas generador = GetComponent<GeneradorAranas>();
+        Fisionador fisionador = GetComponent<Fisionador>();
+
+        for (int i = 0; i < partesRuinas.Length; i++)
+        {
+            GameObject parte = partesRuinas[i];
+            if (CuboDe(parte) == null) continue;
+            GameObject ruinas = CrearRuinasParaCubo(parte);
+            if (ruinas == null) return; // no hay modelo que copiar: se queda el cubo
+
+            partesRuinas[i] = ruinas;
+            if (generador != null) Reemplazar(generador.objetosBloqueado, parte, ruinas);
+            if (fisionador != null) Reemplazar(fisionador.objetosBloqueado, parte, ruinas);
+
+            parte.SetActive(false);
+            Destroy(parte);
+        }
+    }
+
+    // Las ruinas en el sitio del cubo, con su huella y su giro, al lado de él en la jerarquía. No toca listas ni el cubo.
+    private GameObject CrearRuinasParaCubo(GameObject parte)
+    {
+        Renderer cubo = CuboDe(parte);
+        if (cubo == null) return null;
+
+        Bounds bc = cubo.bounds;
+        Vector3 tam = cubo.transform.lossyScale;
+        GameObject ruinas = CrearModeloRuinas(new Vector3(bc.center.x, bc.min.y, bc.center.z), cubo.transform.eulerAngles.y,
+                                              new Vector2(Mathf.Abs(tam.x), Mathf.Abs(tam.z)), parte.layer);
+        if (ruinas == null) return null;
+
+        ruinas.transform.SetParent(parte.transform.parent, true);
+        ruinas.transform.SetSiblingIndex(parte.transform.GetSiblingIndex());
+        ruinas.SetActive(parte.activeSelf);
+        return ruinas;
+    }
+
+    private static void Reemplazar(GameObject[] lista, GameObject viejo, GameObject nuevo)
+    {
+        if (lista == null) return;
+        for (int i = 0; i < lista.Length; i++) if (lista[i] == viejo) lista[i] = nuevo;
+    }
+
+    // Sin ruinas: el modelo de ruinas del tamaño del edificio (o, si no hay ninguno que copiar, un cubo gris).
     private void CrearCuboRuinas()
     {
+        GameObject ruinas = CrearModeloRuinas(new Vector3(limitesEdificio.center.x, limitesEdificio.min.y, limitesEdificio.center.z),
+                                              transform.eulerAngles.y, new Vector2(limitesEdificio.size.x, limitesEdificio.size.z),
+                                              gameObject.layer);
+        if (ruinas != null)
+        {
+            ruinas.transform.SetParent(transform, true);
+            partesRuinas = new[] { ruinas };
+            return;
+        }
+
+
         // Pivote en el suelo (centro de la base), con el cubo dentro: crece y encoge desde el suelo.
         Vector3 tamano = limitesEdificio.size;
         GameObject pivote = new GameObject("Ruinas " + nombre);
@@ -634,18 +979,69 @@ public class ConstruccionConMonedas : MonoBehaviour
         t.localPosition = ancla + (posiciones[t] - ancla) * factor;
     }
 
+    // Crece desde el suelo hasta pasarse un poco y vuelve a su tamaño (como AnimarAparicionPieza de los otros edificios).
     private IEnumerator Aparecer(Transform t)
     {
         GuardarEscala(t);
-        float k = 0f;
-        while (k < 1f && t != null)
+        float rebote = 1f + intensidadRebote;
+        float factor = 0f, tiempo = 0f;
+        Escalar(t, 0f);
+        while (t != null && Mathf.Abs(rebote - factor) > rebote * 0.02f && tiempo < 2f)
         {
-            k += Time.deltaTime / 0.4f;
-            float s = 1f + 2.2f * Mathf.Pow(Mathf.Clamp01(k) - 1f, 3f) + 1.2f * Mathf.Pow(Mathf.Clamp01(k) - 1f, 2f); // sale con rebote
-            Escalar(t, Mathf.Max(0f, s));
+            tiempo += Time.deltaTime;
+            factor = Mathf.Lerp(factor, rebote, Time.deltaTime * velocidadAparicion);
+            Escalar(t, factor);
+            yield return null;
+        }
+        factor = rebote;
+        tiempo = 0f;
+        while (t != null && Mathf.Abs(factor - 1f) > 0.02f && tiempo < 2f)
+        {
+            tiempo += Time.deltaTime;
+            factor = Mathf.Lerp(factor, 1f, Time.deltaTime * velocidadRebote);
+            Escalar(t, factor);
             yield return null;
         }
         Escalar(t, 1f);
+    }
+
+    private IEnumerator AparecerEnCascada(List<Transform> piezas)
+    {
+        foreach (Transform pieza in piezas)
+        {
+            if (pieza == null) continue;
+            StartCoroutine(Aparecer(pieza));
+            yield return new WaitForSeconds(EsperaCascada);
+        }
+    }
+
+    // ---------- La antena se esconde y renace (EsconderAntena / MostrarAntena de los otros edificios) ----------
+
+    private IEnumerator EsconderAntena()
+    {
+        if (antenaVisual == null) yield break;
+        yield return LlevarEscalaAntena(multiplicadorBloopAntena, velocidadBloopAntena * 2f);
+        yield return LlevarEscalaAntena(0f, velocidadDesaparicion);
+    }
+
+    private IEnumerator MostrarAntena()
+    {
+        if (antenaVisual == null) yield break;
+        progresoLed = 0f;
+        yield return LlevarEscalaAntena(multiplicadorBloopAntena, velocidadAparicion);
+        yield return LlevarEscalaAntena(1f, velocidadBloopAntena);
+    }
+
+    private IEnumerator LlevarEscalaAntena(float destino, float velocidad)
+    {
+        float tiempo = 0f;
+        while (Mathf.Abs(escalaTransicionAntena - destino) > 0.02f && tiempo < 2f)
+        {
+            tiempo += Time.deltaTime;
+            escalaTransicionAntena = Mathf.Lerp(escalaTransicionAntena, destino, Time.deltaTime * velocidad);
+            yield return null;
+        }
+        escalaTransicionAntena = destino;
     }
 
     // Crece un poco con cada moneda: las ruinas si está sin construir, el edificio si ya está.
@@ -857,6 +1253,12 @@ public class ConstruccionConMonedas : MonoBehaviour
         return partesRuinas[0];
     }
 
+    /// <summary>¿Esta pieza de ruinas es solo un cubo gris (o un pivote con un cubo dentro)?</summary>
+    public static bool EditorEsCubo(GameObject parte) => CuboDe(parte) != null;
+
+    /// <summary>Crea las ruinas (modelo de la ametralladora) en el sitio del cubo. No toca listas ni el cubo (eso, con Undo, la herramienta).</summary>
+    public GameObject EditorRuinasParaCubo(GameObject cubo) => CrearRuinasParaCubo(cubo);
+
     /// <summary>Sin Punto Antena: pone una vista previa de la antena donde saldría al jugar y la deja como Punto Antena.</summary>
     public GameObject EditorCrearVistaAntena()
     {
@@ -926,7 +1328,7 @@ public class ConstruccionConMonedas : MonoBehaviour
         if (antenaVisual != null)
         {
             bloopAntena = Mathf.MoveTowards(bloopAntena, 0f, Time.deltaTime * 6f);
-            antenaVisual.localScale = escalaAntenaVisual * (1f + 0.15f * bloopAntena);
+            antenaVisual.localScale = escalaAntenaVisual * ((1f + 0.15f * bloopAntena) * escalaTransicionAntena);
         }
     }
 
@@ -1020,6 +1422,7 @@ public class ConstruccionConMonedas : MonoBehaviour
     /// <summary>Restaura nivel y monedas aportadas sin cobrar ni animar ni avisar de compras (cargar partida).</summary>
     public void RestaurarEstado(int nivel, int aportadas)
     {
+        if (EsFisionadorSinPrecio()) return; // lo guarda y restaura el propio Fisionador
         AsegurarConfiguracion();
         FijarEstadoGuardado(nivel, aportadas);
         if (!iniciado) return; // Start lo aplica todo
