@@ -73,6 +73,10 @@ public class TiendaTrabajo : MonoBehaviour
     [Min(0)] public int precioPulsoAire = 15;
 
     private const string IdPulsoAire = "PulsoAire";
+
+    [Tooltip("Las primeras compras van en orden: jetpack, botas, pulso de aire y después lo demás (fusil, torbellino). " +
+             "Lo siguiente sale bloqueado hasta comprar lo anterior.")]
+    public bool ordenComprasInicial = true;
     private int Ep_precioPulsoAire => P(IdPulsoAire, 1, precioPulsoAire);
 
 
@@ -1767,6 +1771,25 @@ public class TiendaTrabajo : MonoBehaviour
         }
     }
 
+    /// <summary>Lo que hay que comprar antes por el orden de las primeras compras (null = nada).</summary>
+    public Articulo? CompraAnteriorPendiente(Articulo articulo)
+    {
+        if (!ordenComprasInicial) return null;
+        bool jetpack = movimientoPersonaje != null && movimientoPersonaje.NivelJetpack >= 1;
+        bool botas = movimientoPersonaje != null && movimientoPersonaje.NivelBotas >= 1;
+        bool pulso = gestorEquipamiento != null && gestorEquipamiento.PulsoAireDesbloqueado();
+        switch (articulo)
+        {
+            case Articulo.Botas: return jetpack ? (Articulo?)null : Articulo.Jetpack;
+            case Articulo.PulsoAire: return botas ? (Articulo?)null : (jetpack ? Articulo.Botas : Articulo.Jetpack);
+            case Articulo.Fusil:
+            case Articulo.Torbellino:
+                if (pulso) return null;
+                return !jetpack ? Articulo.Jetpack : !botas ? Articulo.Botas : Articulo.PulsoAire;
+            default: return null;
+        }
+    }
+
     public EstadoArticulo Consultar(Articulo articulo)
     {
         Iniciar();
@@ -1860,6 +1883,23 @@ public class TiendaTrabajo : MonoBehaviour
                 e.nivel = equipo && gestorEquipamiento.PulsoAireDesbloqueado() ? 1 : 0;
                 if (!e.Maximo) e.precio = Ep_precioPulsoAire;
                 break;
+            }
+        }
+
+        // Orden de las primeras compras: jetpack -> botas -> pulso de aire -> lo demás.
+        if (ordenComprasInicial && e.nivel == 0 && !e.Maximo)
+        {
+            bool jetpack = movimientoPersonaje != null && movimientoPersonaje.NivelJetpack >= 1;
+            bool botas = movimientoPersonaje != null && movimientoPersonaje.NivelBotas >= 1;
+            bool pulso = equipo && gestorEquipamiento.PulsoAireDesbloqueado();
+            switch (articulo)
+            {
+                case Articulo.Botas: if (!jetpack) e.requisitoPendiente = true; break;
+                case Articulo.PulsoAire: if (!botas) e.requisitoPendiente = true; break;
+                case Articulo.Fusil:
+                case Articulo.Torbellino:
+                    if (!pulso && e.precio > 0) e.requisitoPendiente = true;
+                    break;
             }
         }
 

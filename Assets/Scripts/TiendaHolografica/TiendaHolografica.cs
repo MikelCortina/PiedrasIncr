@@ -850,7 +850,10 @@ public class TiendaHolografica : MonoBehaviour
             }
             else if (e.requisitoPendiente)
             {
-                precio = textoBloqueado; boton = textoBloqueado; colorBoton = ConAlfa(colorTexto, 0.35f); activo = false;
+                // Si es por el orden de las primeras compras, dice qué hay que comprar antes.
+                TiendaTrabajo.Articulo? antes = tienda.CompraAnteriorPendiente(actual);
+                precio = antes.HasValue ? "Primero: " + NombreArticulo(antes.Value) : textoBloqueado;
+                boton = textoBloqueado; colorBoton = ConAlfa(colorTexto, 0.35f); activo = false;
             }
             else
             {

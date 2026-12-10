@@ -111,9 +111,9 @@ public class AgujeroSimple : MonoBehaviour
     [Tooltip("Si está activo, las monedas salen de la tabla de abajo en vez de los tramos de arriba.")]
     public bool usarTablaDesgaste = true;
     [Tooltip("% de desgaste mínimo de cada escalón (de menor a mayor).")]
-    public float[] tablaDesgasteMinimo = { 60f, 65f, 70f, 75f, 80f, 85f, 90f, 95f, 100f };
+    public float[] escalonesDesgaste = { 45f, 50f, 55f, 60f, 65f, 70f, 75f, 80f, 85f, 90f, 95f, 100f };
     [Tooltip("Monedas de cada escalón (mismo orden que la lista de arriba). Por debajo del primero: 'premioMalo'.")]
-    public int[] tablaDesgasteMonedas = { 1, 2, 3, 4, 5, 6, 7, 9, 12 };
+    public int[] monedasPorEscalon = { 1, 2, 3, 4, 5, 6, 7, 8, 9, 11, 13, 17 };
 
     [Header("Expulsión (Hacia Arriba)")]
     public float tiempoEntreMonedas = 0.05f;
@@ -306,15 +306,15 @@ public class AgujeroSimple : MonoBehaviour
 
     private int CalcularRecompensa(float pureza)
     {
-        if (usarTablaDesgaste && tablaDesgasteMinimo != null && tablaDesgasteMonedas != null &&
-            tablaDesgasteMinimo.Length > 0)
+        if (usarTablaDesgaste && escalonesDesgaste != null && monedasPorEscalon != null &&
+            escalonesDesgaste.Length > 0)
         {
             // Pequeño margen para que un 59.999 % cuente como 60 %.
             float p = pureza + 0.01f;
             int premio = premioMalo;
-            int n = Mathf.Min(tablaDesgasteMinimo.Length, tablaDesgasteMonedas.Length);
+            int n = Mathf.Min(escalonesDesgaste.Length, monedasPorEscalon.Length);
             for (int i = 0; i < n; i++)
-                if (p >= tablaDesgasteMinimo[i]) premio = tablaDesgasteMonedas[i];
+                if (p >= escalonesDesgaste[i]) premio = monedasPorEscalon[i];
             return premio;
         }
 
