@@ -90,8 +90,18 @@ public class LanzamientoMonedaMano : MonoBehaviour
         if (visual != null) AnimarVisual(lista);
 
         // Golpear la diana tiene prioridad: ese clic no lanza la moneda.
+        // Si apuntas a una moneda del suelo, el clic la recoge en vez de lanzar la de la mano.
         if (Input.GetKeyDown(teclaLanzar) && Time.time >= proximoLanzamiento &&
-            !GolpeadorCentroPantalla.ClicReservadoParaDiana) Lanzar();
+            !GolpeadorCentroPantalla.ClicReservadoParaDiana && !RecogeMonedaDelSuelo()) Lanzar();
+    }
+
+    private RecolectorMagnetico recolector;
+
+    private bool RecogeMonedaDelSuelo()
+    {
+        if (teclaLanzar != KeyCode.Mouse0) return false;
+        if (recolector == null) recolector = FindAnyObjectByType<RecolectorMagnetico>();
+        return recolector != null && recolector.IntentarRecogerMonedaConClick();
     }
 
     // La moneda va como un arma: abajo a la derecha, con balanceo al mirar y respiración.

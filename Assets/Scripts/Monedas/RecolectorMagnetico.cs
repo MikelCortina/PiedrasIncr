@@ -149,7 +149,9 @@ public class RecolectorMagnetico : MonoBehaviour
         ultimoFrameClick = Time.frameCount;
         monedaRecogidaUltimoClick = false;
 
-        if (gestorEquipamiento != null && !gestorEquipamiento.PuedeUsarManos())
+        // Con la moneda en la mano también se recogen las del suelo (ese clic no la lanza).
+        if (gestorEquipamiento != null && !gestorEquipamiento.PuedeUsarManos() &&
+            gestorEquipamiento.ObtenerEquipamientoActual() != GestorEquipamiento.TipoEquipamiento.MonedaEnMano)
             return false;
 
         if (cartera == null || Camera.main == null)
