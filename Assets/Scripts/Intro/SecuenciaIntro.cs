@@ -131,15 +131,19 @@ public class SecuenciaIntro : MonoBehaviour
     [Header("Enfoque de cámara (opción 'Enfocar' de cada frase)")]
     [Tooltip("FOV máximo al enfocar algo mientras Botro habla (se reduce si hace falta para encuadrarlo).")]
     public float fovMaximoEnfoque = 35f;
-    [Tooltip("Si lo enfocado está lejos, en vez de hacer zoom desde los ojos (lo tapa el relieve) la cámara sube " +
-             "a un plano general que encuadra al jugador y al objetivo; luego el rombo indica a dónde ir.")]
+    [Tooltip("Si lo enfocado está lejos, en vez de hacer zoom desde los ojos (lo tapa el relieve) la cámara vuela " +
+             "hasta el objetivo y lo encuadra de cerca, visto desde el lado del jugador; luego el rombo indica a dónde ir.")]
     public bool planoGeneralSiLejos = true;
-    [Tooltip("Distancia (m) a partir de la cual se usa el plano general en vez del zoom.")]
+    [Tooltip("Distancia (m) a partir de la cual la cámara vuela al objetivo en vez de hacer zoom.")]
     [Min(0f)] public float distanciaPlanoGeneral = 40f;
-    [Tooltip("FOV de la cámara en el plano general del enfoque.")]
-    [Range(20f, 100f)] public float fovPlanoGeneral = 55f;
-    [Tooltip("Inclinación del plano general (grados desde la horizontal; 90 = cenital).")]
-    [Range(15f, 85f)] public float anguloPlanoGeneral = 50f;
+    [Tooltip("FOV de la cámara al encuadrar el objetivo lejano.")]
+    [Range(20f, 100f)] public float fovEnfoqueLejano = 45f;
+    [Tooltip("Inclinación con la que se mira el objetivo lejano (grados desde la horizontal; 90 = cenital).")]
+    [Range(5f, 85f)] public float anguloEnfoqueLejano = 25f;
+    [Tooltip("Margen alrededor del objetivo lejano (1 = justo; más = más aire alrededor).")]
+    [Range(1f, 4f)] public float margenEnfoqueLejano = 1.6f;
+    [Tooltip("Altura mínima de la cámara sobre el suelo en ese encuadre (para no meterse en el relieve).")]
+    [Min(0f)] public float alturaMinimaEnfoqueLejano = 3f;
     [Tooltip("Tras meter la piedra, segundos máximos esperando a que suba la gasolina antes del paso de la moneda.")]
     public float esperaMaximaRepostaje = 3f;
 
@@ -608,7 +612,7 @@ public class SecuenciaIntro : MonoBehaviour
             if (frase.Enfocar != GuionBotro.Enfoque.Nada && LimitesEnfoque(frase.Enfocar, out limites, out nombre))
             {
                 if (PlanoGeneralHacia(limites, out Vector3 posPlano, out Quaternion rotPlano))
-                    yield return HacerPlano(posPlano, rotPlano, fovPlanoGeneral, "Plano general de " + nombre, decir);
+                    yield return HacerPlano(posPlano, rotPlano, fovEnfoqueLejano, "Enfoque de " + nombre, decir);
                 else
                     yield return HacerZoom(limites, nombre, fovMaximoEnfoque, decir);
             }
@@ -978,8 +982,8 @@ public class SecuenciaIntro : MonoBehaviour
         RestaurarZoom();
     }
 
-    // Objetivo lejano: plano desde arriba y por detrás del jugador que encuadra al jugador y al objetivo,
-    // para que se vea el camino entre los dos (desde los ojos, a esa distancia, lo tapa el relieve).
+    // Objetivo lejano: la cámara vuela hasta él y lo encuadra de cerca, mirándolo desde el lado por el que
+    // llega el jugador (así se reconoce y se sabe hacia dónde queda). Desde los ojos, a esa distancia, lo tapa el relieve.
     private bool PlanoGeneralHacia(Bounds objetivo, out Vector3 posicion, out Quaternion rotacion)
     {
         posicion = Vector3.zero;
@@ -991,18 +995,21 @@ public class SecuenciaIntro : MonoBehaviour
         Vector3 horizontal = Vector3.ProjectOnPlane(objetivo.center - origen, Vector3.up);
         if (horizontal.magnitude < distanciaPlanoGeneral) return false;
 
-        Bounds caja = objetivo;
-        caja.Encapsulate(new Bounds(origen, Vector3.one * 3f));
-
-        // Desde detrás del jugador (mirando hacia el objetivo), elevado 'anguloPlanoGeneral'.
+        // Del lado del jugador, un poco elevada, a la distancia justa para que el objetivo llene el encuadre.
         Vector3 haciaCamara = -horizontal.normalized;
-        float angulo = anguloPlanoGeneral * Mathf.Deg2Rad;
+        float angulo = anguloEnfoqueLejano * Mathf.Deg2Rad;
         Vector3 direccion = (haciaCamara * Mathf.Cos(angulo) + Vector3.up * Mathf.Sin(angulo)).normalized;
-        float radio = Mathf.Max(2f, caja.extents.magnitude);
-        float distancia = radio / Mathf.Sin(fovPlanoGeneral * 0.5f * Mathf.Deg2Rad) * 0.9f;
+        float radio = Mathf.Max(1.5f, objetivo.extents.magnitude);
+        float distancia = radio * margenEnfoqueLejano / Mathf.Tan(fovEnfoqueLejano * 0.5f * Mathf.Deg2Rad);
 
-        posicion = caja.center + direccion * distancia;
-        rotacion = Quaternion.LookRotation(caja.center - posicion, Vector3.up);
+        posicion = objetivo.center + direccion * distancia;
+
+        // Que no quede dentro del relieve: por encima del suelo que haya bajo la cámara.
+        if (Physics.Raycast(posicion + Vector3.up * 200f, Vector3.down, out RaycastHit suelo, 400f,
+                            Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore))
+            posicion.y = Mathf.Max(posicion.y, suelo.point.y + alturaMinimaEnfoqueLejano);
+
+        rotacion = Quaternion.LookRotation(objetivo.center - posicion, Vector3.up);
         return true;
     }
 
