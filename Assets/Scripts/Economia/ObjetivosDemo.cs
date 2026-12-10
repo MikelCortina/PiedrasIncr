@@ -1,0 +1,529 @@
+using System;
+using System.Collections.Generic;
+using UnityEngine;
+using UnityEngine.SceneManagement;
+
+/// <summary>
+/// Objetivos de la demo y su progresión (doc «Rock It: economía, objetivos y mejoras», puntos 3, 4 y 5).
+///
+/// Cada línea va de uno en uno (en el HUD se ve el siguiente de cada línea). Todas están desde el principio
+/// salvo las de estructuras, que salen tras el primer cohete o al reparar la mesa.
+///   Patadas ....... 25 / 100 / 250 patadas ............... +10 % de fuerza de patada cada una
+///   Esferas ....... 1.ª esfera (Fisionador), 2.ª esfera (lanzamisiles), primer cohete (meteoritos)
+///   Agujero ....... mete 5 / 15 / 40 / 80 piedras ......... +10 / +10 / +15 % monedas (+ lluvia más rápida) / +5 % velocidad
+///   Calidad ....... 3 piedras al 80 %, 1 / 5 perfectas .... +10 / +10 / +15 % de desgaste del torbellino
+///   Monedas ....... gana 50 / 200 / 500 en el agujero ..... +5 % velocidad / +5 % velocidad / +10 % monedas
+///   Compras ....... compra 3 / 8 mejoras .................. +10 % patada / +10 % desgaste
+///   Estructuras ... repara la mesa, 2 / 5 ventiladores .... ventilador / +10 % / +15 % fuerza de ventiladores
+///
+/// La luna: el primer cohete (3 esferas) agrieta la luna y empieza la lluvia constante de piedras normales;
+/// el segundo (8 esferas) la rompe del todo y caen las piedras de nivel 2, que disparan el final (ControladorFinDemo).
+/// Para eso, al empezar, la configuración de la fase 2 de la luna (piedra de nivel 2) pasa a la fase 3 y la fase 2
+/// queda con piedras normales. Solo en memoria: la escena no se toca.
+///
+/// Los objetivos activos (uno por cada línea de objetivos) se ven en el HUD del casco, y al cumplir uno
+/// sale un aviso con su recompensa. No hay que montar nada: se crea solo en las escenas de juego.
+/// Para ajustar los números, añadid el componente a cualquier objeto de la escena y se usará ese.
+/// </summary>
+[DisallowMultipleComponent]
+public class ObjetivosDemo : MonoBehaviour
+{
+    [Header("Inicio: patadas")]
+    [Min(1)] public int patadasObjetivo1 = 25;
+    [Min(1)] public int patadasObjetivo2 = 100;
+    [Tooltip("Fuerza de patada que suma cada objetivo de patadas (0,10 = +10 %).")]
+    [Range(0f, 1f)] public float fuerzaPatadaPorObjetivo = 0.10f;
+
+    [Min(1)] public int patadasObjetivo3 = 250;
+
+    [Header("Meteoritos (tras el primer cohete)")]
+    [Tooltip("Segundos entre meteoritos al empezar la lluvia constante.")]
+    [Min(1f)] public float segundosEntreMeteoritos = 25f;
+    [Tooltip("Segundos entre meteoritos tras el objetivo de tirar 40 piedras por el agujero.")]
+    [Min(1f)] public float segundosEntreMeteoritosMejorado = 15f;
+
+    [Header("Agujero (desde el principio, cualquier piedra)")]
+    [Min(1)] public int agujeroObjetivo1 = 5;
+    [Min(1)] public int agujeroObjetivo2 = 15;
+    [Min(1)] public int agujeroObjetivo3 = 40;
+    [Min(1)] public int agujeroObjetivo4 = 80;
+    [Range(0f, 1f)] public float bonusAgujero1 = 0.10f;
+    [Range(0f, 1f)] public float bonusAgujero2 = 0.10f;
+    [Range(0f, 1f)] public float bonusAgujero3 = 0.15f;
+    [Range(0f, 1f)] public float velocidadAgujero4 = 0.05f;
+
+    [Header("Calidad de las piedras")]
+    [Tooltip("% de desgaste mínimo para contar como 'piedra buena'.")]
+    [Range(0f, 100f)] public float porcentajeBuena = 80f;
+    [Min(1)] public int buenasObjetivo = 3;
+    [Min(1)] public int perfectasObjetivo1 = 1;
+    [Min(1)] public int perfectasObjetivo2 = 5;
+    [Range(0f, 1f)] public float desgasteBuenas = 0.10f;
+    [Range(0f, 1f)] public float desgastePerfectas1 = 0.10f;
+    [Range(0f, 1f)] public float desgastePerfectas2 = 0.15f;
+
+    [Header("Monedas ganadas en el agujero")]
+    [Min(1)] public int monedasObjetivo1 = 50;
+    [Min(1)] public int monedasObjetivo2 = 200;
+    [Min(1)] public int monedasObjetivo3 = 500;
+    [Range(0f, 1f)] public float velocidadMonedas1 = 0.05f;
+    [Range(0f, 1f)] public float velocidadMonedas2 = 0.05f;
+    [Range(0f, 1f)] public float bonusMonedas3 = 0.10f;
+
+    [Header("Compras en la tienda")]
+    [Min(1)] public int comprasObjetivo1 = 3;
+    [Min(1)] public int comprasObjetivo2 = 8;
+    [Range(0f, 1f)] public float patadaCompras1 = 0.10f;
+    [Range(0f, 1f)] public float desgasteCompras2 = 0.10f;
+
+    [Header("Extra")]
+    [Min(1)] public int ventiladoresObjetivo = 2;
+    [Range(0f, 1f)] public float fuerzaVentiladorExtra = 0.10f;
+    [Min(1)] public int ventiladoresObjetivo2 = 5;
+    [Range(0f, 1f)] public float fuerzaVentiladorExtra2 = 0.15f;
+
+    [Header("HUD")]
+    [Tooltip("Cuántas misiones se ven a la vez en el casco. Las demás siguen contando aunque no se vean.")]
+    [Min(1)] public int maxObjetivosVisibles = 4;
+    [Tooltip("Orden de preferencia de las líneas al elegir cuáles se ven: 0 patadas, 1 esferas, 2 agujero, " +
+             "3 estructuras, 4 calidad, 5 monedas, 6 compras.")]
+    public int[] prioridadLineas = { 1, 2, 0, 3, 4, 5, 6 };
+
+    [Header("Luna")]
+    [Tooltip("La piedra de nivel 2 (que lleva al final) pasa a la fase 3 de la luna y la fase 2 tiene la lluvia constante de " +
+             "piedras normales. Desactivado = las fases quedan como están en la escena.")]
+    public bool reordenarFasesLuna = true;
+
+    // ---------------------------------------------------------------- Recompensas (las leen otros scripts)
+
+    /// <summary>Multiplica la fuerza de patada (SistemaPatada).</summary>
+    public static float MultiplicadorPatada { get; private set; } = 1f;
+    /// <summary>Fracción extra de monedas al meter cualquier piedra en el agujero (AgujeroSimple). 0,2 = +20 %.</summary>
+    public static float BonusMonedas { get; private set; }
+    /// <summary>Multiplica la velocidad al andar (MovimientoPersonaje).</summary>
+    public static float MultiplicadorVelocidad { get; private set; } = 1f;
+    /// <summary>Multiplica el desgaste que hace el torbellino (HerramientaTorbellino).</summary>
+    public static float MultiplicadorTorbellino { get; private set; } = 1f;
+
+    private static float restoBonusMonedas; // decimales que sobran del bonus, para que con pocas monedas también cuente
+
+    /// <summary>Aplica el bonus de monedas de los objetivos. Guarda los decimales para la siguiente piedra.</summary>
+    public static int AplicarBonusMonedas(int monedas)
+    {
+        if (monedas <= 0 || BonusMonedas <= 0f) return monedas;
+        float extra = monedas * BonusMonedas + restoBonusMonedas;
+        int entero = Mathf.FloorToInt(extra);
+        restoBonusMonedas = extra - entero;
+        return monedas + entero;
+    }
+    /// <summary>Multiplica la fuerza de los ventiladores (VentiladorPiedras).</summary>
+    public static float MultiplicadorVentilador { get; private set; } = 1f;
+
+    public static ObjetivosDemo Instancia { get; private set; }
+    public static event Action<Objetivo> OnObjetivoCompletado;
+
+    public class Objetivo
+    {
+        public string id;
+        public int linea;            // objetivos de la misma línea van uno detrás de otro
+        public string texto;
+        public string recompensa;
+        public Func<int> progreso;
+        public int meta = 1;
+        public Func<bool> visible;   // null = siempre
+        public Action alCompletar;
+        public bool completado;
+
+        public int Progreso => Mathf.Min(meta, progreso != null ? progreso() : 0);
+    }
+
+    private readonly List<Objetivo> objetivos = new List<Objetivo>();
+    public IReadOnlyList<Objetivo> Objetivos => objetivos;
+
+    // Contadores.
+    private int patadas;
+    private int ultimoFramePatada = -1;
+    private int esferas;
+    private int piedrasAgujero;
+    private int piedrasBuenas;
+    private int piedrasPerfectas;
+    private int monedasAgujero;
+    private int compras;
+    private int ventiladores;
+    private bool primerCohete;
+    private bool mesaReparada;
+    private bool lanzamisilesDesbloqueado;
+
+    // Referencias.
+    private Fisionador fisionador;
+    private GestorFasesLunares luna;
+    private PalancaTirador palancaLanzamisiles;
+    private LluviaMeteoritos lluvia;
+    private float siguienteRevision;
+
+    // =====================================================
+    // CREACIÓN AUTOMÁTICA
+    // =====================================================
+
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+    private static void Reiniciar()
+    {
+        Instancia = null;
+        OnObjetivoCompletado = null;
+        MultiplicadorPatada = 1f;
+        BonusMonedas = 0f;
+        MultiplicadorVentilador = 1f;
+        MultiplicadorVelocidad = 1f;
+        MultiplicadorTorbellino = 1f;
+        restoBonusMonedas = 0f;
+    }
+
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
+    private static void Arrancar()
+    {
+        SceneManager.sceneLoaded -= AlCargarEscena;
+        SceneManager.sceneLoaded += AlCargarEscena;
+        CrearSiHaceFalta();
+    }
+
+    private static void AlCargarEscena(Scene escena, LoadSceneMode modo) => CrearSiHaceFalta();
+
+    private static void CrearSiHaceFalta()
+    {
+        if (FindAnyObjectByType<ObjetivosDemo>(FindObjectsInactive.Include) != null) return;
+        if (FindAnyObjectByType<GestorEquipamiento>() == null && FindAnyObjectByType<Cartera>() == null) return;
+        new GameObject("ObjetivosDemo").AddComponent<ObjetivosDemo>();
+    }
+
+    // =====================================================
+    // CICLO DE VIDA
+    // =====================================================
+
+    private void Awake()
+    {
+        if (Instancia != null && Instancia != this)
+        {
+            Destroy(this);
+            return;
+        }
+        Instancia = this;
+        MultiplicadorPatada = 1f;
+        BonusMonedas = 0f;
+        MultiplicadorVentilador = 1f;
+        MultiplicadorVelocidad = 1f;
+        MultiplicadorTorbellino = 1f;
+        restoBonusMonedas = 0f;
+
+        luna = FindAnyObjectByType<GestorFasesLunares>();
+        if (reordenarFasesLuna) ReordenarFasesLuna();
+        DefinirObjetivos();
+    }
+
+    private void OnEnable()
+    {
+        SistemaPatada.OnPiedraPateada += AlPatear;
+        DesgastePiedra.OnAlgunaEsferaPerfecta += AlConseguirEsfera;
+        AgujeroSimple.OnPiedraRecibida += AlTragarPiedra;
+        EventosEconomia.OnCompraRealizada += AlComprar;
+        InventarioEdificios.OnEstructuraColocada += AlColocarEstructura;
+    }
+
+    private void OnDisable()
+    {
+        SistemaPatada.OnPiedraPateada -= AlPatear;
+        DesgastePiedra.OnAlgunaEsferaPerfecta -= AlConseguirEsfera;
+        AgujeroSimple.OnPiedraRecibida -= AlTragarPiedra;
+        EventosEconomia.OnCompraRealizada -= AlComprar;
+        InventarioEdificios.OnEstructuraColocada -= AlColocarEstructura;
+    }
+
+    private void Start()
+    {
+        fisionador = FindAnyObjectByType<Fisionador>();
+        lluvia = FindAnyObjectByType<LluviaMeteoritos>();
+        CargadorMisil cargador = FindAnyObjectByType<CargadorMisil>();
+        if (cargador != null) palancaLanzamisiles = cargador.palancaAsociada;
+        if (luna != null) luna.OnFaseCambiada += AlCambiarFaseLuna;
+
+        RevisarEstado();
+    }
+
+    private void OnDestroy()
+    {
+        if (luna != null) luna.OnFaseCambiada -= AlCambiarFaseLuna;
+        if (Instancia == this) Instancia = null;
+    }
+
+    private void Update()
+    {
+        if (Time.unscaledTime < siguienteRevision) return;
+        siguienteRevision = Time.unscaledTime + 1f;
+        RevisarEstado();
+    }
+
+    // Lo que se deduce del mundo (partida cargada, pruebas con teclas de depuración...) y la palanca bloqueada.
+    private void RevisarEstado()
+    {
+        if (luna != null && luna.FaseActual >= 1 && !primerCohete) MarcarPrimerCohete(true);
+        if (fisionador != null && fisionador.Desbloqueado) esferas = Mathf.Max(esferas, 1);
+        Comprobar(true);
+
+        if (palancaLanzamisiles != null && !lanzamisilesDesbloqueado && !palancaLanzamisiles.EstaBloqueada)
+            palancaLanzamisiles.SetBloqueada(true);
+    }
+
+    // =====================================================
+    // OBJETIVOS
+    // =====================================================
+
+    private void DefinirObjetivos()
+    {
+        objetivos.Clear();
+
+        // Línea 0: patadas.
+        Anadir("patadas1", 0, "Da " + patadasObjetivo1 + " patadas", "+" + Pct(fuerzaPatadaPorObjetivo) + " de fuerza de patada",
+               () => patadas, patadasObjetivo1, null, () => MultiplicadorPatada += fuerzaPatadaPorObjetivo);
+        Anadir("patadas2", 0, "Da " + patadasObjetivo2 + " patadas", "+" + Pct(fuerzaPatadaPorObjetivo) + " de fuerza de patada",
+               () => patadas, patadasObjetivo2, null, () => MultiplicadorPatada += fuerzaPatadaPorObjetivo);
+        Anadir("patadas3", 0, "Da " + patadasObjetivo3 + " patadas", "+" + Pct(fuerzaPatadaPorObjetivo) + " de fuerza de patada",
+               () => patadas, patadasObjetivo3, null, () => MultiplicadorPatada += fuerzaPatadaPorObjetivo);
+
+        // Línea 1: esferas y primer cohete.
+        Anadir("esfera1", 1, "Consigue tu primera esfera perfecta", "Fisionador desbloqueado",
+               () => esferas, 1, null, DesbloquearFisionador);
+        Anadir("esfera2", 1, "Consigue una segunda esfera perfecta", "Lanzamisiles desbloqueado",
+               () => esferas, 2, null, DesbloquearLanzamisiles);
+        Anadir("cohete", 1, "Lanza el primer cohete", "Empiezan a caer meteoritos",
+               () => primerCohete ? 1 : 0, 1, null, null);
+
+        // Línea 2: piedras en el agujero (desde el principio, cualquier piedra).
+        Anadir("agujero1", 2, "Tira " + Unidades(agujeroObjetivo1, "piedra", "piedras") + " por el agujero",
+               "+" + Pct(bonusAgujero1) + " de monedas por piedra",
+               () => piedrasAgujero, agujeroObjetivo1, null, () => BonusMonedas += bonusAgujero1);
+        Anadir("agujero2", 2, "Tira " + Unidades(agujeroObjetivo2, "piedra", "piedras") + " por el agujero",
+               "+" + Pct(bonusAgujero2) + " de monedas por piedra",
+               () => piedrasAgujero, agujeroObjetivo2, null, () => BonusMonedas += bonusAgujero2);
+        Anadir("agujero3", 2, "Tira " + Unidades(agujeroObjetivo3, "piedra", "piedras") + " por el agujero",
+               "+" + Pct(bonusAgujero3) + " de monedas y más meteoritos",
+               () => piedrasAgujero, agujeroObjetivo3, null, () =>
+               {
+                   BonusMonedas += bonusAgujero3;
+                   AcelerarLluvia();
+               });
+        Anadir("agujero4", 2, "Tira " + Unidades(agujeroObjetivo4, "piedra", "piedras") + " por el agujero",
+               "+" + Pct(velocidadAgujero4) + " de velocidad",
+               () => piedrasAgujero, agujeroObjetivo4, null, () => MultiplicadorVelocidad += velocidadAgujero4);
+
+        // Línea 4: calidad de las piedras que entran en el agujero.
+        Anadir("buenas", 4, "Tira " + Unidades(buenasObjetivo, "piedra", "piedras") + " al " + Mathf.RoundToInt(porcentajeBuena) + " % o más",
+               "+" + Pct(desgasteBuenas) + " de desgaste del torbellino",
+               () => piedrasBuenas, buenasObjetivo, null, () => MultiplicadorTorbellino += desgasteBuenas);
+        Anadir("perfectas1", 4, "Tira " + Unidades(perfectasObjetivo1, "piedra perfecta", "piedras perfectas") + " por el agujero",
+               "+" + Pct(desgastePerfectas1) + " de desgaste del torbellino",
+               () => piedrasPerfectas, perfectasObjetivo1, null, () => MultiplicadorTorbellino += desgastePerfectas1);
+        Anadir("perfectas2", 4, "Tira " + Unidades(perfectasObjetivo2, "piedra perfecta", "piedras perfectas") + " por el agujero",
+               "+" + Pct(desgastePerfectas2) + " de desgaste del torbellino",
+               () => piedrasPerfectas, perfectasObjetivo2, null, () => MultiplicadorTorbellino += desgastePerfectas2);
+
+        // Línea 5: monedas ganadas en el agujero.
+        Anadir("monedas1", 5, "Gana " + monedasObjetivo1 + " monedas en el agujero", "+" + Pct(velocidadMonedas1) + " de velocidad",
+               () => monedasAgujero, monedasObjetivo1, null, () => MultiplicadorVelocidad += velocidadMonedas1);
+        Anadir("monedas2", 5, "Gana " + monedasObjetivo2 + " monedas en el agujero", "+" + Pct(velocidadMonedas2) + " de velocidad",
+               () => monedasAgujero, monedasObjetivo2, null, () => MultiplicadorVelocidad += velocidadMonedas2);
+        Anadir("monedas3", 5, "Gana " + monedasObjetivo3 + " monedas en el agujero", "+" + Pct(bonusMonedas3) + " de monedas por piedra",
+               () => monedasAgujero, monedasObjetivo3, null, () => BonusMonedas += bonusMonedas3);
+
+        // Línea 6: compras en la tienda.
+        Anadir("compras1", 6, "Compra " + Unidades(comprasObjetivo1, "mejora", "mejoras"), "+" + Pct(patadaCompras1) + " de fuerza de patada",
+               () => compras, comprasObjetivo1, null, () => MultiplicadorPatada += patadaCompras1);
+        Anadir("compras2", 6, "Compra " + Unidades(comprasObjetivo2, "mejora", "mejoras"), "+" + Pct(desgasteCompras2) + " de desgaste del torbellino",
+               () => compras, comprasObjetivo2, null, () => MultiplicadorTorbellino += desgasteCompras2);
+
+        // Línea 3: extra (estructuras).
+        Anadir("mesa", 3, "Repara la mesa de estructuras", "Ventilador desbloqueado",
+               () => mesaReparada ? 1 : 0, 1, () => primerCohete || mesaReparada, null);
+        Anadir("ventiladores", 3, "Construye " + Unidades(ventiladoresObjetivo, "ventilador", "ventiladores"),
+               "+" + Pct(fuerzaVentiladorExtra) + " de fuerza de los ventiladores",
+               () => ventiladores, ventiladoresObjetivo, () => mesaReparada, () => MultiplicadorVentilador += fuerzaVentiladorExtra);
+        Anadir("ventiladores2", 3, "Construye " + Unidades(ventiladoresObjetivo2, "ventilador", "ventiladores"),
+               "+" + Pct(fuerzaVentiladorExtra2) + " de fuerza de los ventiladores",
+               () => ventiladores, ventiladoresObjetivo2, () => mesaReparada, () => MultiplicadorVentilador += fuerzaVentiladorExtra2);
+    }
+
+    private void Anadir(string id, int linea, string texto, string recompensa, Func<int> progreso, int meta, Func<bool> visible, Action alCompletar)
+    {
+        objetivos.Add(new Objetivo
+        {
+            id = id, linea = linea, texto = texto, recompensa = recompensa,
+            progreso = progreso, meta = Mathf.Max(1, meta), visible = visible, alCompletar = alCompletar
+        });
+    }
+
+    private readonly List<Objetivo> candidatos = new List<Objetivo>();
+
+    /// <summary>Objetivos que se enseñan ahora: el primero sin cumplir de cada línea, si ya está a la vista,
+    /// hasta 'maxObjetivosVisibles' y por orden de 'prioridadLineas'.</summary>
+    public void ObjetivosActivos(List<Objetivo> salida)
+    {
+        salida.Clear();
+        candidatos.Clear();
+        int lineaAnterior = -1;
+        foreach (Objetivo o in objetivos)
+        {
+            if (o.linea == lineaAnterior || o.completado) continue;
+            lineaAnterior = o.linea;
+            if (o.visible == null || o.visible()) candidatos.Add(o);
+        }
+
+        int maximo = Mathf.Max(1, maxObjetivosVisibles);
+        if (prioridadLineas != null)
+            foreach (int linea in prioridadLineas)
+                for (int i = 0; i < candidatos.Count && salida.Count < maximo; i++)
+                    if (candidatos[i].linea == linea && !salida.Contains(candidatos[i])) salida.Add(candidatos[i]);
+
+        // Líneas que no estén en la lista de prioridad: al final.
+        for (int i = 0; i < candidatos.Count && salida.Count < maximo; i++)
+            if (!salida.Contains(candidatos[i])) salida.Add(candidatos[i]);
+    }
+
+    // Completa los objetivos que ya llegaron a su meta, en orden dentro de cada línea.
+    private void Comprobar(bool silencioso = false)
+    {
+        bool cambio = true;
+        while (cambio)
+        {
+            cambio = false;
+            int lineaBloqueada = -1;
+            foreach (Objetivo o in objetivos)
+            {
+                if (o.completado) continue;
+                if (o.linea == lineaBloqueada) continue;
+                bool aLaVista = o.visible == null || o.visible();
+                if (!aLaVista || o.Progreso < o.meta)
+                {
+                    lineaBloqueada = o.linea; // el resto de esta línea espera
+                    continue;
+                }
+
+                o.completado = true;
+                cambio = true;
+                o.alCompletar?.Invoke();
+                if (!silencioso)
+                {
+                    OnObjetivoCompletado?.Invoke(o);
+                    HUDCasco.Aviso("OBJETIVO CUMPLIDO", o.recompensa);
+                }
+            }
+        }
+    }
+
+    // =====================================================
+    // EVENTOS DEL JUEGO
+    // =====================================================
+
+    private void AlPatear(Rigidbody piedra)
+    {
+        // Una patada puede mover varias piedras: cuenta una por fotograma.
+        if (Time.frameCount == ultimoFramePatada) return;
+        ultimoFramePatada = Time.frameCount;
+        patadas++;
+        Comprobar();
+    }
+
+    private void AlConseguirEsfera(DesgastePiedra piedra)
+    {
+        esferas++;
+        Comprobar();
+    }
+
+    private void AlTragarPiedra(GameObject piedra, float pureza, int monedas)
+    {
+        piedrasAgujero++;
+        monedasAgujero += Mathf.Max(0, monedas);
+        float porcentaje = pureza * 100f + 0.01f; // pureza llega de 0 a 1
+        if (porcentaje >= porcentajeBuena) piedrasBuenas++;
+        if (porcentaje >= DesgastePiedra.UmbralEsferaPerfecta * 100f) piedrasPerfectas++;
+        Comprobar();
+    }
+
+    private void AlComprar(string id, int nivel, int coste)
+    {
+        compras++;
+        Comprobar();
+        if (id != EconomiaDemo.Ids.TiendaEdificios) return;
+        mesaReparada = true;
+        Comprobar();
+    }
+
+    private void AlColocarEstructura(SistemaConstruccion.TipoEdificio tipo)
+    {
+        if (tipo != SistemaConstruccion.TipoEdificio.Ventilador) return;
+        ventiladores++;
+        Comprobar();
+    }
+
+    private void AlCambiarFaseLuna(int fase)
+    {
+        if (fase >= 1 && !primerCohete) MarcarPrimerCohete(false);
+    }
+
+    // 'silencioso' = deducido al cargar una partida: sin avisos.
+    private void MarcarPrimerCohete(bool silencioso)
+    {
+        primerCohete = true;
+        esferas = Mathf.Max(esferas, 2); // si se llegó aquí, las dos primeras esferas ya se hicieron
+        Comprobar(silencioso);
+    }
+
+    // =====================================================
+    // RECOMPENSAS
+    // =====================================================
+
+    private void DesbloquearFisionador()
+    {
+        if (fisionador == null) fisionador = FindAnyObjectByType<Fisionador>();
+        if (fisionador != null && !fisionador.Desbloqueado) fisionador.Desbloquear();
+    }
+
+    private void DesbloquearLanzamisiles()
+    {
+        lanzamisilesDesbloqueado = true;
+        if (palancaLanzamisiles != null) palancaLanzamisiles.SetBloqueada(false);
+    }
+
+    private void AcelerarLluvia()
+    {
+        if (luna == null || luna.fases == null || luna.fases.Length < 2) return;
+        GestorFasesLunares.FaseLunar fase = luna.fases[1];
+        fase.tiempoEntreSpawns = segundosEntreMeteoritosMejorado;
+        if (luna.FaseActual == 1 && lluvia != null)
+            lluvia.ConfigurarLluvia(fase.tiempoEntreSpawns, fase.cantidadPorOleada, fase.prefabPiedraFase);
+    }
+
+    // La piedra de nivel 2 (y con ella el final) pasa de la fase 2 a la 3; la fase 2 llueve piedras normales.
+    private void ReordenarFasesLuna()
+    {
+        if (luna == null || luna.fases == null || luna.fases.Length < 3) return;
+        GestorFasesLunares.FaseLunar segunda = luna.fases[1];
+        GestorFasesLunares.FaseLunar tercera = luna.fases[2];
+        if (tercera.prefabPiedraFase != null) return; // ya está montado así en la escena
+
+        tercera.prefabPiedraFase = segunda.prefabPiedraFase;
+        tercera.lluviaActiva = true;
+        tercera.tiempoEntreSpawns = segunda.tiempoEntreSpawns;
+        tercera.cantidadPorOleada = segunda.cantidadPorOleada;
+
+        segunda.prefabPiedraFase = null; // la piedra normal del LluviaMeteoritos
+        segunda.lluviaActiva = true;
+        segunda.tiempoEntreSpawns = segundosEntreMeteoritos;
+        segunda.cantidadPorOleada = 1;
+    }
+
+    // =====================================================
+    // AYUDAS
+    // =====================================================
+
+    private static string Pct(float fraccion) => Mathf.RoundToInt(fraccion * 100f) + " %";
+
+    private static string Unidades(int n, string singular, string plural) => n + " " + (n == 1 ? singular : plural);
+}

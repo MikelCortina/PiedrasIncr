@@ -29,7 +29,10 @@ public class DesgastePiedra : MonoBehaviour
     public static event Action<DesgastePiedra, float, float> OnAlgunDesgasteCambiado;
 
     public float Desgaste { get { return desgaste; } }
-    public bool EsEsferaPerfecta { get { return desgaste >= 1f; } }
+    /// <summary>Desgaste a partir del cual la piedra ya cuenta como esfera perfecta (0,9 = 90 %). Sigue desgastándose hasta el 100 %.</summary>
+    public const float UmbralEsferaPerfecta = 0.9f;
+
+    public bool EsEsferaPerfecta { get { return desgaste >= UmbralEsferaPerfecta - 0.0001f; } }
     public bool EsferaPerfectaAlcanzada { get { return esferaPerfectaAlcanzada; } }
     public float MetrosContados { get; private set; }
 
@@ -114,7 +117,7 @@ public class DesgastePiedra : MonoBehaviour
     public void Restaurar(float valor, bool esferaYaPremiada)
     {
         desgaste = Mathf.Clamp01(valor);
-        esferaPerfectaAlcanzada = esferaYaPremiada || desgaste >= 1f;
+        esferaPerfectaAlcanzada = esferaYaPremiada || EsEsferaPerfecta;
         midiendoPatada = false;
         if (OnDesgasteRestaurado != null) OnDesgasteRestaurado(desgaste);
     }
@@ -126,7 +129,7 @@ public class DesgastePiedra : MonoBehaviour
         if (OnDesgasteCambiado != null) OnDesgasteCambiado(antes, desgaste);
         if (OnAlgunDesgasteCambiado != null) OnAlgunDesgasteCambiado(this, antes, desgaste);
 
-        if (desgaste >= 1f && !esferaPerfectaAlcanzada)
+        if (EsEsferaPerfecta && !esferaPerfectaAlcanzada)
         {
             esferaPerfectaAlcanzada = true;
             if (OnEsferaPerfecta != null) OnEsferaPerfecta();
