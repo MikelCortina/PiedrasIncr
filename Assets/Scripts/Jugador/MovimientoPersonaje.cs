@@ -106,11 +106,15 @@ public class MovimientoPersonaje : MonoBehaviour
     private void Update()
     {
         if (controller == null || !controller.enabled)
+        {
+            ApagarPasos();
             return;
+        }
 
         if (Time.timeScale == 0f)
         {
             estaPropulsandose = false;
+            ApagarPasos();
             return;
         }
 
@@ -420,6 +424,13 @@ public class MovimientoPersonaje : MonoBehaviour
         velocidadCaida = Vector3.zero;
         movimientoCinta = Vector3.zero;
         estaPropulsandose = false;
+    }
+
+    // Las explicaciones del guion (zoom a la zona de pago...) desactivan este script mientras andas:
+    // sin Update el bucle de pasos se quedaba sonando.
+    private void OnDisable()
+    {
+        ApagarPasos();
     }
 
     private void ApagarPasos()
