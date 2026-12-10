@@ -131,6 +131,15 @@ public class SecuenciaIntro : MonoBehaviour
     [Header("Enfoque de cámara (opción 'Enfocar' de cada frase)")]
     [Tooltip("FOV máximo al enfocar algo mientras Botro habla (se reduce si hace falta para encuadrarlo).")]
     public float fovMaximoEnfoque = 35f;
+    [Tooltip("Si lo enfocado está lejos, en vez de hacer zoom desde los ojos (lo tapa el relieve) la cámara sube " +
+             "a un plano general que encuadra al jugador y al objetivo; luego el rombo indica a dónde ir.")]
+    public bool planoGeneralSiLejos = true;
+    [Tooltip("Distancia (m) a partir de la cual se usa el plano general en vez del zoom.")]
+    [Min(0f)] public float distanciaPlanoGeneral = 40f;
+    [Tooltip("FOV de la cámara en el plano general del enfoque.")]
+    [Range(20f, 100f)] public float fovPlanoGeneral = 55f;
+    [Tooltip("Inclinación del plano general (grados desde la horizontal; 90 = cenital).")]
+    [Range(15f, 85f)] public float anguloPlanoGeneral = 50f;
     [Tooltip("Tras meter la piedra, segundos máximos esperando a que suba la gasolina antes del paso de la moneda.")]
     public float esperaMaximaRepostaje = 3f;
 
@@ -597,7 +606,12 @@ public class SecuenciaIntro : MonoBehaviour
             Bounds limites;
             string nombre;
             if (frase.Enfocar != GuionBotro.Enfoque.Nada && LimitesEnfoque(frase.Enfocar, out limites, out nombre))
-                yield return HacerZoom(limites, nombre, fovMaximoEnfoque, decir);
+            {
+                if (PlanoGeneralHacia(limites, out Vector3 posPlano, out Quaternion rotPlano))
+                    yield return HacerPlano(posPlano, rotPlano, fovPlanoGeneral, "Plano general de " + nombre, decir);
+                else
+                    yield return HacerZoom(limites, nombre, fovMaximoEnfoque, decir);
+            }
             else
                 yield return decir;
 
@@ -962,6 +976,34 @@ public class SecuenciaIntro : MonoBehaviour
         yield return mientras;
         yield return Interpolar(cam, rotacionZoom, rotacionAntesZoom, fovObjetivo, fovAntesZoom);
         RestaurarZoom();
+    }
+
+    // Objetivo lejano: plano desde arriba y por detrás del jugador que encuadra al jugador y al objetivo,
+    // para que se vea el camino entre los dos (desde los ojos, a esa distancia, lo tapa el relieve).
+    private bool PlanoGeneralHacia(Bounds objetivo, out Vector3 posicion, out Quaternion rotacion)
+    {
+        posicion = Vector3.zero;
+        rotacion = Quaternion.identity;
+        Camera cam = Camera.main;
+        if (!planoGeneralSiLejos || cam == null) return false;
+
+        Vector3 origen = jugador != null ? jugador.position : cam.transform.position;
+        Vector3 horizontal = Vector3.ProjectOnPlane(objetivo.center - origen, Vector3.up);
+        if (horizontal.magnitude < distanciaPlanoGeneral) return false;
+
+        Bounds caja = objetivo;
+        caja.Encapsulate(new Bounds(origen, Vector3.one * 3f));
+
+        // Desde detrás del jugador (mirando hacia el objetivo), elevado 'anguloPlanoGeneral'.
+        Vector3 haciaCamara = -horizontal.normalized;
+        float angulo = anguloPlanoGeneral * Mathf.Deg2Rad;
+        Vector3 direccion = (haciaCamara * Mathf.Cos(angulo) + Vector3.up * Mathf.Sin(angulo)).normalized;
+        float radio = Mathf.Max(2f, caja.extents.magnitude);
+        float distancia = radio / Mathf.Sin(fovPlanoGeneral * 0.5f * Mathf.Deg2Rad) * 0.9f;
+
+        posicion = caja.center + direccion * distancia;
+        rotacion = Quaternion.LookRotation(caja.center - posicion, Vector3.up);
+        return true;
     }
 
     // Saca la cámara de la cabeza del jugador hasta un punto del mundo (plano general), espera y vuelve.
