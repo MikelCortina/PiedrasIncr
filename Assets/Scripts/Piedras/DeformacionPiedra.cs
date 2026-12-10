@@ -429,7 +429,7 @@ public class DeformacionPiedra : MonoBehaviour
         DesgastePiedra estado = Desgaste;
         float desgasteMalla = CalcularDesgasteMalla();
         if (desgasteMalla > 0.99999f) desgasteMalla = 1f;
-        if (desgasteMalla <= estado.Desgaste) return;
+        if (desgasteMalla <= estado.Desgaste + 0.0005f) return; // margen: redondeos al rehacer la forma al cargar
 
         if (notificar)
         {
@@ -448,13 +448,32 @@ public class DeformacionPiedra : MonoBehaviour
         if (verticesOriginales == null || vertices == null) return;
 
         float d = Mathf.Clamp01(desgaste);
+
+        // Cuánto hay que acercar cada vértice al radio final para que la malla MIDA justo 'd'
+        // (CalcularDesgasteMalla). Antes se usaba 'd' directamente y, como la piedra ya nace desgastada,
+        // la malla quedaba más pulida de lo guardado: cada vez que se cargaba la partida la piedra ganaba desgaste.
+        float sumaGrandes = 0f, sumaPequenos = 0f;
+        int grandes = 0;
+        foreach (Vector3 v in verticesOriginales)
+        {
+            float r = v.magnitude;
+            if (r > radioObjetivoMinimo) { sumaGrandes += r; grandes++; }
+            else sumaPequenos += r;
+        }
+        float radioMaximoInicial = radioObjetivoMinimo + (radioDeImpacto * 2f);
+        float radioBuscado = Mathf.Lerp(radioMaximoInicial, radioObjetivoMinimo, d);
+        float recorrido = sumaGrandes - grandes * radioObjetivoMinimo;
+        float t = recorrido > 0.0001f
+            ? Mathf.Clamp01((sumaGrandes + sumaPequenos - verticesOriginales.Length * radioBuscado) / recorrido)
+            : d;
+
         bool mallaModificada = false;
         for (int i = 0; i < verticesOriginales.Length; i++)
         {
             Vector3 original = verticesOriginales[i];
             float radioOriginal = original.magnitude;
             if (radioOriginal <= radioObjetivoMinimo) continue;
-            Vector3 nuevo = original * (Mathf.Lerp(radioOriginal, radioObjetivoMinimo, d) / radioOriginal);
+            Vector3 nuevo = original * (Mathf.Lerp(radioOriginal, radioObjetivoMinimo, t) / radioOriginal);
             if (vertices[i] != nuevo)
             {
                 vertices[i] = nuevo;

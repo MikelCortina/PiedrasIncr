@@ -199,6 +199,10 @@ public class ObjetivosDemo : MonoBehaviour
     private LluviaMeteoritos lluvia;
     private float siguienteRevision;
 
+    // Al cargar una partida, hasta que llega el progreso guardado: lo que pase mientras se restaura el mundo
+    // (p. ej. piedras que al colocarse cruzan el 90 %) no cuenta como esfera nueva ni saca avisos.
+    private bool progresoListo = true;
+
     // =====================================================
     // CREACIÓN AUTOMÁTICA
     // =====================================================
@@ -254,6 +258,7 @@ public class ObjetivosDemo : MonoBehaviour
         Instancia = this;
         ReiniciarRecompensas();
 
+        progresoListo = GuardadoPartidaJuego.InicioActual != GuardadoPartidaJuego.TipoInicio.PartidaCargada;
         luna = FindAnyObjectByType<GestorFasesLunares>();
         if (reordenarFasesLuna) ReordenarFasesLuna();
         DefinirObjetivos();
@@ -303,7 +308,7 @@ public class ObjetivosDemo : MonoBehaviour
         if (GuardadoPartidaJuego.InicioActual == GuardadoPartidaJuego.TipoInicio.PartidaCargada)
         {
             GuardadoPartidaJuego guardado = FindAnyObjectByType<GuardadoPartidaJuego>();
-            if (guardado != null) CargarProgreso(guardado.RanuraSeleccionada);
+            if (guardado != null) CargarProgreso(guardado.RanuraSeleccionada, false);
         }
 
         RevisarEstado();
@@ -317,6 +322,7 @@ public class ObjetivosDemo : MonoBehaviour
 
     private void Update()
     {
+        if (!progresoListo && Time.timeSinceLevelLoad > 8f) progresoListo = true; // por si la carga no avisó
         AvisarSiPalancaBloqueada();
         ActualizarGuia();
         if (Time.unscaledTime < siguienteRevision) return;
@@ -543,6 +549,7 @@ public class ObjetivosDemo : MonoBehaviour
     // Completa los objetivos que ya llegaron a su meta, en orden dentro de cada línea.
     private void Comprobar(bool silencioso = false)
     {
+        if (!progresoListo) silencioso = true;
         bool cambio = true;
         while (cambio)
         {
@@ -590,6 +597,7 @@ public class ObjetivosDemo : MonoBehaviour
 
     private void AlConseguirEsfera(DesgastePiedra piedra)
     {
+        if (!progresoListo) return; // piedra restaurada al cargar, no una esfera nueva
         esferas++;
         Comprobar();
     }
@@ -758,8 +766,12 @@ public class ObjetivosDemo : MonoBehaviour
         }
     }
 
-    private void CargarProgreso(int ranura)
+    private void CargarProgreso(int ranura) => CargarProgreso(ranura, true);
+
+    // 'finDeCarga': viene del evento de partida cargada (el mundo ya está restaurado).
+    private void CargarProgreso(int ranura, bool finDeCarga)
     {
+        if (finDeCarga) progresoListo = true;
         DatosGuardados d;
         try
         {
