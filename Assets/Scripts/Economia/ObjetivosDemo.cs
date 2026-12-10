@@ -98,6 +98,8 @@ public class ObjetivosDemo : MonoBehaviour
     public bool guiaPrimerMisil = true;
 
     [Header("HUD")]
+    [Tooltip("Segundos que se ve tachado un objetivo recién cumplido antes de dar paso al siguiente.")]
+    [Min(0f)] public float segundosTachado = 3.5f;
     [Tooltip("Cuántas misiones se ven a la vez en el casco. Las demás siguen contando aunque no se vean.")]
     [Min(1)] public int maxObjetivosVisibles = 4;
     [Tooltip("Orden de preferencia de las líneas al elegir cuáles se ven: 0 patadas, 1 esferas, 2 agujero, " +
@@ -150,6 +152,7 @@ public class ObjetivosDemo : MonoBehaviour
         public Func<bool> visible;   // null = siempre
         public Action alCompletar;
         public bool completado;
+        public float completadoEn = -999f; // para enseñarlo tachado unos segundos
 
         // Texto, meta y condición pueden cambiar con el juego (p. ej. el cohete: esferas cargadas en el Fisionador).
         public Func<string> textoVivo;
@@ -190,6 +193,7 @@ public class ObjetivosDemo : MonoBehaviour
     private GestorFasesLunares luna;
     private PalancaTirador palancaLanzamisiles;
     private CargadorMisil cargadorMisil;
+    private ConstruccionAmetralladoraMonedas obraLanzamisiles; // ruinas + antena de precio del lanzamisiles (Arma Lunar)
     private GestorEquipamiento equipo;
     private AgarreLanzamiento agarre;
     private LluviaMeteoritos lluvia;
@@ -291,6 +295,10 @@ public class ObjetivosDemo : MonoBehaviour
         BuscarPalancaLanzamisiles();
         if (luna != null) luna.OnFaseCambiada += AlCambiarFaseLuna;
 
+        // El lanzamisiles ya no se paga con monedas: aparece con la segunda esfera perfecta.
+        obraLanzamisiles = FindAnyObjectByType<ConstruccionAmetralladoraMonedas>(FindObjectsInactive.Include);
+        if (obraLanzamisiles != null) obraLanzamisiles.aceptarMonedas = false;
+
         // Partida cargada desde el menú: puede que la carga terminase antes de que existiera este objeto.
         if (GuardadoPartidaJuego.InicioActual == GuardadoPartidaJuego.TipoInicio.PartidaCargada)
         {
@@ -328,6 +336,22 @@ public class ObjetivosDemo : MonoBehaviour
             palancaLanzamisiles.SetBloqueada(true);
         if (palancaLanzamisiles != null && lanzamisilesDesbloqueado && palancaLanzamisiles.EstaBloqueada)
             palancaLanzamisiles.SetBloqueada(false);
+
+        if (obraLanzamisiles != null)
+        {
+            if (lanzamisilesDesbloqueado && !obraLanzamisiles.EstaConstruida) obraLanzamisiles.ConstruirGratis();
+            // La torreta del lanzamisiles no dispara hasta lanzar el primer cohete.
+            if (obraLanzamisiles.ametralladora != null && obraLanzamisiles.ametralladora.enabled != primerCohete)
+                obraLanzamisiles.ametralladora.enabled = primerCohete;
+        }
+    }
+
+    // El cartel de precio (antena) del lanzamisiles no se enseña nunca: se desbloquea con esferas.
+    // En LateUpdate, después de las animaciones de la construcción, que la vuelven a sacar.
+    private void LateUpdate()
+    {
+        if (obraLanzamisiles != null && obraLanzamisiles.antenaVisual != null && obraLanzamisiles.antenaVisual.gameObject.activeSelf)
+            obraLanzamisiles.antenaVisual.gameObject.SetActive(false);
     }
 
     private void BuscarPalancaLanzamisiles()
@@ -467,17 +491,41 @@ public class ObjetivosDemo : MonoBehaviour
 
     private readonly List<Objetivo> candidatos = new List<Objetivo>();
 
+    private Objetivo RecienCumplido(int linea)
+    {
+        Objetivo mejor = null;
+        foreach (Objetivo o in objetivos)
+        {
+            if (o.linea != linea || !o.completado || Time.unscaledTime - o.completadoEn > segundosTachado) continue;
+            if (mejor == null || o.completadoEn > mejor.completadoEn) mejor = o;
+        }
+        return mejor;
+    }
+
     /// <summary>Objetivos que se enseñan ahora: el primero sin cumplir de cada línea, si ya está a la vista,
     /// hasta 'maxObjetivosVisibles' y por orden de 'prioridadLineas'.</summary>
     public void ObjetivosActivos(List<Objetivo> salida)
     {
         salida.Clear();
         candidatos.Clear();
-        int lineaAnterior = -1;
+        int lineaAnterior = int.MinValue;
+        bool lineaResuelta = false;
         foreach (Objetivo o in objetivos)
         {
-            if (o.linea == lineaAnterior || o.completado) continue;
-            lineaAnterior = o.linea;
+            if (o.linea != lineaAnterior)
+            {
+                lineaAnterior = o.linea;
+                lineaResuelta = false;
+                // Uno recién cumplido de esta línea se queda unos segundos (tachado) antes que el siguiente.
+                Objetivo reciente = RecienCumplido(o.linea);
+                if (reciente != null)
+                {
+                    candidatos.Add(reciente);
+                    lineaResuelta = true;
+                }
+            }
+            if (lineaResuelta || o.completado) continue;
+            lineaResuelta = true;
             if (o.visible == null || o.visible()) candidatos.Add(o);
         }
 
@@ -511,13 +559,17 @@ public class ObjetivosDemo : MonoBehaviour
                     continue;
                 }
 
+                string textoCumplido = o.texto; // el del momento (el del cohete cambia)
                 o.completado = true;
                 cambio = true;
                 o.alCompletar?.Invoke();
                 if (!silencioso)
                 {
+                    o.completadoEn = Time.unscaledTime;
+                    o.texto = textoCumplido;
+                    o.textoVivo = null;
                     OnObjetivoCompletado?.Invoke(o);
-                    HUDCasco.Aviso("OBJETIVO CUMPLIDO", o.recompensa, true);
+                    HUDCasco.Aviso("OBJETIVO CUMPLIDO · " + textoCumplido, o.recompensa, true);
                 }
             }
         }
@@ -594,6 +646,7 @@ public class ObjetivosDemo : MonoBehaviour
     private void DesbloquearLanzamisiles()
     {
         lanzamisilesDesbloqueado = true;
+        if (obraLanzamisiles != null) obraLanzamisiles.ConstruirGratis(); // fuera escombros, aparece el lanzamisiles
         if (palancaLanzamisiles != null) palancaLanzamisiles.SetBloqueada(false);
     }
 

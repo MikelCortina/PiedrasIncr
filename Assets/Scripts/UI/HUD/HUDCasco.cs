@@ -974,7 +974,7 @@ public class HUDCasco : MonoBehaviour
 
         objetivos.ObjetivosActivos(objetivosActivos);
         System.Text.StringBuilder sb = new System.Text.StringBuilder();
-        foreach (ObjetivosDemo.Objetivo o in objetivosActivos) sb.Append(o.id).Append(':').Append(o.Progreso).Append('/').Append(o.meta).Append(o.texto).Append(';');
+        foreach (ObjetivosDemo.Objetivo o in objetivosActivos) sb.Append(o.id).Append(':').Append(o.Progreso).Append('/').Append(o.meta).Append(o.texto).Append(o.completado ? '#' : ' ').Append(';');
         string firma = sb.ToString();
         if (firma == firmaObjetivos) return;
         firmaObjetivos = firma;
@@ -997,8 +997,18 @@ public class HUDCasco : MonoBehaviour
         {
             TextMeshProUGUI fila = Texto("Objetivo", grupoObjetivos, tamanoTextoObjetivos, TextAlignmentOptions.Left);
             string progreso = o.meta > 1 ? "   " + o.Progreso + "/" + o.meta : "";
-            fila.text = "\u00BB " + Mayus(o.texto) + progreso;
-            fila.color = ConAlfa(tema.colorNeon, 0.92f);
+            if (o.completado)
+            {
+                // Recién cumplido: tachado y en el color de "listo" unos segundos antes de dar paso al siguiente.
+                fila.richText = true;
+                fila.text = "\u00BB <s>" + Mayus(o.texto) + "</s>"; // (sin \u2713: la fuente pixelada puede no tenerlo)
+                fila.color = ConAlfa(tema.colorNeonListo, 0.95f);
+            }
+            else
+            {
+                fila.text = "\u00BB " + Mayus(o.texto) + progreso;
+                fila.color = ConAlfa(tema.colorNeon, 0.92f);
+            }
             Colocar(fila.rectTransform, new Vector2(0f, y), new Vector2(600f, altoFila), new Vector2(0f, 1f));
             filasObjetivos.Add(fila.gameObject);
             y -= altoFila;

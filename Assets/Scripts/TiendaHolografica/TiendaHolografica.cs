@@ -224,6 +224,7 @@ public class TiendaHolografica : MonoBehaviour
         public TextMeshProUGUI[] etiquetasExtra;
         public Image[] fondosExtra;
         public RawImage vista;
+        public RectTransform franjaDescripcion; // se crea al pasar el ratón por primera vez
 
         public Transform modelo;
         public float giroExtra;
@@ -644,8 +645,60 @@ public class TiendaHolografica : MonoBehaviour
         if (!colorAyudaGuardado) { colorAyudaBase = etiquetaAyuda.color; colorAyudaGuardado = true; }
         string descripcion = mostrar ? DescripcionArticulo(t.principal) : null;
         bool hay = !string.IsNullOrEmpty(descripcion);
+        FranjaDescripcion(t, hay ? descripcion : null);
         PonerTexto(etiquetaAyuda, hay ? (t.nombre ?? "").ToUpperInvariant() + "  ·  " + descripcion : TextoAyudaFinal);
         etiquetaAyuda.color = hay ? ConAlfa(colorAyudaBase, 1f) : colorAyudaBase;
+    }
+
+    // Franja dentro de la tarjeta, sobre la parte de abajo de la imagen del objeto, con lo que hace.
+    private void FranjaDescripcion(Tarjeta t, string descripcion)
+    {
+        if (t.raiz == null) return;
+        if (string.IsNullOrEmpty(descripcion))
+        {
+            if (t.franjaDescripcion != null) t.franjaDescripcion.gameObject.SetActive(false);
+            return;
+        }
+
+        if (t.franjaDescripcion == null)
+        {
+            RectTransform zona = t.vista != null ? t.vista.rectTransform : null;
+            float ancho = Mathf.Max(220f, (zona != null ? zona.sizeDelta.x : 260f) + 60f);
+            Vector2 centro = zona != null ? zona.anchoredPosition - new Vector2(0f, zona.sizeDelta.y * 0.5f - 30f) : new Vector2(0f, -10f);
+
+            Image fondo = Crear<Image>("Descripcion", t.raiz);
+            fondo.raycastTarget = false;
+            TemaUINeon tema = TemaTienda;
+            Color placa = tema != null ? tema.colorPlaca : new Color(0.05f, 0.04f, 0.02f, 0.9f);
+            fondo.color = ConAlfa(placa, 0.93f);
+            RectTransform rt = fondo.rectTransform;
+            if (zona != null) { rt.anchorMin = zona.anchorMin; rt.anchorMax = zona.anchorMax; }
+            rt.pivot = new Vector2(0.5f, 0.5f);
+            rt.anchoredPosition = centro;
+            rt.sizeDelta = new Vector2(ancho, 58f);
+
+            TextMeshProUGUI texto = Crear<TextMeshProUGUI>("Texto", rt);
+            texto.raycastTarget = false;
+            if (t.etiquetaNombre != null)
+            {
+                texto.font = t.etiquetaNombre.font;
+                texto.fontSharedMaterial = t.etiquetaNombre.fontSharedMaterial;
+            }
+            texto.fontSize = 15f;
+            texto.alignment = TextAlignmentOptions.Center;
+            texto.textWrappingMode = TextWrappingModes.Normal;
+            texto.color = tema != null ? tema.colorNeonAlto : colorTexto;
+            RectTransform rtTexto = texto.rectTransform;
+            rtTexto.anchorMin = Vector2.zero; rtTexto.anchorMax = Vector2.one;
+            rtTexto.offsetMin = new Vector2(8f, 4f); rtTexto.offsetMax = new Vector2(-8f, -4f);
+
+            t.franjaDescripcion = rt;
+        }
+
+        TextMeshProUGUI etiqueta = t.franjaDescripcion.GetComponentInChildren<TextMeshProUGUI>(true);
+        if (etiqueta != null) etiqueta.text = SinTildes.Quitar(descripcion.ToUpperInvariant());
+        t.franjaDescripcion.SetAsLastSibling();
+        t.franjaDescripcion.gameObject.SetActive(true);
     }
 
     private string NombreArticulo(TiendaTrabajo.Articulo a)
