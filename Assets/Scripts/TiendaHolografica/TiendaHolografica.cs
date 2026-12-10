@@ -121,6 +121,12 @@ public class TiendaHolografica : MonoBehaviour
     public Transform maquina;
     [Tooltip("Nombre del objeto de la máquina que se busca solo si el campo de arriba está vacío.")]
     public string nombreMaquina = "ATM";
+    [Tooltip("El holograma sale de la máquina expendedora (más grande) en vez del ATM.")]
+    public bool usarMaquinaExpendedora = true;
+    [Tooltip("Nombre de la máquina expendedora en la escena.")]
+    public string nombreMaquinaExpendedora = "VendingMachine";
+    [Tooltip("Los colores del menú se toman de la pantalla LED de la máquina (CaraLedArana) en vez de los de abajo.")]
+    public bool colorDeLaPantalla = true;
     [Tooltip("Si la máquina no es hermana de la tienda en la jerarquía, se busca la más cercana dentro de esta distancia (metros).")]
     [Min(0f)] public float distanciaBusquedaMaquina = 25f;
     [Tooltip("Objeto de la cara que CaraLedArana pone sobre la pantalla: marca exactamente dónde está la pantalla.")]
@@ -360,6 +366,7 @@ public class TiendaHolografica : MonoBehaviour
 
         DefinirTarjetas();
         BuscarMaquina();
+        AjustarColoresAPantalla();
         if (crearProyector && maquina == null) CrearProyector();
 
         // Si el panel de la escena se quedó encendido al editarlo, que no tape el juego al empezar.
@@ -372,7 +379,7 @@ public class TiendaHolografica : MonoBehaviour
 
     private void BuscarMaquina()
     {
-        if (maquina == null && !string.IsNullOrEmpty(nombreMaquina))
+        if (maquina == null && !string.IsNullOrEmpty(NombreMaquinaBuscada))
         {
             // 1) Hermana de la tienda en la jerarquía (la máquina de al lado).
             Transform padre = transform.parent;
@@ -397,18 +404,52 @@ public class TiendaHolografica : MonoBehaviour
             }
 
             if (maquina == null)
-                LogJuego.Info("TiendaHolografica: no encuentro la máquina '" + nombreMaquina + "'; el holograma sale del proyector del suelo. " +
+                LogJuego.Info("TiendaHolografica: no encuentro la máquina '" + NombreMaquinaBuscada + "'; el holograma sale del proyector del suelo. " +
                           "Arrastrad el ATM al campo 'Maquina' para elegirla.", this);
         }
 
         renderersMaquina = maquina != null ? maquina.GetComponentsInChildren<Renderer>() : null;
     }
 
+    private string NombreMaquinaBuscada => usarMaquinaExpendedora && !string.IsNullOrEmpty(nombreMaquinaExpendedora)
+        ? nombreMaquinaExpendedora : nombreMaquina;
+
     private bool EsMaquina(Transform t)
     {
-        return string.Equals(t.name, nombreMaquina, System.StringComparison.OrdinalIgnoreCase) ||
-               t.name.StartsWith(nombreMaquina + " ", System.StringComparison.OrdinalIgnoreCase);
+        string nombre = NombreMaquinaBuscada;
+        return string.Equals(t.name, nombre, System.StringComparison.OrdinalIgnoreCase) ||
+               t.name.StartsWith(nombre + " ", System.StringComparison.OrdinalIgnoreCase);
     }
+
+    // El menú toma el color de la pantalla LED de la máquina: principal = el de la pantalla,
+    // claro = más blanco, secundario = más oscuro. Se rehace el tema de la tienda con esos colores.
+    private void AjustarColoresAPantalla()
+    {
+        if (!colorDeLaPantalla || maquina == null) return;
+        CaraLedArana cara = maquina.GetComponentInChildren<CaraLedArana>(true);
+        if (cara == null) return;
+
+        Color c = cara.colorFondo;
+        c.a = 1f;
+        colorPrincipal = c;
+        colorClaro = Color.Lerp(c, Color.white, 0.55f);
+        Color oscuro = Color.Lerp(c, Color.black, 0.35f);
+        oscuro.a = 1f;
+        colorSecundario = oscuro;
+
+        if (temaTienda != null) Destroy(temaTienda);
+        temaTienda = null;
+
+        // Lo que sale de esos colores (holograma de los objetos, estela, textos, botones) se rehace también.
+        AplicarTema();
+        if (materialHolo != null) materialHolo.SetColor("_Color", colorHolograma);
+    }
+
+    // Colores ámbar con los que quedó guardado el panel de la escena: se pasan a los de la pantalla.
+    private static readonly Color[] AmbarGuardado =
+    {
+        new Color(1f, 0.74f, 0.16f), new Color(1f, 0.9f, 0.62f), new Color(0.96f, 0.5f, 0.08f)
+    };
 
     // El quad de la cara lo crea CaraLedArana al empezar (puede ser después de este Start): se busca hasta encontrarlo.
     private void BuscarPantallaCara()
@@ -580,7 +621,7 @@ public class TiendaHolografica : MonoBehaviour
             tarjetas.Add(new Tarjeta { nombre = nombreMartillo, principal = TiendaTrabajo.Articulo.Martillo });
         tarjetas.Add(new Tarjeta { nombre = nombreBotas, principal = TiendaTrabajo.Articulo.Botas });
         tarjetas.Add(new Tarjeta { nombre = nombreJetpack, principal = TiendaTrabajo.Articulo.Jetpack });
-        if (mostrarPulsoAire)
+        if (mostrarPulsoAire && (tienda == null || tienda.pulsoAireEnDemo))
             tarjetas.Add(new Tarjeta { nombre = nombrePulsoAire, principal = TiendaTrabajo.Articulo.PulsoAire });
     }
 
@@ -1478,12 +1519,14 @@ public class TiendaHolografica : MonoBehaviour
         Color[] viejos =
         {
             general.colorNeonAlto, general.colorNeon, general.colorNeonMedio, general.colorPlaca, general.colorNeonListo,
-            new Color(0.30f, 0.92f, 1f), new Color(0.86f, 1f, 1f), new Color(0.45f, 1f, 0.72f), new Color(0.02f, 0.07f, 0.11f)
+            new Color(0.30f, 0.92f, 1f), new Color(0.86f, 1f, 1f), new Color(0.45f, 1f, 0.72f), new Color(0.02f, 0.07f, 0.11f),
+            AmbarGuardado[0], AmbarGuardado[1], AmbarGuardado[2]
         };
         Color[] nuevos =
         {
             colorPrincipal, colorClaro, colorSecundario, colorPlaca, colorClaro,
-            colorPrincipal, colorClaro, colorSecundario, colorPlaca
+            colorPrincipal, colorClaro, colorSecundario, colorPlaca,
+            colorPrincipal, colorClaro, colorSecundario
         };
 
         foreach (Graphic g in lienzo.GetComponentsInChildren<Graphic>(true))

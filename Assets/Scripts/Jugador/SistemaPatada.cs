@@ -87,8 +87,17 @@ public class SistemaPatada : MonoBehaviour
         }
     }
 
+    [Tooltip("Tiempo mínimo entre patadas (segundos): que spamear la patada contra una pared no sea lo mejor.")]
+    [Min(0f)] public float cooldownPatada = 0.09f;
+    [Tooltip("Segundos después de una patada en los que los golpes de esa piedra desgastan más (botas y objetivos).")]
+    [Min(0f)] public float segundosDesgasteExtra = 3f;
+    private float siguientePatada;
+
     private void DarPatada()
     {
+        if (Time.time < siguientePatada) return;
+        siguientePatada = Time.time + cooldownPatada;
+
         Camera camara = Camera.main;
         if (puntoGolpe == null || camara == null)
             return;
@@ -277,7 +286,13 @@ public class SistemaPatada : MonoBehaviour
                 RachaPiedra.De(rbPiedra).RegistrarPatada();
 
             if (scriptPiedra != null)
+            {
+                // Mejoras de patada (botas y objetivos): cada patada desgasta un poco más, no la lanza más lejos.
+                scriptPiedra.Desgaste.MarcarPatadaJugador(
+                    ObjetivosDemo.MultiplicadorDesgastePatada * (movimiento != null ? movimiento.MultiplicadorDesgastePatadaBotas : 1f),
+                    segundosDesgasteExtra);
                 scriptPiedra.Desgaste.AplicarGolpePatada();
+            }
 
             Vector3 dirCamara = camaraTrans.forward;
             float anguloCamara = Mathf.Asin(Mathf.Clamp(dirCamara.y, -1f, 1f)) * Mathf.Rad2Deg;
@@ -302,7 +317,7 @@ public class SistemaPatada : MonoBehaviour
                 dirPlano * Mathf.Cos(anguloPatada * Mathf.Deg2Rad) +
                 Vector3.up * Mathf.Sin(anguloPatada * Mathf.Deg2Rad);
 
-            rbPiedra.AddForce(direccionFinal * fuerzaPatada * ObjetivosDemo.MultiplicadorPatada * (movimiento != null ? movimiento.MultiplicadorPatadaBotas : 1f), ForceMode.Impulse); // + recompensas de objetivos
+            rbPiedra.AddForce(direccionFinal * fuerzaPatada, ForceMode.Impulse);
             OnPiedraPateada?.Invoke(rbPiedra);
             rbPiedra.AddTorque(new Vector3(
                 Random.Range(-5f, 5f),

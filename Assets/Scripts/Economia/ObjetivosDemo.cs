@@ -8,11 +8,11 @@ using UnityEngine.SceneManagement;
 ///
 /// Cada línea va de uno en uno (en el HUD se ve el siguiente de cada línea). Todas están desde el principio
 /// salvo las de estructuras, que salen tras el primer cohete o al reparar la mesa.
-///   Patadas ....... 25 / 100 / 250 patadas ............... +10 % de fuerza de patada cada una
+///   Patadas ....... 25 / 100 / 250 patadas ............... +5 % de desgaste por patada cada una
 ///   Esferas ....... 1.ª esfera (Fisionador), 2.ª esfera (lanzamisiles), primer cohete (meteoritos)
-///   Agujero ....... mete 5 / 15 / 40 / 80 piedras ......... +10 / +10 / +15 % monedas (+ lluvia más rápida) / +5 % velocidad
+///   Agujero ....... mete 5 / 15 / 40 / 80 piedras ......... +10 / +10 / +15 % monedas (+ lluvia más rápida) / +15 % monedas
 ///   Calidad ....... 3 piedras al 80 %, 1 / 5 perfectas .... +10 / +10 / +15 % de desgaste del torbellino
-///   Monedas ....... gana 50 / 200 / 500 en el agujero ..... +5 % velocidad / +5 % velocidad / +10 % monedas
+///   Monedas ....... gana 50 / 200 / 500 en el agujero ..... +10 / +10 / +10 % monedas
 ///   Compras ....... compra 3 / 8 mejoras .................. +10 % patada / +10 % desgaste
 ///   Estructuras ... repara la mesa, 2 / 5 ventiladores .... ventilador / +10 % / +15 % fuerza de ventiladores
 ///
@@ -32,7 +32,7 @@ public class ObjetivosDemo : MonoBehaviour
     [Min(1)] public int patadasObjetivo1 = 25;
     [Min(1)] public int patadasObjetivo2 = 100;
     [Tooltip("Fuerza de patada que suma cada objetivo de patadas (0,10 = +10 %).")]
-    [Range(0f, 1f)] public float fuerzaPatadaPorObjetivo = 0.10f;
+    [Range(0f, 1f)] public float fuerzaPatadaPorObjetivo = 0.05f; // (desgaste por patada)
 
     [Min(1)] public int patadasObjetivo3 = 250;
 
@@ -50,7 +50,7 @@ public class ObjetivosDemo : MonoBehaviour
     [Range(0f, 1f)] public float bonusAgujero1 = 0.10f;
     [Range(0f, 1f)] public float bonusAgujero2 = 0.10f;
     [Range(0f, 1f)] public float bonusAgujero3 = 0.15f;
-    [Range(0f, 1f)] public float velocidadAgujero4 = 0.05f;
+    [Range(0f, 1f)] public float bonusAgujero4 = 0.15f;
 
     [Header("Calidad de las piedras")]
     [Tooltip("% de desgaste mínimo para contar como 'piedra buena'.")]
@@ -66,14 +66,14 @@ public class ObjetivosDemo : MonoBehaviour
     [Min(1)] public int monedasObjetivo1 = 50;
     [Min(1)] public int monedasObjetivo2 = 200;
     [Min(1)] public int monedasObjetivo3 = 500;
-    [Range(0f, 1f)] public float velocidadMonedas1 = 0.05f;
-    [Range(0f, 1f)] public float velocidadMonedas2 = 0.05f;
+    [Range(0f, 1f)] public float bonusMonedas1 = 0.10f;
+    [Range(0f, 1f)] public float bonusMonedas2 = 0.10f;
     [Range(0f, 1f)] public float bonusMonedas3 = 0.10f;
 
     [Header("Compras en la tienda")]
     [Min(1)] public int comprasObjetivo1 = 3;
     [Min(1)] public int comprasObjetivo2 = 8;
-    [Range(0f, 1f)] public float patadaCompras1 = 0.10f;
+    [Range(0f, 1f)] public float patadaCompras1 = 0.05f;
     [Range(0f, 1f)] public float desgasteCompras2 = 0.10f;
 
     [Header("Extra")]
@@ -83,15 +83,20 @@ public class ObjetivosDemo : MonoBehaviour
     [Range(0f, 1f)] public float fuerzaVentiladorExtra2 = 0.15f;
 
     [Header("Racha de patadas")]
-    [Range(0f, 1f)] public float patadaRachaX3 = 0.10f;
+    [Range(0f, 1f)] public float patadaRachaX3 = 0.05f;
     [Range(0f, 1f)] public float monedasRachaX4 = 0.10f;
 
-    [Header("Pulso de aire (cuando se compra)")]
+    [Header("Pulso de aire (fuera de la demo: solo si TiendaTrabajo.pulsoAireEnDemo)")]
     [Min(1)] public int pulsosObjetivo = 20;
     [Min(1)] public int piedrasPulsoObjetivo = 25;
     [Tooltip("Cuánto baja el tiempo entre disparos (0,2 = un 20 % menos).")]
     [Range(0f, 0.8f)] public float recargaPulsoMenos = 0.20f;
     [Range(0f, 1f)] public float fuerzaPulsoExtra = 0.20f;
+
+    [Header("Misión principal: esfera al Fisionador")]
+    [Tooltip("La primera vez que una piedra llega al 90 %, sale arriba (como en el tutorial) la misión principal de llevar " +
+             "una esfera al Fisionador. Si hay una esfera en el mundo, el rombo señala el Fisionador. Sigue hasta que metes una.")]
+    public bool misionPrincipalEsfera = true;
 
     [Header("Guía del primer misil grande")]
     [Tooltip("Cuadro arriba (como en el tutorial) y rombo que señala adónde ir con el primer misil grande.")]
@@ -113,8 +118,8 @@ public class ObjetivosDemo : MonoBehaviour
 
     // ---------------------------------------------------------------- Recompensas (las leen otros scripts)
 
-    /// <summary>Multiplica la fuerza de patada (SistemaPatada).</summary>
-    public static float MultiplicadorPatada { get; private set; } = 1f;
+    /// <summary>Multiplica el desgaste de cada patada (SistemaPatada → DesgastePiedra).</summary>
+    public static float MultiplicadorDesgastePatada { get; private set; } = 1f;
     /// <summary>Fracción extra de monedas al meter cualquier piedra en el agujero (AgujeroSimple). 0,2 = +20 %.</summary>
     public static float BonusMonedas { get; private set; }
     /// <summary>Multiplica la velocidad al andar (MovimientoPersonaje).</summary>
@@ -209,7 +214,7 @@ public class ObjetivosDemo : MonoBehaviour
 
     private static void ReiniciarRecompensas()
     {
-        MultiplicadorPatada = 1f;
+        MultiplicadorDesgastePatada = 1f;
         BonusMonedas = 0f;
         MultiplicadorVentilador = 1f;
         MultiplicadorVelocidad = 1f;
@@ -337,6 +342,10 @@ public class ObjetivosDemo : MonoBehaviour
         if (fisionador != null && fisionador.Desbloqueado) esferas = Mathf.Max(esferas, 1);
         Comprobar(true);
 
+        // Partida cargada con esferas ya conseguidas pero ninguna metida: la misión principal sigue.
+        if (misionPrincipalEsfera && !misionEsferaActiva && !misionEsferaTerminada && esferas >= 1 && !MisionEsferaHecha)
+            misionEsferaActiva = true;
+
         if (palancaLanzamisiles == null) BuscarPalancaLanzamisiles();
         if (palancaLanzamisiles != null && !lanzamisilesDesbloqueado && !palancaLanzamisiles.EstaBloqueada)
             palancaLanzamisiles.SetBloqueada(true);
@@ -394,12 +403,12 @@ public class ObjetivosDemo : MonoBehaviour
         objetivos.Clear();
 
         // Línea 0: patadas.
-        Anadir("patadas1", 0, "Da " + patadasObjetivo1 + " patadas", "+" + Pct(fuerzaPatadaPorObjetivo) + " de fuerza de patada",
-               () => patadas, patadasObjetivo1, null, () => MultiplicadorPatada += fuerzaPatadaPorObjetivo);
-        Anadir("patadas2", 0, "Da " + patadasObjetivo2 + " patadas", "+" + Pct(fuerzaPatadaPorObjetivo) + " de fuerza de patada",
-               () => patadas, patadasObjetivo2, null, () => MultiplicadorPatada += fuerzaPatadaPorObjetivo);
-        Anadir("patadas3", 0, "Da " + patadasObjetivo3 + " patadas", "+" + Pct(fuerzaPatadaPorObjetivo) + " de fuerza de patada",
-               () => patadas, patadasObjetivo3, null, () => MultiplicadorPatada += fuerzaPatadaPorObjetivo);
+        Anadir("patadas1", 0, "Da " + patadasObjetivo1 + " patadas", "+" + Pct(fuerzaPatadaPorObjetivo) + " de desgaste por patada",
+               () => patadas, patadasObjetivo1, null, () => MultiplicadorDesgastePatada += fuerzaPatadaPorObjetivo);
+        Anadir("patadas2", 0, "Da " + patadasObjetivo2 + " patadas", "+" + Pct(fuerzaPatadaPorObjetivo) + " de desgaste por patada",
+               () => patadas, patadasObjetivo2, null, () => MultiplicadorDesgastePatada += fuerzaPatadaPorObjetivo);
+        Anadir("patadas3", 0, "Da " + patadasObjetivo3 + " patadas", "+" + Pct(fuerzaPatadaPorObjetivo) + " de desgaste por patada",
+               () => patadas, patadasObjetivo3, null, () => MultiplicadorDesgastePatada += fuerzaPatadaPorObjetivo);
 
         // Línea 1: esferas y primer cohete.
         Anadir("esfera1", 1, "Consigue tu primera esfera perfecta", "Fisionador desbloqueado",
@@ -435,8 +444,8 @@ public class ObjetivosDemo : MonoBehaviour
                    AcelerarLluvia();
                });
         Anadir("agujero4", 2, "Tira " + Unidades(agujeroObjetivo4, "piedra", "piedras") + " por el agujero",
-               "+" + Pct(velocidadAgujero4) + " de velocidad",
-               () => piedrasAgujero, agujeroObjetivo4, null, () => MultiplicadorVelocidad += velocidadAgujero4);
+               "+" + Pct(bonusAgujero4) + " de monedas por piedra",
+               () => piedrasAgujero, agujeroObjetivo4, null, () => BonusMonedas += bonusAgujero4);
 
         // Línea 4: calidad de las piedras que entran en el agujero.
         Anadir("buenas", 4, "Tira " + Unidades(buenasObjetivo, "piedra", "piedras") + " al " + Mathf.RoundToInt(porcentajeBuena) + " % o más",
@@ -450,22 +459,23 @@ public class ObjetivosDemo : MonoBehaviour
                () => piedrasPerfectas, perfectasObjetivo2, null, () => MultiplicadorTorbellino += desgastePerfectas2);
 
         // Línea 5: monedas ganadas en el agujero.
-        Anadir("monedas1", 5, "Gana " + monedasObjetivo1 + " monedas en el agujero", "+" + Pct(velocidadMonedas1) + " de velocidad",
-               () => monedasAgujero, monedasObjetivo1, null, () => MultiplicadorVelocidad += velocidadMonedas1);
-        Anadir("monedas2", 5, "Gana " + monedasObjetivo2 + " monedas en el agujero", "+" + Pct(velocidadMonedas2) + " de velocidad",
-               () => monedasAgujero, monedasObjetivo2, null, () => MultiplicadorVelocidad += velocidadMonedas2);
+        // (Sin recompensas de velocidad: la velocidad ya va con las botas.)
+        Anadir("monedas1", 5, "Gana " + monedasObjetivo1 + " monedas en el agujero", "+" + Pct(bonusMonedas1) + " de monedas por piedra",
+               () => monedasAgujero, monedasObjetivo1, null, () => BonusMonedas += bonusMonedas1);
+        Anadir("monedas2", 5, "Gana " + monedasObjetivo2 + " monedas en el agujero", "+" + Pct(bonusMonedas2) + " de monedas por piedra",
+               () => monedasAgujero, monedasObjetivo2, null, () => BonusMonedas += bonusMonedas2);
         Anadir("monedas3", 5, "Gana " + monedasObjetivo3 + " monedas en el agujero", "+" + Pct(bonusMonedas3) + " de monedas por piedra",
                () => monedasAgujero, monedasObjetivo3, null, () => BonusMonedas += bonusMonedas3);
 
         // Línea 6: compras en la tienda.
-        Anadir("compras1", 6, "Compra " + Unidades(comprasObjetivo1, "mejora", "mejoras"), "+" + Pct(patadaCompras1) + " de fuerza de patada",
-               () => compras, comprasObjetivo1, null, () => MultiplicadorPatada += patadaCompras1);
+        Anadir("compras1", 6, "Compra " + Unidades(comprasObjetivo1, "mejora", "mejoras"), "+" + Pct(patadaCompras1) + " de desgaste por patada",
+               () => compras, comprasObjetivo1, null, () => MultiplicadorDesgastePatada += patadaCompras1);
         Anadir("compras2", 6, "Compra " + Unidades(comprasObjetivo2, "mejora", "mejoras"), "+" + Pct(desgasteCompras2) + " de desgaste del torbellino",
                () => compras, comprasObjetivo2, null, () => MultiplicadorTorbellino += desgasteCompras2);
 
         // Línea 7: racha de patadas (RachaPiedra).
-        Anadir("racha3", 7, "Consigue una racha de patadas x3", "+" + Pct(patadaRachaX3) + " de fuerza de patada",
-               () => rachaMaxima >= 3 ? 1 : 0, 1, null, () => MultiplicadorPatada += patadaRachaX3);
+        Anadir("racha3", 7, "Consigue una racha de patadas x3", "+" + Pct(patadaRachaX3) + " de desgaste por patada",
+               () => rachaMaxima >= 3 ? 1 : 0, 1, null, () => MultiplicadorDesgastePatada += patadaRachaX3);
         Anadir("racha4", 7, "Consigue una racha de patadas x4", "+" + Pct(monedasRachaX4) + " de monedas por piedra",
                () => rachaMaxima >= 4 ? 1 : 0, 1, null, () => BonusMonedas += monedasRachaX4);
 
@@ -598,6 +608,7 @@ public class ObjetivosDemo : MonoBehaviour
     private void AlConseguirEsfera(DesgastePiedra piedra)
     {
         if (!progresoListo) return; // piedra restaurada al cargar, no una esfera nueva
+        if (misionPrincipalEsfera && !MisionEsferaHecha) misionEsferaActiva = true;
         esferas++;
         Comprobar();
     }
@@ -691,7 +702,15 @@ public class ObjetivosDemo : MonoBehaviour
     // =====================================================
 
     private bool LunaRota => luna != null && luna.FaseActual >= 2;
-    private bool PulsoComprado() => equipo != null && equipo.PulsoAireDesbloqueado();
+    // El pulso de aire está fuera de la demo (TiendaTrabajo.pulsoAireEnDemo): sus misiones no salen.
+    private bool PulsoComprado()
+    {
+        if (tiendaTrabajo == null) tiendaTrabajo = FindAnyObjectByType<TiendaTrabajo>(FindObjectsInactive.Include);
+        if (tiendaTrabajo != null && !tiendaTrabajo.pulsoAireEnDemo) return false;
+        return equipo != null && equipo.PulsoAireDesbloqueado();
+    }
+
+    private TiendaTrabajo tiendaTrabajo;
     private GameObject MisilSuelto => fisionador != null ? fisionador.PrimerMisilSuelto : null;
     private bool CargandoEsferas => fisionador != null && fisionador.Desbloqueado && !fisionador.Completado && MisilSuelto == null;
 
@@ -805,6 +824,38 @@ public class ObjetivosDemo : MonoBehaviour
     // =====================================================
 
     private string textoGuia = "";
+    private string cabeceraGuia = "";
+
+    // Misión principal de la esfera: se activa con la primera piedra al 90 % y termina al meter una en el Fisionador.
+    // Lo "hecho" se deduce del mundo (esferas dentro del Fisionador, misil fuera o cohete lanzado): no hace falta guardarlo.
+    private bool misionEsferaActiva;
+    private bool misionEsferaTerminada;
+    private DesgastePiedra esferaEnElMundo;
+    private float siguienteBusquedaEsfera;
+
+    private bool MisionEsferaHecha =>
+        misionEsferaTerminada || primerCohete || MisilSuelto != null || (fisionador != null && fisionador.EsferasActuales > 0);
+
+    // La esfera perfecta suelta más cercana a la cámara (null = ninguna).
+    private DesgastePiedra BuscarEsferaEnElMundo()
+    {
+        if (Time.unscaledTime < siguienteBusquedaEsfera &&
+            (esferaEnElMundo == null || (esferaEnElMundo.isActiveAndEnabled && esferaEnElMundo.EsEsferaPerfecta)))
+            return esferaEnElMundo;
+        siguienteBusquedaEsfera = Time.unscaledTime + 0.5f;
+
+        esferaEnElMundo = null;
+        Camera cam = Camera.main;
+        Vector3 desde = cam != null ? cam.transform.position : Vector3.zero;
+        float mejor = float.MaxValue;
+        foreach (DesgastePiedra d in FindObjectsByType<DesgastePiedra>(FindObjectsSortMode.None))
+        {
+            if (d == null || !d.isActiveAndEnabled || !d.EsEsferaPerfecta) continue;
+            float dist = (d.transform.position - desde).sqrMagnitude;
+            if (dist < mejor) { mejor = dist; esferaEnElMundo = d; }
+        }
+        return esferaEnElMundo;
+    }
     private float guiaDesde;
     private Transform marcaGuia;
     private GUIStyle estiloGuiaLED, estiloGuiaTexto;
@@ -841,11 +892,38 @@ public class ObjetivosDemo : MonoBehaviour
             }
         }
 
+        string cabecera = (BotroDice.Instancia != null ? BotroDice.Instancia.nombre : "BOTRO") + "  ·  OBJETIVO";
+
+        // Misión principal: llevar una esfera perfecta al Fisionador (si no hay guía del misil).
+        if (string.IsNullOrEmpty(texto) && misionEsferaActiva && !misionEsferaTerminada)
+        {
+            if (MisionEsferaHecha)
+            {
+                misionEsferaTerminada = true;
+                misionEsferaActiva = false;
+                if (progresoListo) HUDCasco.Aviso("MISIÓN PRINCIPAL CUMPLIDA", "Esfera perfecta en el Fisionador", true);
+            }
+            else
+            {
+                cabecera = "MISIÓN PRINCIPAL";
+                if (BuscarEsferaEnElMundo() != null && fisionador != null)
+                {
+                    texto = "Lleva la esfera perfecta (90 % o más) al Fisionador";
+                    destino = fisionador.transform;
+                }
+                else
+                {
+                    texto = "Pule una piedra hasta el 90 % o más y llévala al Fisionador";
+                }
+            }
+        }
+
         if (texto != textoGuia)
         {
             textoGuia = texto;
             guiaDesde = Time.unscaledTime;
         }
+        cabeceraGuia = cabecera;
         if (destino != marcaGuia)
         {
             QuitarMarcaGuia();
@@ -898,7 +976,7 @@ public class ObjetivosDemo : MonoBehaviour
         AimAssistVisual.EsquinasHUD(r, AimAssistVisual.ConAlfa(alto, aparicion), k);
 
         float m = 16f * k;
-        string cabecera = (BotroDice.Instancia != null ? BotroDice.Instancia.nombre : "BOTRO") + "  ·  OBJETIVO";
+        string cabecera = cabeceraGuia;
         AimAssistVisual.TextoNeon(estiloGuiaLED, new Rect(r.x + m, r.y + 6f * k, r.width - 2f * m, 16f * k), cabecera, 14f * k, TextAnchor.UpperLeft, AimAssistVisual.ConAlfa(alto, aparicion), 0.5f);
         AimAssistVisual.TextoNeon(estiloGuiaTexto, new Rect(r.x + m, r.y + 24f * k, r.width - 2f * m, altoTexto + 4f * k), textoGuia, 21f * k, TextAnchor.MiddleCenter, AimAssistVisual.ConAlfa(neon, aparicion), 0.3f);
     }
