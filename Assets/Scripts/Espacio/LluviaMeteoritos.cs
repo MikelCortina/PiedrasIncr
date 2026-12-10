@@ -131,6 +131,8 @@ public class LluviaMeteoritos : MonoBehaviour
     GameObject InstanciarYPrepararMeteorito(Vector3 posSpawn, float alturaCieloVisual, float alturaSueloVisual)
     {
         GameObject meteorito = Instantiate(prefabPiedra, posSpawn, Random.rotation);
+        // Marca de meteorito: el agujero la reconoce para los objetivos y el bonus de monedas (ObjetivosDemo).
+        if (meteorito.GetComponent<MarcaMeteorito>() == null) meteorito.AddComponent<MarcaMeteorito>();
 
         MeteoritoVisual visualMeteorito = meteorito.GetComponent<MeteoritoVisual>();
         if (visualMeteorito != null) visualMeteorito.ConfigurarAlturas(alturaCieloVisual, alturaSueloVisual);

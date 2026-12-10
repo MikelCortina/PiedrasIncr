@@ -6,6 +6,7 @@ using UnityEngine.EventSystems;
 /// Arma de pulso de aire: cada disparo lanza una explosión de aire en cono que empuja las piedras (y arañas)
 /// que tiene delante y empuja al jugador hacia atrás.
 /// - Moverse rápido: disparar hacia atrás o al suelo te impulsa (en el aire, como mucho pulsosEnAireMax veces).
+/// - Cooldown entre disparos, con un aro en la mirilla que se va llenando.
 /// - Llevar piedras a distancia: las piedras empujadas se desgastan menos que a patadas (RachaPiedra.desgastePulso).
 /// La equipa GestorEquipamiento (tecla 5) y se compra en la tienda del ATM.
 /// Sin modelo asignado, crea uno provisional delante de la cámara.
@@ -24,8 +25,8 @@ public class HerramientaPulsoAire : MonoBehaviour
 
     [Header("Disparo")]
     public KeyCode teclaDisparo = KeyCode.Mouse0;
-    [Tooltip("Segundos entre disparos.")]
-    [Min(0.05f)] public float tiempoRecarga = 0.55f;
+    [Tooltip("Cooldown: segundos de espera entre un disparo y el siguiente.")]
+    [Min(0.05f)] public float cooldown = 1.5f;
     [Tooltip("Monedas que gasta cada disparo (0 = gratis).")]
     [Min(0)] public int costeMonedas = 0;
     [Tooltip("Vacío = se busca sola (solo hace falta si el disparo cuesta monedas).")]
@@ -59,6 +60,15 @@ public class HerramientaPulsoAire : MonoBehaviour
     [Tooltip("Vacío = se busca solo.")]
     public MovimientoPersonaje movimiento;
 
+    [Header("Indicador de cooldown")]
+    [Tooltip("Aro alrededor de la mirilla que se va llenando mientras el arma recarga.")]
+    public bool mostrarIndicador = true;
+    [Tooltip("Diámetro del aro en píxeles (a 1080p).")]
+    [Min(8f)] public float tamanoIndicador = 54f;
+    public Color colorIndicador = new Color(0.55f, 0.95f, 1f, 0.9f);
+    [Tooltip("Sonido corto cuando el arma vuelve a estar lista, y 'clic' si disparas antes de tiempo.")]
+    public bool sonidosCooldown = true;
+
     [Header("Efectos")]
     [Tooltip("Opcional: sonido del disparo (vacío = uno generado).")]
     public AudioClip sonidoDisparo;
@@ -71,9 +81,12 @@ public class HerramientaPulsoAire : MonoBehaviour
     public static event System.Action<int> OnPulso;
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-    private static void ReiniciarEstaticos() { OnPulso = null; texturaSoplo = null; materialSoplo = null; }
+    private static void ReiniciarEstaticos() { OnPulso = null; texturaSoplo = null; materialSoplo = null; spriteAro = null; }
 
     public float RecargaRestante => Mathf.Max(0f, siguienteDisparo - Time.time);
+    /// <summary>0 = recién disparada, 1 = lista para disparar.</summary>
+    public float Carga => cooldown <= 0f ? 1f : 1f - Mathf.Clamp01(RecargaRestante / cooldown);
+    public bool Lista => RecargaRestante <= 0f;
 
     private float siguienteDisparo;
     private int pulsosEnAire;
@@ -81,6 +94,14 @@ public class HerramientaPulsoAire : MonoBehaviour
     private Vector3 posicionBaseModelo;
     private float animRetroceso;
     private bool modeloProvisional;
+    private Material materialNeon;
+    private bool listaAntes = true;
+    private float destelloListo;
+    private float ultimoClicVacio = -999f;
+
+    private Canvas lienzoIndicador;
+    private UnityEngine.UI.Image aroFondo, aroCarga;
+    private static Sprite spriteAro;
 
     private ParticleSystem soplo;
     private LineRenderer anillo;
@@ -125,13 +146,23 @@ public class HerramientaPulsoAire : MonoBehaviour
 
         AnimarModelo();
         AnimarAnillo();
+        ActualizarCooldown();
 
         if (!equipada || Time.timeScale <= 0f) return;
         if (!Input.GetKeyDown(teclaDisparo)) return;
         if (GolpeadorCentroPantalla.ClicReservadoParaDiana) return;
         if (Cursor.visible && Cursor.lockState != CursorLockMode.Locked) return; // hay un menú abierto
         if (EventSystem.current != null && EventSystem.current.IsPointerOverGameObject() && Cursor.lockState != CursorLockMode.Locked) return;
-        if (Time.time < siguienteDisparo) return;
+        if (Time.time < siguienteDisparo)
+        {
+            // Aún en cooldown: "clic" en vacío (como mucho uno cada 0,2 s).
+            if (sonidosCooldown && Time.time - ultimoClicVacio > 0.2f)
+            {
+                ultimoClicVacio = Time.time;
+                SonidoProcedural.Reproducir(SonidoProcedural.ClicVacio(), volumen * 0.6f);
+            }
+            return;
+        }
 
         if (costeMonedas > 0)
         {
@@ -144,7 +175,109 @@ public class HerramientaPulsoAire : MonoBehaviour
         }
 
         Disparar();
-        siguienteDisparo = Time.time + tiempoRecarga;
+        siguienteDisparo = Time.time + cooldown;
+        listaAntes = false;
+    }
+
+    // =====================================================
+    // COOLDOWN: aro en la mirilla, neón del arma y aviso de "lista"
+    // =====================================================
+
+    private void ActualizarCooldown()
+    {
+        bool lista = Lista;
+        if (lista && !listaAntes)
+        {
+            destelloListo = 1f;
+            if (equipada && sonidosCooldown) SonidoProcedural.Reproducir(SonidoProcedural.Lista(), volumen * 0.5f);
+        }
+        listaAntes = lista;
+        destelloListo = Mathf.MoveTowards(destelloListo, 0f, Time.deltaTime * 3f);
+
+        float carga = Carga;
+
+        // Neón del modelo provisional: apagado al disparar, se enciende al recargar y destella al estar listo.
+        if (materialNeon != null)
+            materialNeon.SetColor("_EmissionColor", colorNeon * (Mathf.Lerp(0.15f, 2.5f, carga * carga) + destelloListo * 3f));
+
+        ActualizarIndicador(carga);
+    }
+
+    private void ActualizarIndicador(float carga)
+    {
+        bool visible = mostrarIndicador && equipada && Time.timeScale > 0f && (carga < 1f || destelloListo > 0f);
+        if (!visible)
+        {
+            if (lienzoIndicador != null && lienzoIndicador.enabled) lienzoIndicador.enabled = false;
+            return;
+        }
+
+        if (lienzoIndicador == null) CrearIndicador();
+        if (!lienzoIndicador.enabled) lienzoIndicador.enabled = true;
+
+        aroCarga.fillAmount = carga;
+        float escala = 1f + 0.35f * destelloListo;
+        Color c = carga < 1f ? colorIndicador : Color.Lerp(colorIndicador, Color.white, destelloListo);
+        c.a = carga < 1f ? colorIndicador.a : colorIndicador.a * destelloListo;
+        aroCarga.color = c;
+        aroCarga.rectTransform.localScale = Vector3.one * escala;
+        aroFondo.color = new Color(0f, 0f, 0f, carga < 1f ? 0.35f : 0f);
+    }
+
+    private void CrearIndicador()
+    {
+        GameObject go = new GameObject("PulsoAire_Cooldown");
+        go.transform.SetParent(transform, false);
+        lienzoIndicador = go.AddComponent<Canvas>();
+        lienzoIndicador.renderMode = RenderMode.ScreenSpaceOverlay;
+        lienzoIndicador.sortingOrder = 500;
+        UnityEngine.UI.CanvasScaler escalador = go.AddComponent<UnityEngine.UI.CanvasScaler>();
+        escalador.uiScaleMode = UnityEngine.UI.CanvasScaler.ScaleMode.ScaleWithScreenSize;
+        escalador.referenceResolution = new Vector2(1920f, 1080f);
+        escalador.matchWidthOrHeight = 1f;
+
+        aroFondo = CrearAro(go.transform, "Fondo");
+        aroFondo.type = UnityEngine.UI.Image.Type.Simple;
+        aroCarga = CrearAro(go.transform, "Carga");
+        aroCarga.type = UnityEngine.UI.Image.Type.Filled;
+        aroCarga.fillMethod = UnityEngine.UI.Image.FillMethod.Radial360;
+        aroCarga.fillOrigin = (int)UnityEngine.UI.Image.Origin360.Top;
+        aroCarga.fillClockwise = true;
+    }
+
+    private UnityEngine.UI.Image CrearAro(Transform padre, string nombre)
+    {
+        GameObject go = new GameObject(nombre);
+        go.transform.SetParent(padre, false);
+        UnityEngine.UI.Image img = go.AddComponent<UnityEngine.UI.Image>();
+        img.sprite = SpriteAro();
+        img.raycastTarget = false;
+        RectTransform r = img.rectTransform;
+        r.anchorMin = r.anchorMax = r.pivot = new Vector2(0.5f, 0.5f);
+        r.anchoredPosition = Vector2.zero;
+        r.sizeDelta = Vector2.one * tamanoIndicador;
+        return img;
+    }
+
+    private static Sprite SpriteAro()
+    {
+        if (spriteAro != null) return spriteAro;
+        const int lado = 128;
+        Texture2D tex = new Texture2D(lado, lado, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp, name = "PulsoAire_Aro" };
+        for (int y = 0; y < lado; y++)
+        {
+            for (int x = 0; x < lado; x++)
+            {
+                float dx = (x + 0.5f) / lado * 2f - 1f, dy = (y + 0.5f) / lado * 2f - 1f;
+                float d = Mathf.Sqrt(dx * dx + dy * dy);
+                // Aro de grosor ~10 % del radio, con borde suave.
+                float a = Mathf.Clamp01(1f - Mathf.Abs(d - 0.88f) / 0.1f);
+                tex.SetPixel(x, y, new Color(1f, 1f, 1f, Mathf.SmoothStep(0f, 1f, a)));
+            }
+        }
+        tex.Apply();
+        spriteAro = Sprite.Create(tex, new Rect(0, 0, lado, lado), new Vector2(0.5f, 0.5f));
+        return spriteAro;
     }
 
     // =====================================================
@@ -317,6 +450,7 @@ public class HerramientaPulsoAire : MonoBehaviour
 
         Material cuerpo = MaterialSimple(new Color(0.16f, 0.17f, 0.2f), Color.black);
         Material neon = MaterialSimple(colorNeon * 0.4f, colorNeon * 2.5f);
+        materialNeon = neon;
 
         Pieza(raiz, PrimitiveType.Cylinder, new Vector3(0f, 0f, 0.12f), new Vector3(0.085f, 0.2f, 0.085f), new Vector3(90f, 0f, 0f), cuerpo);  // cañón
         Pieza(raiz, PrimitiveType.Cylinder, new Vector3(0f, 0f, 0.33f), new Vector3(0.15f, 0.02f, 0.15f), new Vector3(90f, 0f, 0f), neon);    // aro de la boca
@@ -514,6 +648,7 @@ public class HerramientaPulsoAire : MonoBehaviour
     {
         if (anillo != null) anillo.enabled = false;
         tAnillo = -1f;
+        if (lienzoIndicador != null) lienzoIndicador.enabled = false;
     }
 
     private void OnDestroy()

@@ -402,6 +402,8 @@ public static class SonidoProcedural
     private static AudioClip[] subir;
     private static AudioClip perder;
     private static AudioClip pulso;
+    private static AudioClip clicVacio;
+    private static AudioClip lista;
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
     private static void Reiniciar() { fuente = null; }
@@ -487,6 +489,45 @@ public static class SonidoProcedural
         }
         pulso = Crear("PulsoAire", d);
         return pulso;
+    }
+
+    /// <summary>"Clic" seco de gatillo en vacío (arma aún en cooldown).</summary>
+    public static AudioClip ClicVacio()
+    {
+        if (clicVacio != null) return clicVacio;
+        float duracion = 0.06f;
+        float[] d = new float[Mathf.CeilToInt(Frecuencia * duracion)];
+        System.Random azar = new System.Random(3);
+        float fase = 0f;
+        for (int i = 0; i < d.Length; i++)
+        {
+            float t = i / (float)Frecuencia;
+            fase += 2f * Mathf.PI * 1800f / Frecuencia;
+            float ruido = (float)(azar.NextDouble() * 2.0 - 1.0);
+            d[i] = (Mathf.Sin(fase) * 0.5f + ruido * 0.5f) * Mathf.Exp(-t * 90f) * 0.7f;
+        }
+        clicVacio = Crear("ClicVacio", d);
+        return clicVacio;
+    }
+
+    /// <summary>Doble "pip" corto: el arma vuelve a estar lista.</summary>
+    public static AudioClip Lista()
+    {
+        if (lista != null) return lista;
+        float duracion = 0.16f;
+        float[] d = new float[Mathf.CeilToInt(Frecuencia * duracion)];
+        float fase = 0f;
+        for (int i = 0; i < d.Length; i++)
+        {
+            float t = i / (float)Frecuencia;
+            bool segundo = t >= 0.07f;
+            float tLocal = segundo ? t - 0.07f : t;
+            fase += 2f * Mathf.PI * (segundo ? 1320f : 990f) / Frecuencia;
+            float env = Mathf.Clamp01(tLocal / 0.004f) * Mathf.Exp(-tLocal * 45f);
+            d[i] = Mathf.Sin(fase) * env * 0.45f;
+        }
+        lista = Crear("PulsoLista", d);
+        return lista;
     }
 
     private static AudioClip Crear(string nombre, float[] datos)

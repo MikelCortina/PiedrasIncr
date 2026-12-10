@@ -45,6 +45,8 @@ public class Fisionador : MonoBehaviour
     public GameObject[] objetosDesbloqueado;
     [Tooltip("Aviso en pantalla al acercarse: [E] Comprar Fisionador (300 monedas)")]
     public TMP_Text textoAvisoCompra;
+    [Tooltip("Desmarcado: no sale el cartel del precio ni se puede comprar con monedas (se desbloquea con la primera esfera perfecta, ObjetivosDemo).")]
+    public bool mostrarPrecio = false;
     [Tooltip("Desmarcado: el cartel LED flotante (FISSION / LOCKED) no se ve hasta comprar la máquina.")]
     public bool mostrarPanelBloqueado = false;
     public ParticleSystem[] particulasDesbloqueo;
@@ -174,8 +176,25 @@ public class Fisionador : MonoBehaviour
     {
         get
         {
-            // Lo que diga la matriz de economía (MisilGrande); sin esa fila, el respaldo de aquí.
-            return Mathf.Max(1, ProveedorEconomia.Actual.CosteOPorDefecto(EconomiaDemo.Ids.MisilGrande, 1, esferasParaMisilRespaldo));
+            // Lo que diga la matriz de economía (MisilGrande) para el misil que toca: el 1º cuesta 3 esferas
+            // (cohete tutorial) y el 2º, 8 (el final). Sin esa fila, el respaldo de aquí.
+            return Mathf.Max(1, ProveedorEconomia.Actual.CosteOPorDefecto(EconomiaDemo.Ids.MisilGrande, NumeroMisilSiguiente, esferasParaMisilRespaldo));
+        }
+    }
+
+    // Misiles ya hechos: los expulsados en esta sesión o, al cargar partida, los lanzados (fase de la luna) + los que siguen sueltos.
+    private int misilesExpulsados;
+    private GestorFasesLunares lunaParaMisiles;
+
+    /// <summary>Número del próximo misil (1, 2...), limitado a los niveles de MisilGrande en la economía.</summary>
+    public int NumeroMisilSiguiente
+    {
+        get
+        {
+            if (lunaParaMisiles == null) lunaParaMisiles = FindAnyObjectByType<GestorFasesLunares>();
+            int hechos = Mathf.Max(misilesExpulsados, (lunaParaMisiles != null ? lunaParaMisiles.FaseActual : 0) + MisilesPendientes);
+            int maximo = Mathf.Max(1, ProveedorEconomia.Actual.NivelesMax(EconomiaDemo.Ids.MisilGrande));
+            return Mathf.Clamp(hechos + 1, 1, maximo);
         }
     }
 
@@ -355,7 +374,7 @@ public class Fisionador : MonoBehaviour
 
     private void ManejarCompra()
     {
-        bool mostrarAviso = compraConTecla && !desbloqueado && JugadorCerca();
+        bool mostrarAviso = mostrarPrecio && compraConTecla && !desbloqueado && JugadorCerca();
 
         if (textoAvisoCompra != null)
         {
@@ -525,6 +544,7 @@ public class Fisionador : MonoBehaviour
     private void ExpulsarMisil()
     {
         int esferasGastadas = EsferasNecesarias;
+        int numeroMisil = NumeroMisilSiguiente;
         GameObject prefab = PrefabMisil;
 
         if (prefab != null && puntoExpulsion != null)
@@ -539,7 +559,8 @@ public class Fisionador : MonoBehaviour
         }
 
         if (!string.IsNullOrEmpty(sonidoMisil)) AudioManager.Play(sonidoMisil, transform.position);
-        EventosEconomia.NotificarCompra(EconomiaDemo.Ids.MisilGrande, 1, esferasGastadas);
+        EventosEconomia.NotificarCompra(EconomiaDemo.Ids.MisilGrande, numeroMisil, esferasGastadas);
+        misilesExpulsados = Mathf.Max(misilesExpulsados, numeroMisil);
 
         piedrasActuales = 0;
         misilHasta = Time.unscaledTime + 4f;
@@ -564,7 +585,7 @@ public class Fisionador : MonoBehaviour
 
         if (!desbloqueado)
         {
-            contador = "FISIONADOR\n" + PrecioDesbloqueo + " monedas";
+            contador = mostrarPrecio ? "FISIONADOR\n" + PrecioDesbloqueo + " monedas" : "FISIONADOR\nBLOQUEADO";
             estado = "LOCKED";
         }
         else if (completado)
@@ -651,6 +672,15 @@ public class Fisionador : MonoBehaviour
             segmentos = 20;
             estado = tengo >= precio ? listo : Color.Lerp(bajo, medio, progreso);
             textoEstado = tengo >= precio ? "[" + teclaComprar + "] UNLOCK" : "COINS REQUIRED";
+            if (!mostrarPrecio)
+            {
+                progreso = 0f;
+                cifras = "--";
+                fondoCifras = "88";
+                sufijo = "";
+                estado = bajo;
+                textoEstado = "PERFECT SPHERE REQUIRED";
+            }
         }
         else if (completado)
         {

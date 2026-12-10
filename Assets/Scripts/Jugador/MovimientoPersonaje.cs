@@ -24,8 +24,19 @@ public class MovimientoPersonaje : MonoBehaviour
 
     public int NivelBotas => nivelBotas;
 
+    [Tooltip("Si está activo, las botas dan solo un poquito de velocidad por nivel y, sobre todo, más fuerza de patada (ignora la lista de multiplicadores).")]
+    public bool botasDePatada = true;
+    [Tooltip("Velocidad extra por nivel de botas cuando 'botasDePatada' está activo (0.04 = +4 %).")]
+    [Min(0f)] public float velocidadPorNivelBotas = 0.04f;
+    [Tooltip("Fuerza de patada extra por nivel de botas (0.2 = +20 %).")]
+    [Min(0f)] public float fuerzaPatadaPorNivelBotas = 0.2f;
+
+    /// <summary>Multiplicador de fuerza de patada que dan las botas.</summary>
+    public float MultiplicadorPatadaBotas =>
+        1f + fuerzaPatadaPorNivelBotas * Mathf.Max(0, nivelBotas);
+
     public float VelocidadActual =>
-        velocidad * ObtenerMultiplicadorBotas();
+        velocidad * ObtenerMultiplicadorBotas() * ObjetivosDemo.MultiplicadorVelocidad; // + recompensas de objetivos
 
     [Header("Jetpack")]
     [SerializeField, Min(0)]
@@ -304,6 +315,9 @@ public class MovimientoPersonaje : MonoBehaviour
 
     public float ObtenerMultiplicadorBotas()
     {
+        if (botasDePatada)
+            return 1f + velocidadPorNivelBotas * Mathf.Max(0, nivelBotas);
+
         if (multiplicadoresBotas == null ||
             multiplicadoresBotas.Length == 0)
             return 1f;
@@ -331,7 +345,8 @@ public class MovimientoPersonaje : MonoBehaviour
 
         LogJuego.Info(
             "Botas nivel " + nivelBotas +
-            " - Velocidad: " + VelocidadActual
+            " - Velocidad: " + VelocidadActual +
+            " - Patada x" + MultiplicadorPatadaBotas
         );
 
         return true;
