@@ -68,6 +68,15 @@ public class TiendaHolografica : MonoBehaviour
     public string nombreBotas = "Botas";
     public string nombreJetpack = "Jetpack";
     public string nombrePulsoAire = "Pulso de aire";
+
+    [Header("Descripción (sale abajo al pasar el ratón por la tarjeta)")]
+    public string descripcionFusil = "Dispara monedas lejos: paga construcciones a distancia";
+    public string descripcionTorbellino = "Arrastra muchas piedras a la vez; cada nivel las desgasta más rápido";
+    public string descripcionIman = "Atrae las monedas que hay cerca";
+    public string descripcionMartillo = "Golpea las piedras para darles forma";
+    public string descripcionBotas = "Más fuerza en cada patada y un poco más de velocidad";
+    public string descripcionJetpack = "Vuela y sube a sitios altos";
+    public string descripcionPulsoAire = "Empuja piedras de lejos y te lanza hacia atrás (dispara al suelo para saltar)";
     [Tooltip("Botones pequeños del Torbellino (solo salen si sus mejoras van por separado).")]
     public string nombreMejoraAlcance = "ALCANCE";
     public string nombreMejoraMovilidad = "MOVILIDAD";
@@ -608,6 +617,35 @@ public class TiendaHolografica : MonoBehaviour
     private string Precio(int monedas)
     {
         return (plantillaPrecio ?? "").Replace("{precio}", monedas.ToString()).Replace("{moneda}", nombreMoneda);
+    }
+
+    private string DescripcionArticulo(TiendaTrabajo.Articulo a)
+    {
+        switch (a)
+        {
+            case TiendaTrabajo.Articulo.Fusil: return descripcionFusil;
+            case TiendaTrabajo.Articulo.Torbellino: return descripcionTorbellino;
+            case TiendaTrabajo.Articulo.Iman: return descripcionIman;
+            case TiendaTrabajo.Articulo.Martillo: return descripcionMartillo;
+            case TiendaTrabajo.Articulo.Botas: return descripcionBotas;
+            case TiendaTrabajo.Articulo.Jetpack: return descripcionJetpack;
+            case TiendaTrabajo.Articulo.PulsoAire: return descripcionPulsoAire;
+            default: return null;
+        }
+    }
+
+    // Al pasar el ratón por una tarjeta, la línea de ayuda de abajo dice para qué sirve.
+    private Color colorAyudaBase;
+    private bool colorAyudaGuardado;
+
+    private void MostrarDescripcion(Tarjeta t, bool mostrar)
+    {
+        if (etiquetaAyuda == null) return;
+        if (!colorAyudaGuardado) { colorAyudaBase = etiquetaAyuda.color; colorAyudaGuardado = true; }
+        string descripcion = mostrar ? DescripcionArticulo(t.principal) : null;
+        bool hay = !string.IsNullOrEmpty(descripcion);
+        PonerTexto(etiquetaAyuda, hay ? (t.nombre ?? "").ToUpperInvariant() + "  ·  " + descripcion : TextoAyudaFinal);
+        etiquetaAyuda.color = hay ? ConAlfa(colorAyudaBase, 1f) : colorAyudaBase;
     }
 
     private string NombreArticulo(TiendaTrabajo.Articulo a)
@@ -1213,7 +1251,9 @@ public class TiendaHolografica : MonoBehaviour
         {
             if (!EnlazarTarjeta(tarjetas[i]))
             {
-                ConstruirTarjeta(tarjetas[i], i, panel);
+                // Copia de una tarjeta que ya esté en la escena (mismo aspecto que las demás); si no hay, se crea de cero.
+                if (!CopiarTarjetaDeLaEscena(tarjetas[i], i))
+                    ConstruirTarjeta(tarjetas[i], i, panel);
                 if (EnlazarTarjeta(tarjetas[i])) continue;
                 Transform creada = BuscarTransform(panel, NombreTarjeta(tarjetas[i].principal));
                 if (creada != null) Destroy(creada.gameObject);
@@ -1403,6 +1443,27 @@ public class TiendaHolografica : MonoBehaviour
         }
     }
 
+    // Duplica una tarjeta sencilla de la escena (sin botones extra) para un objeto nuevo de la tienda.
+    private bool CopiarTarjetaDeLaEscena(Tarjeta t, int indice)
+    {
+        if (panel == null) return false;
+        Transform plantilla = null;
+        foreach (Tarjeta otra in tarjetas)
+        {
+            if (otra == t || otra.extras != null) continue;
+            plantilla = BuscarTransform(panel, NombreTarjeta(otra.principal));
+            if (plantilla != null) break;
+        }
+        if (plantilla == null) return false;
+
+        GameObject copia = Instantiate(plantilla.gameObject, plantilla.parent);
+        copia.name = NombreTarjeta(t.principal);
+        copia.SetActive(true);
+        RectTransform rt = copia.GetComponent<RectTransform>();
+        if (rt != null) rt.anchoredPosition = PosicionTarjeta(indice);
+        return true;
+    }
+
     private bool EnlazarTarjeta(Tarjeta t)
     {
         t.raiz = Buscar<RectTransform>(panel, NombreTarjeta(t.principal));
@@ -1438,6 +1499,15 @@ public class TiendaHolografica : MonoBehaviour
         t.fondoBoton = t.boton != null ? t.boton.GetComponent<Image>() : null;
         t.etiquetaBoton = t.boton != null ? t.boton.GetComponentInChildren<TextMeshProUGUI>(true) : null;
         if (t.boton != null) t.boton.onClick.AddListener(() => AlPulsar(t, ArticuloActual(t)));
+
+        EventTrigger disparador = t.raiz.GetComponent<EventTrigger>();
+        if (disparador == null) disparador = t.raiz.gameObject.AddComponent<EventTrigger>();
+        EventTrigger.Entry entrar = new EventTrigger.Entry { eventID = EventTriggerType.PointerEnter };
+        entrar.callback.AddListener(_ => MostrarDescripcion(t, true));
+        EventTrigger.Entry salir = new EventTrigger.Entry { eventID = EventTriggerType.PointerExit };
+        salir.callback.AddListener(_ => MostrarDescripcion(t, false));
+        disparador.triggers.Add(entrar);
+        disparador.triggers.Add(salir);
 
         // Botones pequeños (Torbellino). Si falta alguno en el panel, no se usan.
         Button[] extrasEncontrados = new Button[2];
@@ -1562,7 +1632,7 @@ public class TiendaHolografica : MonoBehaviour
             Transform actual = pendientes.Dequeue();
             foreach (Transform hijo in actual)
             {
-                if (hijo.name == nombre) return hijo;
+                if (hijo.name == nombre || hijo.name.Trim() == nombre) return hijo; // sin fallar por un espacio de más en el nombre
                 pendientes.Enqueue(hijo);
             }
         }

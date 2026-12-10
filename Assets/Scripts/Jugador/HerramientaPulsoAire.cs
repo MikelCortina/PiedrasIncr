@@ -92,7 +92,10 @@ public class HerramientaPulsoAire : MonoBehaviour
 
     public float RecargaRestante => Mathf.Max(0f, siguienteDisparo - Time.time);
     /// <summary>0 = recién disparada, 1 = lista para disparar.</summary>
-    public float Carga => cooldown <= 0f ? 1f : 1f - Mathf.Clamp01(RecargaRestante / cooldown);
+    public float Carga => CooldownReal <= 0f ? 1f : 1f - Mathf.Clamp01(RecargaRestante / CooldownReal);
+
+    // Tiempo entre disparos con la mejora de los objetivos (ObjetivosDemo).
+    private float CooldownReal => cooldown * ObjetivosDemo.MultiplicadorRecargaPulso;
     public bool Lista => RecargaRestante <= 0f;
 
     private float siguienteDisparo;
@@ -184,7 +187,7 @@ public class HerramientaPulsoAire : MonoBehaviour
         }
 
         Disparar();
-        siguienteDisparo = Time.time + cooldown;
+        siguienteDisparo = Time.time + CooldownReal;
         listaAntes = false;
     }
 
@@ -354,7 +357,7 @@ public class HerramientaPulsoAire : MonoBehaviour
             Vector3 direccion = Vector3.Lerp(adelante, hacia.normalized, 0.5f);
             direccion = new Vector3(direccion.x, 0f, direccion.z).normalized + Vector3.up * elevacion;
             if (adelante.y < -0.3f) direccion = (direccion + adelante).normalized; // disparando hacia abajo: la aplasta y la escupe
-            rb.AddForce(direccion.normalized * fuerzaPiedras * caida, ForceMode.Impulse);
+            rb.AddForce(direccion.normalized * fuerzaPiedras * ObjetivosDemo.MultiplicadorFuerzaPulso * caida, ForceMode.Impulse); // + recompensas de objetivos
             rb.AddTorque(Random.insideUnitSphere * 2f, ForceMode.Impulse);
             empujadas++;
         }

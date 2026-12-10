@@ -120,6 +120,7 @@ public class HUDCasco : MonoBehaviour
     {
         public string titulo;
         public string detalle;
+        public bool celebrar; // objetivo cumplido: sonido y destello
     }
 
     private static readonly Queue<AvisoPendiente> avisos = new Queue<AvisoPendiente>();
@@ -127,8 +128,62 @@ public class HUDCasco : MonoBehaviour
     /// <summary>Aviso que aparece arriba en el centro y se desvanece (p. ej. "OBJETIVO CUMPLIDO" + la recompensa).</summary>
     public static void Aviso(string titulo, string detalle = null)
     {
+        Aviso(titulo, detalle, false);
+    }
+
+    /// <summary>Igual, y con 'celebrar' suena un acorde y el aviso destella (objetivo cumplido).</summary>
+    public static void Aviso(string titulo, string detalle, bool celebrar)
+    {
         if (avisos.Count >= 6) avisos.Dequeue(); // que no se acumulen sin fin
-        avisos.Enqueue(new AvisoPendiente { titulo = titulo, detalle = detalle });
+        avisos.Enqueue(new AvisoPendiente { titulo = titulo, detalle = detalle, celebrar = celebrar });
+    }
+
+    [Header("Sonido al cumplir un objetivo")]
+    [Tooltip("Vacío = un acorde corto generado.")]
+    public AudioClip sonidoObjetivo;
+    [Range(0f, 1f)] public float volumenObjetivo = 0.45f;
+
+    private AudioSource fuenteAvisos;
+    private static AudioClip acordeGenerado;
+    private float destelloAviso;
+
+    private void SonarObjetivo()
+    {
+        if (fuenteAvisos == null)
+        {
+            fuenteAvisos = gameObject.AddComponent<AudioSource>();
+            fuenteAvisos.playOnAwake = false;
+            fuenteAvisos.spatialBlend = 0f;
+            fuenteAvisos.ignoreListenerPause = true;
+        }
+        AudioClip clip = sonidoObjetivo != null ? sonidoObjetivo : AcordeObjetivo();
+        if (clip != null) fuenteAvisos.PlayOneShot(clip, volumenObjetivo);
+    }
+
+    // Tres notas que suben (do-mi-sol), con un poco de brillo de sintetizador.
+    private static AudioClip AcordeObjetivo()
+    {
+        if (acordeGenerado != null) return acordeGenerado;
+        const int frecuencia = 44100;
+        float[] notas = { 523.25f, 659.25f, 783.99f, 1046.5f };
+        float paso = 0.075f, duracionNota = 0.45f;
+        int muestras = Mathf.CeilToInt((paso * (notas.Length - 1) + duracionNota) * frecuencia);
+        float[] datos = new float[muestras];
+        for (int n = 0; n < notas.Length; n++)
+        {
+            int inicio = Mathf.RoundToInt(n * paso * frecuencia);
+            int largo = Mathf.RoundToInt(duracionNota * frecuencia);
+            for (int i = 0; i < largo && inicio + i < muestras; i++)
+            {
+                float t = i / (float)frecuencia;
+                float envolvente = Mathf.Min(1f, t / 0.008f) * Mathf.Exp(-t * 7f);
+                float onda = Mathf.Sin(2f * Mathf.PI * notas[n] * t) + 0.3f * Mathf.Sin(4f * Mathf.PI * notas[n] * t);
+                datos[inicio + i] += onda * envolvente * 0.22f;
+            }
+        }
+        acordeGenerado = AudioClip.Create("AcordeObjetivo", muestras, 1, frecuencia, false);
+        acordeGenerado.SetData(datos, 0);
+        return acordeGenerado;
     }
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
@@ -221,6 +276,7 @@ public class HUDCasco : MonoBehaviour
     private float alfa;
     private bool encendidoHecho;
     private float glitch;
+    private Color colorTituloAviso = new Color(0f, 0f, 0f, 0f);
     private float siguienteCorte;
     private int monedasReales;
     private float monedasMostradas;
@@ -918,7 +974,7 @@ public class HUDCasco : MonoBehaviour
 
         objetivos.ObjetivosActivos(objetivosActivos);
         System.Text.StringBuilder sb = new System.Text.StringBuilder();
-        foreach (ObjetivosDemo.Objetivo o in objetivosActivos) sb.Append(o.id).Append(':').Append(o.Progreso).Append(';');
+        foreach (ObjetivosDemo.Objetivo o in objetivosActivos) sb.Append(o.id).Append(':').Append(o.Progreso).Append('/').Append(o.meta).Append(o.texto).Append(';');
         string firma = sb.ToString();
         if (firma == firmaObjetivos) return;
         firmaObjetivos = firma;
@@ -964,7 +1020,9 @@ public class HUDCasco : MonoBehaviour
             tituloAviso.text = Mayus(a.titulo ?? "");
             detalleAviso.text = Mayus(a.detalle ?? "");
             tiempoAviso = 0f;
-            glitch = Mathf.Max(glitch, 0.3f);
+            glitch = Mathf.Max(glitch, a.celebrar ? 0.6f : 0.3f);
+            destelloAviso = a.celebrar ? 1f : 0f;
+            if (a.celebrar) SonarObjetivo();
         }
 
         tiempoAviso += dt;
@@ -973,8 +1031,16 @@ public class HUDCasco : MonoBehaviour
         float alfaAviso = tiempoAviso < entrada ? tiempoAviso / entrada
                         : tiempoAviso > total - salida ? Mathf.Clamp01((total - tiempoAviso) / salida) : 1f;
         grupo.alpha = alfaAviso;
-        float escala = 1f + 0.08f * (1f - Mathf.Clamp01(tiempoAviso / entrada));
+        float escala = 1f + (destelloAviso > 0f ? 0.22f : 0.08f) * (1f - Mathf.Clamp01(tiempoAviso / entrada));
         grupoAviso.localScale = Vector3.one * escala;
+
+        // Destello: el título se pone blanco un momento y vuelve a su color.
+        if (destelloAviso > 0f)
+        {
+            destelloAviso = Mathf.MoveTowards(destelloAviso, 0f, dt * 1.6f);
+            if (colorTituloAviso.a <= 0f) colorTituloAviso = tituloAviso.color;
+            tituloAviso.color = Color.Lerp(colorTituloAviso, Color.white, destelloAviso);
+        }
 
         if (tiempoAviso >= total)
         {

@@ -95,6 +95,15 @@ public class Fisionador : MonoBehaviour
     public float distanciaMaximaContador = 0f;
     [Tooltip("Vacío = la fuente del juego (TemaUINeon).")]
     public Font fuenteContador;
+    [Tooltip("El panel solo sale mientras miras la máquina (o su panel). Desmarcado: siempre a la vista.")]
+    public bool contadorSoloAlMirar = true;
+    [Tooltip("Grados de margen alrededor de la máquina: la mira tiene que estar sobre ella o casi.")]
+    [Range(0f, 15f)] public float margenMirarContador = 2.5f;
+
+    private Bounds limitesVisibles;
+    private bool limitesCalculados;
+
+    private float aparicionContador; // 0 = escondido, 1 = a la vista (sale y se va encogiendo)
 
     [Header("Misil grande")]
     [Tooltip("MisilNuclear.prefab (Modelos/Fisionador). Tag 'Misil' para poder cogerlo y cargarlo.")]
@@ -208,6 +217,16 @@ public class Fisionador : MonoBehaviour
     // Misiles expulsados que el jugador aún no ha cargado en el lanzador (el cargador los destruye).
     private readonly List<GameObject> misilesSueltos = new List<GameObject>();
 
+    /// <summary>Un misil grande que sigue en el mundo sin lanzar (null = ninguno). Lo usa la guía del lanzamisiles.</summary>
+    public GameObject PrimerMisilSuelto
+    {
+        get
+        {
+            misilesSueltos.RemoveAll(m => m == null);
+            return misilesSueltos.Count > 0 ? misilesSueltos[0] : null;
+        }
+    }
+
     /// <summary>Misiles grandes que siguen en el mundo sin lanzar (para el guardado).</summary>
     public int MisilesPendientes
     {
@@ -267,6 +286,7 @@ public class Fisionador : MonoBehaviour
     {
         ManejarCompra();
         popContador = Mathf.MoveTowards(popContador, 0f, Time.unscaledDeltaTime * 1.2f);
+        aparicionContador = Mathf.MoveTowards(aparicionContador, ContadorAlaVista() ? 1f : 0f, Time.unscaledDeltaTime * 6f);
 
         // Movimiento suave del objeto secundario hacia su objetivo
         if (objetoSecundario != null)
@@ -449,6 +469,7 @@ public class Fisionador : MonoBehaviour
     {
         if (desbloqueado) return;
         desbloqueado = true;
+        limitesCalculados = false;
 
         AplicarEstadoVisualDesbloqueo();
         popContador = 0.25f;
@@ -612,10 +633,45 @@ public class Fisionador : MonoBehaviour
     // con los "8" apagados de fondo y barra de segmentos (uno por esfera).
     // =====================================================
 
+    // ¿Se está mirando la máquina? (o acaba de pasar algo: esfera rechazada o misil listo)
+    private bool ContadorAlaVista()
+    {
+        if (!contadorSoloAlMirar) return true;
+        if (Time.unscaledTime < rechazoHasta || Time.unscaledTime < misilHasta) return true;
+        Camera cam = Camera.main;
+        if (cam == null) return false;
+
+        // Cuánto ocupa la máquina vista desde la cámara: de lejos es pequeña y hay que apuntar mejor.
+        Bounds limites = LimitesVisibles();
+        Vector3 ojo = cam.transform.position, mirada = cam.transform.forward;
+        Vector3 haciaCentro = limites.center - ojo;
+        float distancia = Mathf.Max(0.1f, haciaCentro.magnitude);
+        float radio = Mathf.Min(limites.extents.x, limites.extents.z) * 0.5f + limites.extents.magnitude * 0.25f;
+        float radioAngular = Mathf.Atan2(radio, distancia) * Mathf.Rad2Deg;
+        return Vector3.Angle(mirada, haciaCentro) <= radioAngular + margenMirarContador;
+    }
+
+    // Caja de la máquina que se ve (sus mallas); se recalcula al desbloquearla.
+    private Bounds LimitesVisibles()
+    {
+        if (limitesCalculados) return limitesVisibles;
+        limitesCalculados = true;
+        bool hay = false;
+        foreach (MeshRenderer r in GetComponentsInChildren<MeshRenderer>(false))
+        {
+            if (!r.enabled) continue;
+            if (!hay) { limitesVisibles = r.bounds; hay = true; }
+            else limitesVisibles.Encapsulate(r.bounds);
+        }
+        if (!hay) limitesVisibles = colliderMaquina != null ? colliderMaquina.bounds : new Bounds(transform.position, Vector3.one * 2f);
+        return limitesVisibles;
+    }
+
     private void OnGUI()
     {
         if (!contadorEstiloLED || Event.current.type != EventType.Repaint) return;
         if (!desbloqueado && !mostrarPanelBloqueado) return;
+        if (aparicionContador <= 0.01f) return;
 
         Camera cam = Camera.main;
         if (cam == null) return;
@@ -643,6 +699,8 @@ public class Fisionador : MonoBehaviour
         // Escala: resolución + un poco más pequeño cuanto más lejos (sin desaparecer).
         float lejania = Mathf.InverseLerp(8f, Mathf.Max(9f, distanciaEncogerContador), pantalla.z);
         float e = Screen.height / 1080f * escalaContador * Mathf.Lerp(1f, 0.7f, lejania);
+        float aparicion = Mathf.SmoothStep(0f, 1f, aparicionContador);
+        e *= aparicion; // sale creciendo y se va encogiendo
         float k = e * (1f + popContador);
 
         float ancho = 230f * k, altoPanel = 104f * k;

@@ -82,12 +82,27 @@ public class ObjetivosDemo : MonoBehaviour
     [Min(1)] public int ventiladoresObjetivo2 = 5;
     [Range(0f, 1f)] public float fuerzaVentiladorExtra2 = 0.15f;
 
+    [Header("Racha de patadas")]
+    [Range(0f, 1f)] public float patadaRachaX3 = 0.10f;
+    [Range(0f, 1f)] public float monedasRachaX4 = 0.10f;
+
+    [Header("Pulso de aire (cuando se compra)")]
+    [Min(1)] public int pulsosObjetivo = 20;
+    [Min(1)] public int piedrasPulsoObjetivo = 25;
+    [Tooltip("Cuánto baja el tiempo entre disparos (0,2 = un 20 % menos).")]
+    [Range(0f, 0.8f)] public float recargaPulsoMenos = 0.20f;
+    [Range(0f, 1f)] public float fuerzaPulsoExtra = 0.20f;
+
+    [Header("Guía del primer misil grande")]
+    [Tooltip("Cuadro arriba (como en el tutorial) y rombo que señala adónde ir con el primer misil grande.")]
+    public bool guiaPrimerMisil = true;
+
     [Header("HUD")]
     [Tooltip("Cuántas misiones se ven a la vez en el casco. Las demás siguen contando aunque no se vean.")]
     [Min(1)] public int maxObjetivosVisibles = 4;
     [Tooltip("Orden de preferencia de las líneas al elegir cuáles se ven: 0 patadas, 1 esferas, 2 agujero, " +
-             "3 estructuras, 4 calidad, 5 monedas, 6 compras.")]
-    public int[] prioridadLineas = { 1, 2, 0, 3, 4, 5, 6 };
+             "3 estructuras, 4 calidad, 5 monedas, 6 compras, 7 racha, 8 pulso de aire.")]
+    public int[] prioridadLineas = { 1, 2, 0, 8, 7, 3, 4, 5, 6 };
 
     [Header("Luna")]
     [Tooltip("La piedra de nivel 2 (que lleva al final) pasa a la fase 3 de la luna y la fase 2 tiene la lluvia constante de " +
@@ -104,6 +119,10 @@ public class ObjetivosDemo : MonoBehaviour
     public static float MultiplicadorVelocidad { get; private set; } = 1f;
     /// <summary>Multiplica el desgaste que hace el torbellino (HerramientaTorbellino).</summary>
     public static float MultiplicadorTorbellino { get; private set; } = 1f;
+    /// <summary>Multiplica el tiempo entre disparos del pulso de aire (HerramientaPulsoAire).</summary>
+    public static float MultiplicadorRecargaPulso { get; private set; } = 1f;
+    /// <summary>Multiplica la fuerza del pulso de aire sobre las piedras (HerramientaPulsoAire).</summary>
+    public static float MultiplicadorFuerzaPulso { get; private set; } = 1f;
 
     private static float restoBonusMonedas; // decimales que sobran del bonus, para que con pocas monedas también cuente
 
@@ -126,15 +145,24 @@ public class ObjetivosDemo : MonoBehaviour
     {
         public string id;
         public int linea;            // objetivos de la misma línea van uno detrás de otro
-        public string texto;
         public string recompensa;
         public Func<int> progreso;
-        public int meta = 1;
         public Func<bool> visible;   // null = siempre
         public Action alCompletar;
         public bool completado;
 
+        // Texto, meta y condición pueden cambiar con el juego (p. ej. el cohete: esferas cargadas en el Fisionador).
+        public Func<string> textoVivo;
+        public Func<int> metaViva;
+        public Func<bool> cumplido;   // null = progreso >= meta
+        private string textoFijo;
+        private int metaFija = 1;
+
+        public string texto { get => textoVivo != null ? textoVivo() : textoFijo; set => textoFijo = value; }
+        public int meta { get => metaViva != null ? Mathf.Max(1, metaViva()) : metaFija; set => metaFija = Mathf.Max(1, value); }
+
         public int Progreso => Mathf.Min(meta, progreso != null ? progreso() : 0);
+        public bool Cumplido => cumplido != null ? cumplido() : Progreso >= meta;
     }
 
     private readonly List<Objetivo> objetivos = new List<Objetivo>();
@@ -150,6 +178,9 @@ public class ObjetivosDemo : MonoBehaviour
     private int monedasAgujero;
     private int compras;
     private int ventiladores;
+    private int rachaMaxima;
+    private int pulsos;
+    private int piedrasPulso;
     private bool primerCohete;
     private bool mesaReparada;
     private bool lanzamisilesDesbloqueado;
@@ -158,6 +189,9 @@ public class ObjetivosDemo : MonoBehaviour
     private Fisionador fisionador;
     private GestorFasesLunares luna;
     private PalancaTirador palancaLanzamisiles;
+    private CargadorMisil cargadorMisil;
+    private GestorEquipamiento equipo;
+    private AgarreLanzamiento agarre;
     private LluviaMeteoritos lluvia;
     private float siguienteRevision;
 
@@ -165,17 +199,24 @@ public class ObjetivosDemo : MonoBehaviour
     // CREACIÓN AUTOMÁTICA
     // =====================================================
 
-    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-    private static void Reiniciar()
+    private static void ReiniciarRecompensas()
     {
-        Instancia = null;
-        OnObjetivoCompletado = null;
         MultiplicadorPatada = 1f;
         BonusMonedas = 0f;
         MultiplicadorVentilador = 1f;
         MultiplicadorVelocidad = 1f;
         MultiplicadorTorbellino = 1f;
+        MultiplicadorRecargaPulso = 1f;
+        MultiplicadorFuerzaPulso = 1f;
         restoBonusMonedas = 0f;
+    }
+
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+    private static void Reiniciar()
+    {
+        Instancia = null;
+        OnObjetivoCompletado = null;
+        ReiniciarRecompensas();
     }
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
@@ -207,12 +248,7 @@ public class ObjetivosDemo : MonoBehaviour
             return;
         }
         Instancia = this;
-        MultiplicadorPatada = 1f;
-        BonusMonedas = 0f;
-        MultiplicadorVentilador = 1f;
-        MultiplicadorVelocidad = 1f;
-        MultiplicadorTorbellino = 1f;
-        restoBonusMonedas = 0f;
+        ReiniciarRecompensas();
 
         luna = FindAnyObjectByType<GestorFasesLunares>();
         if (reordenarFasesLuna) ReordenarFasesLuna();
@@ -226,6 +262,10 @@ public class ObjetivosDemo : MonoBehaviour
         AgujeroSimple.OnPiedraRecibida += AlTragarPiedra;
         EventosEconomia.OnCompraRealizada += AlComprar;
         InventarioEdificios.OnEstructuraColocada += AlColocarEstructura;
+        RachaPiedra.OnNivelCambiado += AlCambiarRacha;
+        HerramientaPulsoAire.OnPulso += AlDispararPulso;
+        GuardadoPartidaJuego.PartidaGuardada += GuardarProgreso;
+        GuardadoPartidaJuego.PartidaCargada += CargarProgreso;
     }
 
     private void OnDisable()
@@ -235,15 +275,28 @@ public class ObjetivosDemo : MonoBehaviour
         AgujeroSimple.OnPiedraRecibida -= AlTragarPiedra;
         EventosEconomia.OnCompraRealizada -= AlComprar;
         InventarioEdificios.OnEstructuraColocada -= AlColocarEstructura;
+        RachaPiedra.OnNivelCambiado -= AlCambiarRacha;
+        HerramientaPulsoAire.OnPulso -= AlDispararPulso;
+        GuardadoPartidaJuego.PartidaGuardada -= GuardarProgreso;
+        GuardadoPartidaJuego.PartidaCargada -= CargarProgreso;
+        QuitarMarcaGuia();
     }
 
     private void Start()
     {
         fisionador = FindAnyObjectByType<Fisionador>();
         lluvia = FindAnyObjectByType<LluviaMeteoritos>();
-        CargadorMisil cargador = FindAnyObjectByType<CargadorMisil>();
-        if (cargador != null) palancaLanzamisiles = cargador.palancaAsociada;
+        equipo = FindAnyObjectByType<GestorEquipamiento>();
+        agarre = FindAnyObjectByType<AgarreLanzamiento>();
+        BuscarPalancaLanzamisiles();
         if (luna != null) luna.OnFaseCambiada += AlCambiarFaseLuna;
+
+        // Partida cargada desde el menú: puede que la carga terminase antes de que existiera este objeto.
+        if (GuardadoPartidaJuego.InicioActual == GuardadoPartidaJuego.TipoInicio.PartidaCargada)
+        {
+            GuardadoPartidaJuego guardado = FindAnyObjectByType<GuardadoPartidaJuego>();
+            if (guardado != null) CargarProgreso(guardado.RanuraSeleccionada);
+        }
 
         RevisarEstado();
     }
@@ -256,6 +309,8 @@ public class ObjetivosDemo : MonoBehaviour
 
     private void Update()
     {
+        AvisarSiPalancaBloqueada();
+        ActualizarGuia();
         if (Time.unscaledTime < siguienteRevision) return;
         siguienteRevision = Time.unscaledTime + 1f;
         RevisarEstado();
@@ -268,8 +323,36 @@ public class ObjetivosDemo : MonoBehaviour
         if (fisionador != null && fisionador.Desbloqueado) esferas = Mathf.Max(esferas, 1);
         Comprobar(true);
 
+        if (palancaLanzamisiles == null) BuscarPalancaLanzamisiles();
         if (palancaLanzamisiles != null && !lanzamisilesDesbloqueado && !palancaLanzamisiles.EstaBloqueada)
             palancaLanzamisiles.SetBloqueada(true);
+        if (palancaLanzamisiles != null && lanzamisilesDesbloqueado && palancaLanzamisiles.EstaBloqueada)
+            palancaLanzamisiles.SetBloqueada(false);
+    }
+
+    private void BuscarPalancaLanzamisiles()
+    {
+        cargadorMisil = FindAnyObjectByType<CargadorMisil>(FindObjectsInactive.Include);
+        if (cargadorMisil != null) palancaLanzamisiles = cargadorMisil.palancaAsociada;
+    }
+
+    private float siguienteAvisoPalanca;
+
+    // Si intentas usar la palanca del lanzamisiles antes de tiempo, el casco te dice qué falta.
+    private void AvisarSiPalancaBloqueada()
+    {
+        if (lanzamisilesDesbloqueado || palancaLanzamisiles == null || !Input.GetMouseButtonDown(0)) return;
+        if (Time.unscaledTime < siguienteAvisoPalanca) return;
+        Camera cam = Camera.main;
+        if (cam == null) return;
+
+        Ray rayo = new Ray(cam.transform.position, cam.transform.forward);
+        if (!Physics.Raycast(rayo, out RaycastHit hit, 4f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Collide)) return;
+        if (hit.collider.GetComponentInParent<PalancaTirador>() != palancaLanzamisiles) return;
+
+        siguienteAvisoPalanca = Time.unscaledTime + 2.5f;
+        int faltan = Mathf.Max(1, 2 - esferas);
+        HUDCasco.Aviso("LANZAMISILES BLOQUEADO", "Consigue " + Unidades(faltan, "esfera perfecta más", "esferas perfectas más"));
     }
 
     // =====================================================
@@ -294,7 +377,18 @@ public class ObjetivosDemo : MonoBehaviour
         Anadir("esfera2", 1, "Consigue una segunda esfera perfecta", "Lanzamisiles desbloqueado",
                () => esferas, 2, null, DesbloquearLanzamisiles);
         Anadir("cohete", 1, "Lanza el primer cohete", "Empiezan a caer meteoritos",
-               () => primerCohete ? 1 : 0, 1, null, null);
+               () => ProgresoCohete(primerCohete), 1, null, null);
+        Objetivo cohete = objetivos[objetivos.Count - 1];
+        cohete.textoVivo = () => TextoCohete("Lanza el primer cohete");
+        cohete.metaViva = () => MetaCohete(primerCohete);
+        cohete.cumplido = () => primerCohete;
+
+        Anadir("cohete2", 1, "Lanza el último cohete", "¡La luna se rompe!",
+               () => ProgresoCohete(LunaRota), 1, null, null);
+        Objetivo cohete2 = objetivos[objetivos.Count - 1];
+        cohete2.textoVivo = () => TextoCohete("Lanza el último cohete");
+        cohete2.metaViva = () => MetaCohete(LunaRota);
+        cohete2.cumplido = () => LunaRota;
 
         // Línea 2: piedras en el agujero (desde el principio, cualquier piedra).
         Anadir("agujero1", 2, "Tira " + Unidades(agujeroObjetivo1, "piedra", "piedras") + " por el agujero",
@@ -338,6 +432,18 @@ public class ObjetivosDemo : MonoBehaviour
                () => compras, comprasObjetivo1, null, () => MultiplicadorPatada += patadaCompras1);
         Anadir("compras2", 6, "Compra " + Unidades(comprasObjetivo2, "mejora", "mejoras"), "+" + Pct(desgasteCompras2) + " de desgaste del torbellino",
                () => compras, comprasObjetivo2, null, () => MultiplicadorTorbellino += desgasteCompras2);
+
+        // Línea 7: racha de patadas (RachaPiedra).
+        Anadir("racha3", 7, "Consigue una racha de patadas x3", "+" + Pct(patadaRachaX3) + " de fuerza de patada",
+               () => rachaMaxima >= 3 ? 1 : 0, 1, null, () => MultiplicadorPatada += patadaRachaX3);
+        Anadir("racha4", 7, "Consigue una racha de patadas x4", "+" + Pct(monedasRachaX4) + " de monedas por piedra",
+               () => rachaMaxima >= 4 ? 1 : 0, 1, null, () => BonusMonedas += monedasRachaX4);
+
+        // Línea 8: pulso de aire (en cuanto se compra).
+        Anadir("pulsos", 8, "Dispara el pulso de aire " + pulsosObjetivo + " veces", "-" + Pct(recargaPulsoMenos) + " de recarga del pulso",
+               () => pulsos, pulsosObjetivo, PulsoComprado, () => MultiplicadorRecargaPulso = Mathf.Max(0.2f, MultiplicadorRecargaPulso - recargaPulsoMenos));
+        Anadir("pulsoPiedras", 8, "Empuja " + piedrasPulsoObjetivo + " piedras con el pulso", "+" + Pct(fuerzaPulsoExtra) + " de fuerza del pulso",
+               () => piedrasPulso, piedrasPulsoObjetivo, PulsoComprado, () => MultiplicadorFuerzaPulso += fuerzaPulsoExtra);
 
         // Línea 3: extra (estructuras).
         Anadir("mesa", 3, "Repara la mesa de estructuras", "Ventilador desbloqueado",
@@ -399,7 +505,7 @@ public class ObjetivosDemo : MonoBehaviour
                 if (o.completado) continue;
                 if (o.linea == lineaBloqueada) continue;
                 bool aLaVista = o.visible == null || o.visible();
-                if (!aLaVista || o.Progreso < o.meta)
+                if (!aLaVista || !o.Cumplido)
                 {
                     lineaBloqueada = o.linea; // el resto de esta línea espera
                     continue;
@@ -411,7 +517,7 @@ public class ObjetivosDemo : MonoBehaviour
                 if (!silencioso)
                 {
                     OnObjetivoCompletado?.Invoke(o);
-                    HUDCasco.Aviso("OBJETIVO CUMPLIDO", o.recompensa);
+                    HUDCasco.Aviso("OBJETIVO CUMPLIDO", o.recompensa, true);
                 }
             }
         }
@@ -517,6 +623,219 @@ public class ObjetivosDemo : MonoBehaviour
         segunda.lluviaActiva = true;
         segunda.tiempoEntreSpawns = segundosEntreMeteoritos;
         segunda.cantidadPorOleada = 1;
+    }
+
+    // =====================================================
+    // COHETES (texto y progreso que cambian con el Fisionador)
+    // =====================================================
+
+    private bool LunaRota => luna != null && luna.FaseActual >= 2;
+    private bool PulsoComprado() => equipo != null && equipo.PulsoAireDesbloqueado();
+    private GameObject MisilSuelto => fisionador != null ? fisionador.PrimerMisilSuelto : null;
+    private bool CargandoEsferas => fisionador != null && fisionador.Desbloqueado && !fisionador.Completado && MisilSuelto == null;
+
+    private string TextoCohete(string porDefecto)
+    {
+        if (MisilSuelto != null) return "Lleva el misil grande al lanzamisiles";
+        if (CargandoEsferas) return "Mete esferas perfectas en el Fisionador";
+        return porDefecto;
+    }
+
+    private int MetaCohete(bool hecho) => !hecho && CargandoEsferas ? fisionador.EsferasNecesarias : 1;
+
+    private int ProgresoCohete(bool hecho)
+    {
+        if (hecho) return int.MaxValue / 2;
+        return CargandoEsferas ? fisionador.EsferasActuales : 0;
+    }
+
+    // =====================================================
+    // RACHA Y PULSO
+    // =====================================================
+
+    private void AlCambiarRacha(RachaPiedra racha, int nivel)
+    {
+        if (nivel <= rachaMaxima) return;
+        rachaMaxima = nivel;
+        Comprobar();
+    }
+
+    private void AlDispararPulso(int empujadas)
+    {
+        pulsos++;
+        piedrasPulso += Mathf.Max(0, empujadas);
+        Comprobar();
+    }
+
+    // =====================================================
+    // GUARDADO (archivo aparte junto a la partida: slot_N_objetivos.json, como las marcas del suelo)
+    // =====================================================
+
+    [Serializable]
+    private class DatosGuardados
+    {
+        public int patadas, esferas, piedrasAgujero, piedrasBuenas, piedrasPerfectas, monedasAgujero, compras, ventiladores;
+        public int rachaMaxima, pulsos, piedrasPulso;
+        public bool primerCohete, mesaReparada;
+    }
+
+    private const string ArchivoGuardado = "objetivos.json";
+
+    private void GuardarProgreso(int ranura)
+    {
+        try
+        {
+            DatosGuardados d = new DatosGuardados
+            {
+                patadas = patadas, esferas = esferas, piedrasAgujero = piedrasAgujero, piedrasBuenas = piedrasBuenas,
+                piedrasPerfectas = piedrasPerfectas, monedasAgujero = monedasAgujero, compras = compras, ventiladores = ventiladores,
+                rachaMaxima = rachaMaxima, pulsos = pulsos, piedrasPulso = piedrasPulso,
+                primerCohete = primerCohete, mesaReparada = mesaReparada
+            };
+            string ruta = new SaveStorage().GetAttachmentPath(ranura, ArchivoGuardado);
+            System.IO.Directory.CreateDirectory(System.IO.Path.GetDirectoryName(ruta));
+            string temporal = ruta + ".tmp";
+            System.IO.File.WriteAllText(temporal, JsonUtility.ToJson(d));
+            System.IO.File.Copy(temporal, ruta, true);
+            System.IO.File.Delete(temporal);
+        }
+        catch (Exception ex)
+        {
+            Debug.LogWarning("[OBJETIVOS] No se ha podido guardar el progreso de los objetivos: " + ex.Message);
+        }
+    }
+
+    private void CargarProgreso(int ranura)
+    {
+        DatosGuardados d;
+        try
+        {
+            string ruta = new SaveStorage().GetAttachmentPath(ranura, ArchivoGuardado);
+            if (!System.IO.File.Exists(ruta)) return; // partida de antes de los objetivos: se deduce del mundo
+            d = JsonUtility.FromJson<DatosGuardados>(System.IO.File.ReadAllText(ruta));
+        }
+        catch (Exception ex)
+        {
+            Debug.LogWarning("[OBJETIVOS] No se ha podido cargar el progreso de los objetivos: " + ex.Message);
+            return;
+        }
+        if (d == null) return;
+
+        // Se rehace todo desde cero con los contadores guardados (así las recompensas no se suman dos veces).
+        ReiniciarRecompensas();
+        foreach (Objetivo o in objetivos) o.completado = false;
+        lanzamisilesDesbloqueado = false;
+
+        patadas = d.patadas; esferas = d.esferas; piedrasAgujero = d.piedrasAgujero; piedrasBuenas = d.piedrasBuenas;
+        piedrasPerfectas = d.piedrasPerfectas; monedasAgujero = d.monedasAgujero; compras = d.compras; ventiladores = d.ventiladores;
+        rachaMaxima = d.rachaMaxima; pulsos = d.pulsos; piedrasPulso = d.piedrasPulso;
+        primerCohete = d.primerCohete; mesaReparada = d.mesaReparada;
+
+        Comprobar(true);
+        RevisarEstado();
+    }
+
+    // =====================================================
+    // GUÍA DEL PRIMER MISIL GRANDE (cuadro arriba como el del tutorial + rombo hacia el destino)
+    // =====================================================
+
+    private string textoGuia = "";
+    private float guiaDesde;
+    private Transform marcaGuia;
+    private GUIStyle estiloGuiaLED, estiloGuiaTexto;
+
+    private void ActualizarGuia()
+    {
+        string texto = "";
+        Transform destino = null;
+
+        GameObject misil = guiaPrimerMisil && !primerCohete ? MisilSuelto : null;
+        if (misil != null)
+        {
+            Rigidbody rbMisil = misil.GetComponent<Rigidbody>();
+            bool enLaMano = agarre != null && rbMisil != null && agarre.EstaSosteniendoPiedra(rbMisil);
+            bool abierto = palancaLanzamisiles == null || palancaLanzamisiles.EstanPuertasAbiertas;
+            Transform boca = cargadorMisil != null ? (cargadorMisil.puntoDestinoMisil != null ? cargadorMisil.puntoDestinoMisil : cargadorMisil.transform) : null;
+            bool entrando = boca != null && Vector3.Distance(misil.transform.position, boca.position) < 2.5f && !enLaMano;
+
+            if (entrando) { }
+            else if (!enLaMano)
+            {
+                texto = "¡Misil listo! Cógelo junto al Fisionador (mantén el clic derecho)";
+                destino = misil.transform;
+            }
+            else if (!abierto && palancaLanzamisiles != null)
+            {
+                texto = "Baja la palanca del lanzamisiles para abrir las compuertas";
+                destino = palancaLanzamisiles.objetoTirador != null ? palancaLanzamisiles.objetoTirador : palancaLanzamisiles.transform;
+            }
+            else
+            {
+                texto = "Lleva el misil al lanzamisiles y suelta el clic derecho dentro";
+                destino = boca;
+            }
+        }
+
+        if (texto != textoGuia)
+        {
+            textoGuia = texto;
+            guiaDesde = Time.unscaledTime;
+        }
+        if (destino != marcaGuia)
+        {
+            QuitarMarcaGuia();
+            marcaGuia = destino;
+            if (marcaGuia != null) SecuenciaIntro.SenalarObjetivo(marcaGuia);
+        }
+    }
+
+    private void QuitarMarcaGuia()
+    {
+        if (marcaGuia != null) SecuenciaIntro.QuitarObjetivo(marcaGuia);
+        marcaGuia = null;
+    }
+
+    private void OnGUI()
+    {
+        if (string.IsNullOrEmpty(textoGuia) || Event.current.type != EventType.Repaint) return;
+
+        AimAssistVisual estilo = AimAssistVisual.Instancia;
+        Color placa = estilo != null ? estilo.colorPlaca : new Color(0.035f, 0.025f, 0.09f, 0.88f);
+        Color neon = estilo != null ? estilo.colorNeon : new Color(0.926f, 0.887f, 1f, 1f);
+        Color alto = estilo != null ? estilo.colorNeonAlto : new Color(0.914f, 0.616f, 0.992f, 1f);
+        Font fuenteLED = estilo != null ? estilo.FuentePanel : TemaUINeon.FuenteHUD();
+        Font fuenteCuerpo = TemaUINeon.FuenteHUD();
+
+        if (estiloGuiaLED == null || estiloGuiaLED.font != fuenteLED)
+        {
+            estiloGuiaLED = new GUIStyle { font = fuenteLED, clipping = TextClipping.Overflow };
+            estiloGuiaLED.normal.textColor = Color.white;
+        }
+        if (estiloGuiaTexto == null || estiloGuiaTexto.font != fuenteCuerpo)
+        {
+            estiloGuiaTexto = new GUIStyle { font = fuenteCuerpo, fontStyle = FontStyle.Bold, wordWrap = true, clipping = TextClipping.Overflow };
+            estiloGuiaTexto.normal.textColor = Color.white;
+        }
+
+        // Mismo cuadro que el objetivo del tutorial (SecuenciaIntro): arriba en el centro, aparece con un pequeño pop.
+        float e = Screen.height / 1080f;
+        float aparicion = Mathf.Clamp01((Time.unscaledTime - guiaDesde) / 0.25f);
+        float k = e * (1f + (1f - aparicion) * 0.12f);
+
+        float ancho = 560f * k;
+        estiloGuiaTexto.fontSize = Mathf.Max(8, Mathf.RoundToInt(21f * k));
+        float altoTexto = estiloGuiaTexto.CalcHeight(new GUIContent(textoGuia), ancho - 32f * k);
+        float altoPanel = Mathf.Max(62f * k, 30f * k + altoTexto + 8f * k);
+        Rect r = new Rect((Screen.width - ancho) * 0.5f, 28f * e, ancho, altoPanel);
+
+        AimAssistVisual.Rectangulo(r, AimAssistVisual.ConAlfa(placa, placa.a * aparicion), 4f * k);
+        AimAssistVisual.BordeNeon(r, AimAssistVisual.ConAlfa(neon, 0.7f * aparicion), k, 4f * k);
+        AimAssistVisual.EsquinasHUD(r, AimAssistVisual.ConAlfa(alto, aparicion), k);
+
+        float m = 16f * k;
+        string cabecera = (BotroDice.Instancia != null ? BotroDice.Instancia.nombre : "BOTRO") + "  ·  OBJETIVO";
+        AimAssistVisual.TextoNeon(estiloGuiaLED, new Rect(r.x + m, r.y + 6f * k, r.width - 2f * m, 16f * k), cabecera, 14f * k, TextAnchor.UpperLeft, AimAssistVisual.ConAlfa(alto, aparicion), 0.5f);
+        AimAssistVisual.TextoNeon(estiloGuiaTexto, new Rect(r.x + m, r.y + 24f * k, r.width - 2f * m, altoTexto + 4f * k), textoGuia, 21f * k, TextAnchor.MiddleCenter, AimAssistVisual.ConAlfa(neon, aparicion), 0.3f);
     }
 
     // =====================================================
