@@ -162,6 +162,8 @@ public class CambioCamaraIntro : MonoBehaviour
     public bool bloquearPalancaHastaFinal = true;
     [Tooltip("Si la manilla de la palanca también es una aguja vibrante de 'Interior Nave', deja de vibrar (volviendo suave a su reposo) antes de poder usarla")]
     public bool pausarVibracionManillaPalanca = true;
+    [Tooltip("Al llegar, señala la palanca (corchetes, flechas hacia abajo y 'BAJA LA PALANCA'): IndicadorPalanca.")]
+    public bool senalarPalanca = true;
 
     [Header("Apagado de Luces Interiores")]
     [Tooltip("Los neones de alarma de 'Interior Nave' se apagan siempre. Aquí puedes añadir además Lights de Unity de la cabina (opcional).")]
@@ -961,6 +963,10 @@ public class CambioCamaraIntro : MonoBehaviour
             ActivarCamaraInterior();
 
         PausarVibracionManilla();
+
+        // Ayuda en pantalla sobre la palanca (aparece en cuanto se puede bajar y se quita al bajarla).
+        if (senalarPalanca && palancaSalida.GetComponent<IndicadorPalanca>() == null)
+            palancaSalida.gameObject.AddComponent<IndicadorPalanca>();
 
         // Sin manilla vibrante la palanca se desbloquea ya; si no, Update espera a que llegue al reposo.
         if (ManillaEnReposo())
