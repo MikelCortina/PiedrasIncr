@@ -19,6 +19,16 @@ public class ConstruccionDianaBloopMonedas : ConstruccionMonedasBase
     [Header("Diana")]
     public DianaBloop dianaBloop;
 
+    [Header("Presentación al reconstruirla")]
+    [Tooltip("Al terminar de reconstruirla, la cámara se aleja para enseñar la diana (para que se sepa que hay que golpearla).")]
+    public bool planoAlConstruir = true;
+    [Tooltip("Segundos que se queda la cámara mirando la diana.")]
+    [Min(0.5f)] public float segundosPlano = 2.8f;
+    public string tituloAviso = "DIANA BLOOP LISTA";
+    public string detalleAviso = "GOLPEA LA DIANA PARA QUE SALGAN PIEDRAS";
+    [Tooltip("El rombo de objetivo señala la diana hasta que la golpeas por primera vez.")]
+    public bool senalarHastaGolpear = true;
+
     [Header("Estadísticas por nivel")]
     public EstadisticasNivel nivel1 = new EstadisticasNivel
     {
@@ -46,6 +56,79 @@ public class ConstruccionDianaBloopMonedas : ConstruccionMonedasBase
     protected override bool CobrarAlGolpearRuinas => true;
     protected override bool ConstruirSolaSiGratis => true;
     protected override bool AvisarSiFaltaTrigger => true;
+
+    // ---------------------------------------------------------------- Presentación
+
+    private Transform senalada;
+
+    protected override void AlEmpezarConstruccion()
+    {
+        if (planoAlConstruir) StartCoroutine(PresentarDiana());
+    }
+
+    private System.Collections.IEnumerator PresentarDiana()
+    {
+        // Primero que termine la animación (las ruinas se van y la diana brota), con un tope por si acaso.
+        float limite = Time.time + 8f;
+        yield return null;
+        while (EnTransicion && Time.time < limite) yield return null;
+        yield return new WaitForSeconds(0.3f);
+
+        BuscarObjetivo();
+        Transform diana = dianaBloop != null ? (dianaBloop.modeloVisual != null ? dianaBloop.modeloVisual : dianaBloop.transform) : transform;
+
+        void AlLlegar()
+        {
+            if (HUDCasco.Instancia != null) HUDCasco.Aviso(tituloAviso, detalleAviso, true);
+        }
+
+        if (!SecuenciaIntro.PlanoAbierto(LimitesConjunto(diana), "Diana Bloop", segundosPlano, AlLlegar))
+            AlLlegar(); // sin cámara de tutorial: al menos el aviso
+
+        if (senalarHastaGolpear && SecuenciaIntro.ObjetivoExtra == null)
+        {
+            senalada = diana;
+            SecuenciaIntro.SenalarObjetivo(diana);
+            DianaBloop.OnActivada += AlActivarDiana;
+        }
+    }
+
+    private void AlActivarDiana(DianaBloop d)
+    {
+        if (dianaBloop != null && d != dianaBloop) return;
+        DianaBloop.OnActivada -= AlActivarDiana;
+        if (senalada != null) SecuenciaIntro.QuitarObjetivo(senalada);
+        senalada = null;
+    }
+
+    private void OnDestroy()
+    {
+        DianaBloop.OnActivada -= AlActivarDiana;
+        if (senalada != null) SecuenciaIntro.QuitarObjetivo(senalada);
+    }
+
+    // La diana y lo construido a su alrededor, para que en el plano se vea el conjunto y no solo el blanco.
+    private Bounds LimitesConjunto(Transform diana)
+    {
+        Bounds b = new Bounds(diana.position, Vector3.one);
+        bool hay = false;
+        void Sumar(Transform t)
+        {
+            if (t == null) return;
+            foreach (Renderer r in t.GetComponentsInChildren<Renderer>())
+            {
+                if (!r.enabled || r is ParticleSystemRenderer) continue;
+                if (!hay) { b = r.bounds; hay = true; }
+                else b.Encapsulate(r.bounds);
+            }
+        }
+        Sumar(diana);
+        if (dianaBloop != null) Sumar(dianaBloop.transform);
+        if (partesArmaDesbloqueada != null)
+            foreach (GameObject p in partesArmaDesbloqueada)
+                if (p != null) Sumar(p.transform);
+        return b;
+    }
 
     protected override NivelConstruccionMonedas Nivel(int nivel) =>
         nivel == 1 ? nivel1 : nivel == 2 ? nivel2 : nivel3;

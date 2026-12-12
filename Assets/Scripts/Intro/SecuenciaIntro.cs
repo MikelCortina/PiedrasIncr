@@ -230,6 +230,48 @@ public class SecuenciaIntro : MonoBehaviour
     {
         // Es estático: cada partida empieza con el tutorial sin hacer.
         TutorialTerminado = false;
+        instancia = this;
+    }
+
+    private static SecuenciaIntro instancia;
+
+    /// <summary>
+    /// Plano abierto para enseñar algo nuevo (p. ej. la diana al reconstruir el lanzapiedras): la cámara sale de la
+    /// cabeza del jugador, se aleja y sube hasta encuadrar 'conjunto' desde el lado del jugador, se queda 'segundos'
+    /// y vuelve. Espera a que acabe cualquier otro enfoque. Devuelve false si no hay SecuenciaIntro activa.
+    /// </summary>
+    public static bool PlanoAbierto(Bounds conjunto, string nombre, float segundos, Action alLlegar = null)
+    {
+        if (instancia == null || !instancia.isActiveAndEnabled) return false;
+        instancia.StartCoroutine(instancia.RutinaPlanoAbierto(conjunto, nombre, segundos, alLlegar));
+        return true;
+    }
+
+    private IEnumerator RutinaPlanoAbierto(Bounds conjunto, string nombre, float segundos, Action alLlegar)
+    {
+        while (zoomActivo) yield return null;
+        Camera cam = Camera.main;
+        if (cam == null) { alLlegar?.Invoke(); yield break; }
+
+        // Desde el lado del jugador, algo elevada, a la distancia justa para que todo quepa con aire alrededor.
+        Vector3 origen = cam.transform.position;
+        Vector3 horizontal = Vector3.ProjectOnPlane(origen - conjunto.center, Vector3.up);
+        Vector3 haciaCamara = horizontal.sqrMagnitude > 0.01f ? horizontal.normalized : -Vector3.ProjectOnPlane(cam.transform.forward, Vector3.up).normalized;
+        float angulo = anguloEnfoqueLejano * Mathf.Deg2Rad;
+        Vector3 direccion = (haciaCamara * Mathf.Cos(angulo) + Vector3.up * Mathf.Sin(angulo)).normalized;
+        float radio = Mathf.Max(1.5f, conjunto.extents.magnitude);
+        float distancia = radio * margenEnfoqueLejano / Mathf.Tan(fovEnfoqueLejano * 0.5f * Mathf.Deg2Rad);
+        // "Zoom out": nunca más cerca que el jugador.
+        distancia = Mathf.Max(distancia, horizontal.magnitude + 2f);
+
+        Vector3 posicion = conjunto.center + direccion * distancia;
+        if (Physics.Raycast(posicion + Vector3.up * 200f, Vector3.down, out RaycastHit suelo, 400f,
+                            Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore))
+            posicion.y = Mathf.Max(posicion.y, suelo.point.y + alturaMinimaEnfoqueLejano);
+        Quaternion rotacion = Quaternion.LookRotation(conjunto.center - posicion, Vector3.up);
+
+        Registrar("Plano abierto: " + nombre);
+        yield return HacerPlano(posicion, rotacion, fovEnfoqueLejano, nombre, new WaitForSeconds(Mathf.Max(0.5f, segundos)), alLlegar);
     }
 
     private void AlAterrizar() { Marcar(EvLlegada); }
