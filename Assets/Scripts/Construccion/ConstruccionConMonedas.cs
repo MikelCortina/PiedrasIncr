@@ -283,6 +283,8 @@ public class ConstruccionConMonedas : MonoBehaviour
         PrepararCobro();
         // Sin textos (como los otros edificios): solo la antena con el LED y el número.
         if (usarAntena) CrearAntena();
+        // Encima de la antena, el nombre de lo que se compra y qué pasa al pagar.
+        EtiquetaAntena.Poner(this, () => antenaVisual, () => EtiquetaAntena.Formatear(nombre, Construida, EnMaximo, nivelActual + 1));
         numeroMostrado = MonedasRestantes;
         ActualizarCartel();
         iniciado = true;
