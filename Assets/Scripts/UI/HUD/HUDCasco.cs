@@ -54,7 +54,15 @@ public class HUDCasco : MonoBehaviour
     public float halo = 8f;
 
     [Header("Monedas (barra derecha)")]
-    public float tamanoTextoMonedas = 40f;
+    public float tamanoTextoMonedas = 54f;
+    [Tooltip("Color propio de las monedas, distinto del lavanda del resto del HUD para que destaquen.")]
+    public Color colorMonedas = new Color(1f, 0.78f, 0.16f, 1f);
+    [Tooltip("Color del destello al ganar monedas (y del \"+N\").")]
+    public Color colorDestelloMonedas = new Color(1f, 0.97f, 0.72f, 1f);
+    [Tooltip("Placa oscura detrás del número para que se lea sobre cualquier fondo.")]
+    public bool placaMonedas = true;
+    [Tooltip("Contorno oscuro de los números (0 = sin contorno).")]
+    [Range(0f, 0.5f)] public float contornoMonedas = 0.22f;
     [Tooltip("Oculta el texto 'Monedas: X' que ya había en pantalla (ContadorMonedasUI).")]
     public bool ocultarContadorAntiguo = true;
 
@@ -234,6 +242,8 @@ public class HUDCasco : MonoBehaviour
     private TextMeshProUGUI textoMonedas;
     private TextMeshProUGUI textoGanancia;
     private TrazosHUD iconoMoneda;
+    private TrazosHUD placaFondoMonedas;
+    private float anchoPlacaMonedas = -1f;
     private RectTransform grupoControles;
     private readonly List<GameObject> filasControles = new List<GameObject>();
     private int firmaControles = int.MinValue;
@@ -533,18 +543,27 @@ public class HUDCasco : MonoBehaviour
         grupoMonedas = Nuevo("Monedas", raizHUD);
         Colocar(grupoMonedas, Vector2.zero, new Vector2(10f, 10f), new Vector2(0.5f, 0.5f));
 
+        // Placa oscura detrás (va primero para quedar por debajo del icono y del número).
+        placaFondoMonedas = Nuevo<TrazosHUD>("Placa", grupoMonedas);
+        Colocar(placaFondoMonedas.rectTransform, Vector2.zero, new Vector2(10f, 10f), new Vector2(0.5f, 0.5f));
+
         iconoMoneda = Nuevo<TrazosHUD>("IconoMoneda", grupoMonedas);
-        Colocar(iconoMoneda.rectTransform, Vector2.zero, new Vector2(36f, 36f), new Vector2(0.5f, 0.5f));
-        DibujarMoneda(iconoMoneda, 14f);
+        Colocar(iconoMoneda.rectTransform, Vector2.zero, new Vector2(44f, 44f), new Vector2(0.5f, 0.5f));
+        DibujarMoneda(iconoMoneda, 17f);
 
         textoMonedas = Texto("Cantidad", grupoMonedas, tamanoTextoMonedas, TextAlignmentOptions.Right);
-        Colocar(textoMonedas.rectTransform, new Vector2(-28f, 0f), new Vector2(300f, 60f), new Vector2(1f, 0.5f));
+        Colocar(textoMonedas.rectTransform, new Vector2(-34f, 0f), new Vector2(300f, 70f), new Vector2(1f, 0.5f));
+        textoMonedas.color = colorMonedas;
+        textoMonedas.fontStyle |= FontStyles.Bold;
         textoMonedas.text = monedasReales.ToString();
+        AplicarContorno(textoMonedas);
 
-        textoGanancia = Texto("Ganancia", grupoMonedas, tamanoTextoMonedas * 0.55f, TextAlignmentOptions.Right);
-        Colocar(textoGanancia.rectTransform, new Vector2(-28f, 40f), new Vector2(220f, 36f), new Vector2(1f, 0.5f));
-        textoGanancia.color = tema.colorNeonAlto;
+        textoGanancia = Texto("Ganancia", grupoMonedas, tamanoTextoMonedas * 0.6f, TextAlignmentOptions.Right);
+        Colocar(textoGanancia.rectTransform, new Vector2(-34f, 48f), new Vector2(220f, 40f), new Vector2(1f, 0.5f));
+        textoGanancia.color = ConAlfa(colorDestelloMonedas, 0f);
+        textoGanancia.fontStyle |= FontStyles.Bold;
         textoGanancia.text = "";
+        AplicarContorno(textoGanancia);
 
         // Controles.
         grupoControles = Nuevo("Controles", raizHUD);
@@ -604,7 +623,9 @@ public class HUDCasco : MonoBehaviour
         {
             textoMonedasAnterior = tamanoTextoMonedas;
             textoMonedas.fontSize = tamanoTextoMonedas;
-            textoGanancia.fontSize = tamanoTextoMonedas * 0.55f;
+            textoGanancia.fontSize = tamanoTextoMonedas * 0.6f;
+            anchoPlacaMonedas = -1f;
+            tamanoAnterior = Vector2.zero; // rehacer el corte de la barra con el nuevo tamaño
         }
 
         Vector2 tam = raizHUD.rect.size;
@@ -624,7 +645,7 @@ public class HUDCasco : MonoBehaviour
         barras.Limpiar();
 
         // Derecha: el tramo interior se corta para dejar sitio a las monedas.
-        float corteMonedas = 30f;
+        float corteMonedas = Mathf.Max(30f, AltoPlacaMonedas() + 6f);
         DibujarBarra(+1f, xExt, xInt, yArriba, yA, yB, corteMonedas, linea);
 
         // Izquierda: simétrica; con inventario, el corte deja sitio al hueco.
@@ -706,23 +727,66 @@ public class HUDCasco : MonoBehaviour
         textoMonedas.text = Mathf.RoundToInt(monedasMostradas).ToString();
 
         pulsoMonedas = Mathf.MoveTowards(pulsoMonedas, 0f, dt * 2.5f);
-        float escala = 1f + 0.18f * pulsoMonedas;
+        float escala = 1f + 0.25f * pulsoMonedas;
         iconoMoneda.rectTransform.localScale = Vector3.one * escala;
         iconoMoneda.rectTransform.localRotation = Quaternion.Euler(0f, 360f * pulsoMonedas, 0f); // la moneda da una vuelta
-        textoMonedas.color = Color.Lerp(tema.colorNeon, tema.colorNeonAlto, pulsoMonedas);
+        textoMonedas.rectTransform.localScale = Vector3.one * (1f + 0.12f * pulsoMonedas);
+        textoMonedas.color = Color.Lerp(colorMonedas, colorDestelloMonedas, pulsoMonedas);
+
+        // La placa sigue el ancho del número y se enciende con el pulso.
+        ActualizarPlacaMonedas();
 
         // "+N" que sube y se apaga.
-        float t = (Time.unscaledTime - tiempoGanancia) / 1.2f;
+        float t = (Time.unscaledTime - tiempoGanancia) / 1.4f;
         if (t >= 0f && t <= 1f)
         {
-            textoGanancia.rectTransform.anchoredPosition = new Vector2(-28f, 36f + 24f * t);
-            textoGanancia.color = ConAlfa(tema.colorNeonAlto, 1f - t * t);
+            textoGanancia.rectTransform.anchoredPosition = new Vector2(-34f, 44f + 30f * t);
+            textoGanancia.color = ConAlfa(colorDestelloMonedas, 1f - t * t);
         }
         else if (textoGanancia.color.a > 0f)
         {
-            textoGanancia.color = ConAlfa(tema.colorNeonAlto, 0f);
+            textoGanancia.color = ConAlfa(colorDestelloMonedas, 0f);
         }
     }
+
+    private float AltoPlacaMonedas() => tamanoTextoMonedas * 0.62f;
+
+    private void ActualizarPlacaMonedas()
+    {
+        if (placaFondoMonedas == null) return;
+        if (!placaMonedas)
+        {
+            if (anchoPlacaMonedas != 0f) { placaFondoMonedas.Limpiar(); anchoPlacaMonedas = 0f; }
+            return;
+        }
+
+        float ancho = Mathf.Ceil(textoMonedas.preferredWidth / 8f) * 8f; // a saltos, para no redibujar a cada número
+        float brillo = Mathf.Round(pulsoMonedas * 10f) / 10f;
+        float firma = ancho + brillo * 0.01f;
+        if (Mathf.Approximately(firma, anchoPlacaMonedas)) return;
+        anchoPlacaMonedas = firma;
+
+        float h = AltoPlacaMonedas();
+        float izq = -34f - ancho - 16f, der = 26f, bisel = h * 0.45f;
+        Vector2[] forma =
+        {
+            new Vector2(izq + bisel, h), new Vector2(der, h), new Vector2(der, -h),
+            new Vector2(izq, -h), new Vector2(izq, h - bisel)
+        };
+        Color borde = Color.Lerp(colorMonedas, colorDestelloMonedas, brillo);
+        placaFondoMonedas.Limpiar();
+        placaFondoMonedas.Poligono(forma, new Color(0.02f, 0.015f, 0.05f, 0.78f));
+        placaFondoMonedas.Linea(forma, 2f + brillo, ConAlfa(borde, 0.75f + 0.25f * brillo), true, 6f + 6f * brillo);
+    }
+
+    private static void AplicarContorno(TextMeshProUGUI t, float grosor)
+    {
+        if (grosor <= 0f) return;
+        t.outlineWidth = grosor;
+        t.outlineColor = new Color32(20, 10, 0, 230);
+    }
+
+    private void AplicarContorno(TextMeshProUGUI t) => AplicarContorno(t, contornoMonedas);
 
     // =====================================================
     // CONTROLES (abajo a la derecha)
@@ -1234,11 +1298,11 @@ public class HUDCasco : MonoBehaviour
 
     private void DibujarMoneda(TrazosHUD t, float radio)
     {
-        Color c = tema.colorNeonAlto;
+        Color c = colorMonedas;
         t.Limpiar();
-        t.Linea(Circulo(radio, 28), 2.2f, c, true, 5f);
-        t.Linea(Circulo(radio * 0.55f, 20), 1.6f, ConAlfa(c, 0.8f), true);
-        t.Poligono(Circulo(radio * 0.95f, 28), ConAlfa(c, 0.12f));
+        t.Poligono(Circulo(radio * 0.95f, 28), ConAlfa(c, 0.45f));
+        t.Linea(Circulo(radio, 28), 2.8f, c, true, 7f);
+        t.Linea(Circulo(radio * 0.55f, 20), 2f, colorDestelloMonedas, true);
     }
 
     private void DibujarMarcoHueco(TrazosHUD t, float lado)
