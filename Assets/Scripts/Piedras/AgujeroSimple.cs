@@ -229,6 +229,12 @@ public class AgujeroSimple : MonoBehaviour
         if (OnPiedraTragada != null) OnPiedraTragada(this, pureza / 100f, incrementoCombustible);
         if (OnPiedraRecibida != null) OnPiedraRecibida(piedra, pureza / 100f, cantidadMonedas);
 
+        // Feedback inmediato en el agujero (texto, chispas, sonido): las monedas llegan luego por el PayZone.
+        Renderer render = piedra.GetComponentInChildren<Renderer>();
+        Vector3 posicionPiedra = render != null ? render.bounds.center : piedra.transform.position;
+        float tamanoPiedra = render != null ? render.bounds.extents.magnitude : 1f;
+        FeedbackAgujero.De(this).Mostrar(posicionPiedra, tamanoPiedra, pureza, cantidadMonedas);
+
         Destroy(piedra);
 
         if (particulasTragar != null) particulasTragar.Play();
