@@ -82,6 +82,12 @@ public class SecuenciaIntro : MonoBehaviour
     [Tooltip("Si el objetivo no se ve (fuera de pantalla o detrás), el rombo se queda en el borde señalando hacia dónde está. " +
              "Separación del borde en píxeles (a 1080 de alto).")]
     public float margenBordeMarcador = 60f;
+    [Tooltip("Color propio del rombo, distinto del lavanda del HUD para que destaque sobre el cielo y la interfaz.")]
+    public Color colorMarcador = new Color(1f, 0.55f, 0.12f, 1f);
+    [Tooltip("Tamaño del rombo (píxeles a 1080p).")]
+    [Min(8f)] public float tamanoMarcador = 30f;
+    [Tooltip("Onda que sale del rombo cada poco para llamar la atención.")]
+    public bool ondaMarcador = true;
 
     [Header("Zoom a la pantalla de gasolina")]
     [Tooltip("Al meter la primera piedra, la cámara hace zoom a la pantalla de la gasolinera. Desactivado: no hay zoom.")]
@@ -1279,31 +1285,63 @@ public class SecuenciaIntro : MonoBehaviour
 
         TemaUINeon tema = TemaUINeon.Actual;
         float a = Mathf.Clamp01((Time.unscaledTime - objetivoDesde) / 0.25f);
-        float lado = 16f * e * (1f + Mathf.Sin(Time.unscaledTime * 5f) * 0.1f);
-        Rect rombo = new Rect(centro.x - lado * 0.5f, centro.y - lado * 0.5f, lado, lado);
+        Color c = colorMarcador;
+        Color oscuro = new Color(tema.colorPlaca.r, tema.colorPlaca.g, tema.colorPlaca.b, 0.92f);
+
+        // Sobre el objetivo, el rombo bota un poco hacia él (se ve aunque el fondo sea parecido).
+        if (enPantalla) centro.y -= Mathf.Abs(Mathf.Sin(Time.unscaledTime * 3f)) * 8f * e;
+        float lado = tamanoMarcador * e * (1f + Mathf.Sin(Time.unscaledTime * 5f) * 0.08f);
 
         Matrix4x4 matriz = GUI.matrix;
         GUIUtility.RotateAroundPivot(45f, centro);
-        EstiloNeonIMGUI.Rectangulo(rombo, EstiloNeonIMGUI.ConAlfa(tema.colorPlaca, tema.colorPlaca.a * a), 2f * e);
-        EstiloNeonIMGUI.BordeNeon(rombo, EstiloNeonIMGUI.ConAlfa(tema.colorNeonAlto, a), e, 2f * e);
+
+        // Onda: un rombo que se abre y se apaga cada poco.
+        if (ondaMarcador)
+        {
+            float onda = Mathf.Repeat(Time.unscaledTime * 0.9f, 1f);
+            float ladoOnda = lado * (1f + onda * 1.6f);
+            EstiloNeonIMGUI.Borde(new Rect(centro.x - ladoOnda * 0.5f, centro.y - ladoOnda * 0.5f, ladoOnda, ladoOnda),
+                                  EstiloNeonIMGUI.ConAlfa(c, (1f - onda) * 0.7f * a), 2.5f * e, 3f * e);
+        }
+
+        // Contorno oscuro + rombo relleno de color + núcleo claro: contrasta sobre cielo, suelo y HUD.
+        float contorno = 3f * e;
+        Rect fuera = new Rect(centro.x - lado * 0.5f - contorno, centro.y - lado * 0.5f - contorno, lado + contorno * 2f, lado + contorno * 2f);
+        EstiloNeonIMGUI.Rectangulo(fuera, EstiloNeonIMGUI.ConAlfa(oscuro, oscuro.a * a), 4f * e);
+        Rect rombo = new Rect(centro.x - lado * 0.5f, centro.y - lado * 0.5f, lado, lado);
+        EstiloNeonIMGUI.Rectangulo(rombo, EstiloNeonIMGUI.ConAlfa(c, 0.35f * a), 3f * e);
+        EstiloNeonIMGUI.BordeNeon(rombo, EstiloNeonIMGUI.ConAlfa(c, a), e, 3f * e);
+        EstiloNeonIMGUI.Borde(rombo, EstiloNeonIMGUI.ConAlfa(c, a), 2.5f * e, 3f * e);
+        float interior = lado * 0.38f;
+        EstiloNeonIMGUI.Rectangulo(new Rect(centro.x - interior * 0.5f, centro.y - interior * 0.5f, interior, interior),
+                                   EstiloNeonIMGUI.ConAlfa(Color.Lerp(c, Color.white, 0.45f), a), 1.5f * e);
         GUI.matrix = matriz;
 
-        Rect etiqueta;
+        // Distancia sobre una placa oscura con borde del mismo color.
+        string textoDistancia = Mathf.RoundToInt(distancia) + " M";
+        float tamanoTexto = 22f * e;
+        estiloLED.fontSize = Mathf.Max(8, Mathf.RoundToInt(tamanoTexto));
+        float anchoPlaca = estiloLED.CalcSize(new GUIContent(textoDistancia)).x + 20f * e;
+        float altoPlaca = 30f * e;
+
+        Vector2 centroPlaca;
         if (enPantalla)
         {
-            etiqueta = new Rect(centro.x - 60f * e, centro.y + lado * 0.9f, 120f * e, 20f * e);
+            centroPlaca = new Vector2(centro.x, centro.y + lado * 0.75f + contorno + 8f * e + altoPlaca * 0.5f);
         }
         else
         {
-            DibujarFlecha(centro + direccion * (lado * 1.25f), direccion, lado * 0.7f, 2f * e,
-                          EstiloNeonIMGUI.ConAlfa(tema.colorNeonAlto, a));
+            DibujarFlecha(centro + direccion * (lado * 1.3f), direccion, lado * 0.6f, 4f * e, EstiloNeonIMGUI.ConAlfa(oscuro, oscuro.a * a));
+            DibujarFlecha(centro + direccion * (lado * 1.3f), direccion, lado * 0.6f, 2.5f * e, EstiloNeonIMGUI.ConAlfa(c, a));
             // La distancia, hacia el centro de la pantalla para que no se salga.
-            Vector2 posEtiqueta = centro - direccion * (lado * 1.6f + 12f * e);
-            etiqueta = new Rect(posEtiqueta.x - 60f * e, posEtiqueta.y - 10f * e, 120f * e, 20f * e);
+            centroPlaca = centro - direccion * (lado * 1.1f + altoPlaca);
         }
 
-        EstiloNeonIMGUI.TextoNeon(estiloLED, etiqueta, Mathf.RoundToInt(distancia) + " M", 15f * e,
-            enPantalla ? TextAnchor.UpperCenter : TextAnchor.MiddleCenter, EstiloNeonIMGUI.ConAlfa(tema.colorNeon, a), 0.5f);
+        Rect placa = new Rect(centroPlaca.x - anchoPlaca * 0.5f, centroPlaca.y - altoPlaca * 0.5f, anchoPlaca, altoPlaca);
+        EstiloNeonIMGUI.Rectangulo(placa, EstiloNeonIMGUI.ConAlfa(oscuro, oscuro.a * a), 4f * e);
+        EstiloNeonIMGUI.BordeNeon(placa, EstiloNeonIMGUI.ConAlfa(c, 0.85f * a), e, 4f * e);
+        EstiloNeonIMGUI.TextoNeon(estiloLED, placa, textoDistancia, tamanoTexto, TextAnchor.MiddleCenter,
+                                  EstiloNeonIMGUI.ConAlfa(Color.Lerp(c, Color.white, 0.3f), a), 0.4f);
     }
 
     // Flecha ">" con la punta en 'punta', apuntando en 'direccion' (coordenadas de GUI).
