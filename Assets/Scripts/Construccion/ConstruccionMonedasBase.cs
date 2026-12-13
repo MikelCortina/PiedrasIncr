@@ -333,7 +333,7 @@ public abstract class ConstruccionMonedasBase : MonoBehaviour
 
         // Encima de la antena, el nombre de lo que se compra y qué pasa al pagar.
         EtiquetaAntena.Poner(this, () => antenaVisual,
-            () => EtiquetaAntena.Formatear(NombreMostrado, EstadoConstruida, NivelMaximo, EstadoNivel + 1));
+            () => EtiquetaAntena.Formatear(NombreMostrado, EstadoConstruida, NivelMaximo, EstadoNivel + 1, MonedasRestantes));
     }
 
     // Las monedas que golpean las ruinas también pagan (la zona de pago puede estar donde irá el arma construida).
