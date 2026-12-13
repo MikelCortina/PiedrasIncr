@@ -65,6 +65,14 @@ public class GestorEquipamiento : MonoBehaviour
 
     private void Update()
     {
+        // Moneda en la mano y se acaba la última: la mano baja y parecía que tenías las manos libres, pero el clic
+        // seguía en modo moneda (no pateaba ni agarraba). Ahora vuelve sola a manos vacías.
+        if (equipamientoActual == TipoEquipamiento.MonedaEnMano && lanzamientoMoneda != null && lanzamientoMoneda.SinMonedas)
+        {
+            equipamientoActual = TipoEquipamiento.ManosVacias;
+            AplicarEstado();
+        }
+
         // ARMA DE LA LUNA
         if (Input.GetKeyDown(teclaArmaLanzadora))
         {
@@ -74,7 +82,16 @@ public class GestorEquipamiento : MonoBehaviour
             }
             else if (monedaEnManoSinFusil && lanzamientoMoneda != null)
             {
-                AlternarEquipamiento(TipoEquipamiento.MonedaEnMano);
+                // Sin monedas no se saca la moneda (la mano saldría vacía y el clic dejaría de patear y agarrar).
+                if (equipamientoActual != TipoEquipamiento.MonedaEnMano && !lanzamientoMoneda.TieneMonedas)
+                {
+                    if (HUDCasco.Instancia != null) HUDCasco.Aviso("SIN MONEDAS", "METE PIEDRAS EN EL AGUJERO PARA CONSEGUIR MAS");
+                    LogJuego.Info("No tienes monedas para sacar en la mano.");
+                }
+                else
+                {
+                    AlternarEquipamiento(TipoEquipamiento.MonedaEnMano);
+                }
             }
             else
             {

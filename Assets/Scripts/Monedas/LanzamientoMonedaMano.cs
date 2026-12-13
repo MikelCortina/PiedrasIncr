@@ -65,6 +65,25 @@ public class LanzamientoMonedaMano : MonoBehaviour
 
     public bool Equipada => equipada;
 
+    /// <summary>No queda ni una moneda para la mano y la última ya ha salido (la animación de lanzar ha terminado).</summary>
+    public bool SinMonedas
+    {
+        get
+        {
+            BuscarReferencias();
+            return cartera != null && cartera.Monedas < valorMoneda && Time.time >= proximoLanzamiento - esperaEntreLanzamientos + 0.35f;
+        }
+    }
+
+    public bool TieneMonedas
+    {
+        get
+        {
+            BuscarReferencias();
+            return cartera == null || cartera.Monedas >= valorMoneda;
+        }
+    }
+
     public void SetEquipada(bool valor)
     {
         equipada = valor;
