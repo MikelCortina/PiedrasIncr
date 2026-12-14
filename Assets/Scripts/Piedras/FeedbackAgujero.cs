@@ -86,6 +86,31 @@ public class FeedbackAgujero : MonoBehaviour
             CameraShake.Instancia.Temblar(0.12f + 0.12f * calidad, magnitudTemblor * (0.4f + 0.6f * calidad));
     }
 
+    /// <summary>
+    /// La piedra no estaba al 100 % y el agujero la ha escupido. 'pureza' en % (0-100);
+    /// 'patadasQueFaltan' = patadas que le faltan (0 = no se sabe).
+    /// </summary>
+    public void MostrarRechazo(Vector3 posicion, float tamano, float pureza, int patadasQueFaltan)
+    {
+        float escala = Mathf.Clamp(tamano, 0.4f, 6f);
+        Camera cam = Camera.main;
+        bool cerca = cam != null && Vector3.Distance(cam.transform.position, posicion) <= distanciaMaxima * Mathf.Max(1f, escala);
+
+        if (textoFlotante)
+        {
+            string pista = patadasQueFaltan == 1 ? "FALTA 1 PATADA"
+                         : patadasQueFaltan > 1 ? "FALTAN " + patadasQueFaltan + " PATADAS"
+                         : "DALE MAS PATADAS";
+            CrearTextoCon(posicion, escala,
+                "<size=45%><cspace=0.12em>AUN NO  " + Mathf.FloorToInt(pureza + 0.001f) + "%</cspace></size>\n<size=60%>" + pista + "</size>",
+                colorSinValor);
+        }
+        if (particulas) Estallido(posicion, escala, 0f, 0);
+        if (sonido && cerca) SonidoProcedural.Reproducir(SonidoProcedural.Perder(), volumen);
+        if (temblorCamara && cerca && CameraShake.Instancia != null)
+            CameraShake.Instancia.Temblar(0.1f, magnitudTemblor * 0.4f);
+    }
+
     // ---------------------------------------------------------------- Texto flotante
 
     private class Flotante
@@ -119,6 +144,13 @@ public class FeedbackAgujero : MonoBehaviour
             color = pureza >= umbralPerfecta ? colorPerfecta : colorMonedas;
         }
 
+        CrearTextoCon(posicion, escala,
+            "<size=45%><cspace=0.12em>" + etiqueta + "  " + Mathf.RoundToInt(pureza) + "%</cspace></size>\n" + principal,
+            color);
+    }
+
+    private void CrearTextoCon(Vector3 posicion, float escala, string contenido, Color color)
+    {
         GameObject go = new GameObject("FeedbackAgujero_Texto");
         TextMeshPro t = go.AddComponent<TextMeshPro>();
         t.alignment = TextAlignmentOptions.Center;
@@ -133,7 +165,7 @@ public class FeedbackAgujero : MonoBehaviour
         Material m = MaterialTexto(t);
         if (m != null) t.fontSharedMaterial = m;
 
-        t.text = "<size=45%><cspace=0.12em>" + etiqueta + "  " + Mathf.RoundToInt(pureza) + "%</cspace></size>\n" + principal;
+        t.text = contenido;
         t.color = color;
 
         // Si caen varias seguidas, cada texto un poco más arriba para que no se pisen.

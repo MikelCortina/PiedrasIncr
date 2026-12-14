@@ -209,6 +209,21 @@ public partial class BotRecolector
             }
 
 
+            // =================================================
+            // AGUJERO: SOLO PIEDRAS AL 100 %
+            // Si esta piedra acabaría en el agujero y aún no está
+            // al 100 %, el agujero la escupiría: se deja para el
+            // jugador (o para cuando haya procesadora).
+            // =================================================
+
+            if (!PiedraListaParaAgujero(piedra) &&
+                CalcularDestinoPiedra(piedra) ==
+                    ConfiguracionBot.DestinoTrabajo.Agujero)
+            {
+                continue;
+            }
+
+
             purezas[piedra] =
                 pureza;
 

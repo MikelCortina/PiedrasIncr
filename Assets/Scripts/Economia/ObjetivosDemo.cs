@@ -28,6 +28,12 @@ using UnityEngine.SceneManagement;
 [DisallowMultipleComponent]
 public class ObjetivosDemo : MonoBehaviour
 {
+    [Header("Activación")]
+    [Tooltip("Desactivado: no se ven objetivos en el casco, no salen avisos de objetivo cumplido, no dan ninguna recompensa " +
+             "y no sale la misión principal del Fisionador. La progresión sigue igual por debajo: la 1.ª esfera perfecta " +
+             "desbloquea el Fisionador y la 2.ª el lanzamisiles (sin esto no se podría acabar la demo).")]
+    public bool objetivosActivos = false;
+
     [Header("Inicio: patadas")]
     [Min(1)] public int patadasObjetivo1 = 25;
     [Min(1)] public int patadasObjetivo2 = 100;
@@ -94,7 +100,7 @@ public class ObjetivosDemo : MonoBehaviour
     [Range(0f, 1f)] public float fuerzaPulsoExtra = 0.20f;
 
     [Header("Misión principal: esfera al Fisionador")]
-    [Tooltip("La primera vez que una piedra llega al 90 %, sale arriba (como en el tutorial) la misión principal de llevar " +
+    [Tooltip("La primera vez que una piedra llega al 100 %, sale arriba (como en el tutorial) la misión principal de llevar " +
              "una esfera al Fisionador. Si hay una esfera en el mundo, el rombo señala el Fisionador. Sigue hasta que metes una.")]
     public bool misionPrincipalEsfera = true;
 
@@ -205,7 +211,7 @@ public class ObjetivosDemo : MonoBehaviour
     private float siguienteRevision;
 
     // Al cargar una partida, hasta que llega el progreso guardado: lo que pase mientras se restaura el mundo
-    // (p. ej. piedras que al colocarse cruzan el 90 %) no cuenta como esfera nueva ni saca avisos.
+    // (p. ej. piedras que al colocarse llegan al 100 %) no cuenta como esfera nueva ni saca avisos.
     private bool progresoListo = true;
 
     // =====================================================
@@ -266,6 +272,7 @@ public class ObjetivosDemo : MonoBehaviour
         progresoListo = GuardadoPartidaJuego.InicioActual != GuardadoPartidaJuego.TipoInicio.PartidaCargada;
         luna = FindAnyObjectByType<GestorFasesLunares>();
         if (reordenarFasesLuna) ReordenarFasesLuna();
+        if (!objetivosActivos) misionPrincipalEsfera = false;
         DefinirObjetivos();
     }
 
@@ -524,6 +531,7 @@ public class ObjetivosDemo : MonoBehaviour
     {
         salida.Clear();
         candidatos.Clear();
+        if (!objetivosActivos) return; // sin objetivos: el casco no enseña nada
         int lineaAnterior = int.MinValue;
         bool lineaResuelta = false;
         foreach (Objetivo o in objetivos)
@@ -556,10 +564,14 @@ public class ObjetivosDemo : MonoBehaviour
             if (!salida.Contains(candidatos[i])) salida.Add(candidatos[i]);
     }
 
+    // Fisionador (1.ª esfera) y lanzamisiles (2.ª esfera): no son premios, son pasos de la demo.
+    private static bool EsDesbloqueoDeProgresion(Objetivo o) => o.id == "esfera1" || o.id == "esfera2";
+
     // Completa los objetivos que ya llegaron a su meta, en orden dentro de cada línea.
     private void Comprobar(bool silencioso = false)
     {
         if (!progresoListo) silencioso = true;
+        if (!objetivosActivos) silencioso = true; // sin avisos de objetivo cumplido
         bool cambio = true;
         while (cambio)
         {
@@ -579,7 +591,8 @@ public class ObjetivosDemo : MonoBehaviour
                 string textoCumplido = o.texto; // el del momento (el del cohete cambia)
                 o.completado = true;
                 cambio = true;
-                o.alCompletar?.Invoke();
+                // Objetivos desactivados: ninguna recompensa, solo lo que hace falta para avanzar en la demo.
+                if (objetivosActivos || EsDesbloqueoDeProgresion(o)) o.alCompletar?.Invoke();
                 if (!silencioso)
                 {
                     o.completadoEn = Time.unscaledTime;
@@ -826,7 +839,7 @@ public class ObjetivosDemo : MonoBehaviour
     private string textoGuia = "";
     private string cabeceraGuia = "";
 
-    // Misión principal de la esfera: se activa con la primera piedra al 90 % y termina al meter una en el Fisionador.
+    // Misión principal de la esfera: se activa con la primera piedra al 100 % y termina al meter una en el Fisionador.
     // Lo "hecho" se deduce del mundo (esferas dentro del Fisionador, misil fuera o cohete lanzado): no hace falta guardarlo.
     private bool misionEsferaActiva;
     private bool misionEsferaTerminada;
@@ -908,12 +921,12 @@ public class ObjetivosDemo : MonoBehaviour
                 cabecera = "MISIÓN PRINCIPAL";
                 if (BuscarEsferaEnElMundo() != null && fisionador != null)
                 {
-                    texto = "Lleva la esfera perfecta (90 % o más) al Fisionador";
+                    texto = "Lleva la esfera perfecta (100 %) al Fisionador";
                     destino = fisionador.transform;
                 }
                 else
                 {
-                    texto = "Pule una piedra hasta el 90 % o más y llévala al Fisionador";
+                    texto = "Pule una piedra hasta el 100 % y llévala al Fisionador";
                 }
             }
         }

@@ -12,6 +12,9 @@ using PiedrasIncr.Audio;
 [DisallowMultipleComponent]
 public class RachaPiedra : MonoBehaviour
 {
+    /// <summary>Combos de patadas. Desactivados: patear no sube ninguna racha ni enseña el "x2".</summary>
+    public static bool Activada = false;
+
     [Header("Reglas de la racha")]
     [Tooltip("Patadas seguidas (sin que la piedra se pare) que hacen falta para subir cada nivel. " +
              "1 = x2 en la 2ª patada, x3 en la 3ª y x4 en la 4ª.")]
@@ -101,6 +104,7 @@ public class RachaPiedra : MonoBehaviour
 
     public void RegistrarPatada()
     {
+        if (!Activada) return;
         bool seguia = Activa && Time.time - ultimaPatada <= ventanaEntrePatadas;
         patadasSeguidas = seguia ? patadasSeguidas + 1 : 1;
         Activa = true;

@@ -96,12 +96,29 @@ public class DeformacionPiedra : MonoBehaviour
     private Vector3[] puntosCollider;
     private float proximaActualizacionCollider;
     private float ultimaDeformacion = -999f;
-    // El desgaste se calcula a partir de la forma real de la malla (sistema de desgaste original:
-    // cada golpe y cada arrastre erosiona la piedra justo en el punto de contacto).
-    // DesgastePiedra solo guarda ese valor para la economía (fragmentos, esfera perfecta, guardado).
+    // El desgaste va por PATADAS (DesgastePiedra + su PerfilDesgaste: 6 patadas = 100 %). Cada patada que cuenta
+    // esculpe la malla en el lado golpeado hasta que mide justo ese desgaste (RecibirPatada).
+    // Las máquinas pulen la malla de forma uniforme y ese desgaste se pasa a DesgastePiedra (SincronizarDesgaste).
+    // Los choques y el arrastre solo desgastan si el perfil lo permite (desgastePorChoques).
     private DesgastePiedra desgastePiedra;
     private Vector3[] verticesOriginales;
     private bool sincronizandoDesgaste;
+
+    // Desgaste medido sobre la malla: 0 = forma con la que nació, 1 = esfera de radio 'radioFinalEsfera'.
+    // "Exceso" de un vértice = lo que le falta para estar sobre esa esfera (por fuera o por dentro).
+    private float excesoOriginal;
+    private float[] excesos;
+    private float[] pesos;
+    private Vector3 semillaTrozos;
+
+    // Animación de la patada: la malla va de la forma anterior a la nueva con un pequeño aplastamiento.
+    private bool animando;
+    private float inicioAnimacion;
+    private float duracionAnimacion;
+    private float aplastamientoAnimacion;
+    private Vector3 ejeAnimacion;
+    private Vector3[] verticesDesde;
+    private Vector3[] verticesVisibles;
 
     public DesgastePiedra Desgaste
     {
@@ -140,6 +157,8 @@ public class DeformacionPiedra : MonoBehaviour
         malla = filtroMalla.sharedMesh;
         vertices = malla.vertices;
         verticesOriginales = (Vector3[])vertices.Clone();
+        // Semilla propia de cada piedra para que los trozos que saltan no salgan iguales en todas.
+        semillaTrozos = new Vector3(Random.Range(0f, 97f), Random.Range(0f, 89f), Random.Range(0f, 83f));
 
         rb = GetComponent<Rigidbody>();
         rb.collisionDetectionMode = modoDeteccionColision;
@@ -148,6 +167,8 @@ public class DeformacionPiedra : MonoBehaviour
         if (colliderMalla != null) colliderMalla.convex = true;
 
         CalcularRadioObjetivo();
+        excesoOriginal = 0f;
+        foreach (Vector3 v in verticesOriginales) excesoOriginal += Mathf.Abs(v.magnitude - radioObjetivoMinimo);
         AsegurarDesgaste();
         if (desgastePiedra.Desgaste > 0f) AplicarDesgasteVisual(desgastePiedra.Desgaste);
         SincronizarDesgaste(false);
@@ -209,6 +230,8 @@ public class DeformacionPiedra : MonoBehaviour
 
     void Update()
     {
+        if (animando) AvanzarAnimacion();
+
         bool efectosPermitidos = Time.time > tiempoNacimiento + retrasoEfectosInicial;
 
         if (efectosPermitidos && !rb.isKinematic && GestorAudioPiedras.Instancia != null && sonidoDeslizamiento != null)
@@ -279,6 +302,8 @@ public class DeformacionPiedra : MonoBehaviour
             EmitirPolvo(contacto.point, contacto.normal, fuerzaMinimaParticulas, fuerzaMaximaParticulas, fuerzaChoque, minParticulasPorGolpe, maxParticulasPorGolpe);
         }
 
+        // Con el desgaste por patadas los choques ya no desgastan (salvo que el perfil lo active).
+        if (!Desgaste.Perfil.desgastePorChoques) return;
         if (fuerzaChoque < fuerzaMinimaChoque) return;
         if (colision.gameObject.CompareTag("Piedra")) return;
 
@@ -299,7 +324,8 @@ public class DeformacionPiedra : MonoBehaviour
 
         // Al no reconstruir el collider en cada golpe, el contacto sigue como Stay y ya no se repite
         // OnCollisionEnter: el desgaste mientras se arrastra se hace aquí, con su propio ritmo.
-        if (velocidadActual >= velocidadMinimaErosionArrastre && Time.time - ultimaDeformacion >= intervaloErosionArrastre)
+        if (Desgaste.Perfil.desgastePorChoques &&
+            velocidadActual >= velocidadMinimaErosionArrastre && Time.time - ultimaDeformacion >= intervaloErosionArrastre)
             DeformarMalla(transform.InverseTransformPoint(colision.GetContact(0).point));
 
         if (particulasPolvo == null) return;
@@ -382,22 +408,25 @@ public class DeformacionPiedra : MonoBehaviour
         }
     }
 
+    // Máquinas (procesadoras): acercan TODOS los vértices a la esfera final a la vez.
     public void PulirUniformemente(float cantidadDesgaste)
     {
-        if (vertices == null) return;
+        if (vertices == null || cantidadDesgaste <= 0f) return;
+        if (!Desgaste.Perfil.desgastePorMaquinas) return;
 
         bool mallaModificada = false;
 
         for (int i = 0; i < vertices.Length; i++)
         {
             float distCentro = vertices[i].magnitude;
+            float falta = distCentro - radioObjetivoMinimo;
+            if (Mathf.Abs(falta) < 0.00001f || distCentro < 0.00001f) continue;
 
-            if (distCentro > radioObjetivoMinimo)
-            {
-                float nuevaDist = Mathf.Max(distCentro - cantidadDesgaste, radioObjetivoMinimo);
-                vertices[i] = vertices[i].normalized * nuevaDist;
-                mallaModificada = true;
-            }
+            float nuevaDist = falta > 0f
+                ? Mathf.Max(distCentro - cantidadDesgaste, radioObjetivoMinimo)
+                : Mathf.Min(distCentro + cantidadDesgaste, radioObjetivoMinimo);
+            vertices[i] = vertices[i] / distCentro * nuevaDist;
+            mallaModificada = true;
         }
 
         if (mallaModificada)
@@ -407,19 +436,197 @@ public class DeformacionPiedra : MonoBehaviour
         }
     }
 
-    // Porcentaje (0-1) de lo que le falta a la piedra para ser una esfera perfecta, medido sobre la malla.
+    // ---------------------------------------------------------------- Patadas
+
+    /// <summary>
+    /// Patada del jugador. Si cuenta (DesgastePiedra decide cuánto sube el desgaste según su perfil),
+    /// salta un trozo de la piedra en el lado golpeado: la malla se esculpe hasta medir justo ese desgaste.
+    /// 'direccionPatada' = hacia dónde sale la piedra; 'puntoPie' = dónde está el pie (mundo).
+    /// </summary>
+    public bool RecibirPatada(Vector3 direccionPatada, Vector3 puntoPie)
+    {
+        DesgastePiedra estado = Desgaste;
+        float antes = estado.Desgaste;
+        if (!estado.AplicarGolpePatada()) return false;
+        float despues = estado.Desgaste;
+
+        // Lado golpeado: de dónde viene el pie (o, si no se sabe, el lado contrario a la patada).
+        Vector3 centro = transform.position;
+        Vector3 haciaPie = puntoPie - centro;
+        if (haciaPie.sqrMagnitude < 0.0001f) haciaPie = -direccionPatada;
+        if (haciaPie.sqrMagnitude < 0.0001f) haciaPie = Vector3.up;
+
+        Vector3 puntoContacto = centro + haciaPie.normalized * 0.5f;
+        Collider col = GetComponent<Collider>();
+        if (col != null && col.enabled)
+        {
+            Vector3 cercano = col.ClosestPoint(puntoPie);
+            if ((cercano - puntoPie).sqrMagnitude > 0.000001f) puntoContacto = cercano;
+        }
+
+        if (vertices != null && despues > antes)
+        {
+            Vector3 ladoLocal = transform.InverseTransformDirection(haciaPie).normalized;
+            Vector3 ejeLocal = transform.InverseTransformDirection(direccionPatada.sqrMagnitude > 0.0001f ? direccionPatada : -haciaPie).normalized;
+
+            Vector3[] desde = (Vector3[])vertices.Clone();
+            EsculpirHasta(despues, ladoLocal);
+            IniciarAnimacion(desde, ejeLocal);
+            SincronizarDesgaste(true);
+        }
+
+        if (particulasPolvo != null)
+        {
+            float intensidad = Mathf.Clamp01((despues - antes) / 0.25f);
+            EmitirPolvo(puntoContacto, haciaPie.normalized, 0f, 1f, intensidad, minParticulasPorGolpe * 2, maxParticulasPorGolpe);
+        }
+
+        EfectosDesgastePiedra.Patada(this, puntoContacto, direccionPatada, antes, despues);
+        return true;
+    }
+
+    // Quita de la malla el "exceso" justo para que mida 'objetivo'. Lo que salta sale sobre todo del lado golpeado
+    // y de las esquinas que más sobresalen, con bordes irregulares (como si se rompiera un trozo de roca).
+    // Todo depende de la posición del vértice: los vértices repetidos de la malla low-poly se mueven igual.
+    void EsculpirHasta(float objetivo, Vector3 ladoLocal)
+    {
+        if (vertices == null || excesoOriginal <= 0.00001f) return;
+        int n = vertices.Length;
+        if (excesos == null || excesos.Length != n) { excesos = new float[n]; pesos = new float[n]; }
+
+        float excesoTotal = 0f, excesoMaximo = 0f;
+        for (int i = 0; i < n; i++)
+        {
+            float e = Mathf.Abs(vertices[i].magnitude - radioObjetivoMinimo);
+            excesos[i] = e;
+            excesoTotal += e;
+            if (e > excesoMaximo) excesoMaximo = e;
+        }
+
+        float quitar = excesoTotal - (1f - Mathf.Clamp01(objetivo)) * excesoOriginal;
+        if (quitar <= 0.000001f) return;
+
+        // Última patada: esfera perfecta.
+        if (objetivo >= 0.9999f || quitar >= excesoTotal - 0.000001f)
+        {
+            for (int i = 0; i < n; i++)
+            {
+                float m = vertices[i].magnitude;
+                if (m > 0.00001f) vertices[i] = vertices[i] / m * radioObjetivoMinimo;
+            }
+            return;
+        }
+
+        PerfilDesgaste p = Desgaste.Perfil;
+        for (int i = 0; i < n; i++)
+        {
+            if (excesos[i] <= 0f) { pesos[i] = 0f; continue; }
+            Vector3 v = vertices[i];
+            float m = v.magnitude;
+            Vector3 dir = m > 0.00001f ? v / m : Vector3.up;
+
+            float frente = Mathf.Max(0f, Vector3.Dot(dir, ladoLocal));
+            float local = Mathf.Pow(frente, p.concentracionGolpe);
+            float saliente = excesoMaximo > 0f ? excesos[i] / excesoMaximo : 0f;
+            float irregular = Mathf.Lerp(1f, 0.25f + 1.5f * RuidoTrozos(v * p.escalaTrozos), p.irregularidadTrozos);
+
+            pesos[i] = Mathf.Max(0.0001f, (p.repartoGlobal + local) * Mathf.Pow(0.2f + saliente, p.prioridadSalientes) * irregular);
+        }
+
+        // Cada vértice pierde min(exceso, k · peso): se busca el k que quita justo lo que toca.
+        float bajo = 0f, alto = 1f;
+        for (int i = 0; i < 60 && SumaQuitada(alto, n) < quitar; i++) alto *= 2f;
+        for (int i = 0; i < 40; i++)
+        {
+            float medio = (bajo + alto) * 0.5f;
+            if (SumaQuitada(medio, n) < quitar) bajo = medio; else alto = medio;
+        }
+
+        for (int i = 0; i < n; i++)
+        {
+            float a = Mathf.Min(excesos[i], alto * pesos[i]);
+            if (a <= 0f) continue;
+            float m = vertices[i].magnitude;
+            if (m < 0.00001f) continue;
+            float nueva = m > radioObjetivoMinimo ? m - a : m + a;
+            vertices[i] = vertices[i] / m * nueva;
+        }
+    }
+
+    float SumaQuitada(float k, int n)
+    {
+        float suma = 0f;
+        for (int i = 0; i < n; i++) suma += Mathf.Min(excesos[i], k * pesos[i]);
+        return suma;
+    }
+
+    // Ruido 0..1 fijo para cada posición (y distinto en cada piedra).
+    float RuidoTrozos(Vector3 p)
+    {
+        p += semillaTrozos;
+        float r = (Mathf.PerlinNoise(p.x, p.y) + Mathf.PerlinNoise(p.y, p.z) + Mathf.PerlinNoise(p.z, p.x)) / 3f;
+        return Mathf.Clamp01((r - 0.3f) / 0.4f);
+    }
+
+    void IniciarAnimacion(Vector3[] desde, Vector3 eje)
+    {
+        PerfilDesgaste p = Desgaste.Perfil;
+        if (p.duracionAnimacion <= 0f || !isActiveAndEnabled)
+        {
+            ActualizarMalla();
+            return;
+        }
+
+        verticesDesde = desde;
+        if (verticesVisibles == null || verticesVisibles.Length != vertices.Length) verticesVisibles = new Vector3[vertices.Length];
+        ejeAnimacion = eje.sqrMagnitude > 0.0001f ? eje.normalized : Vector3.forward;
+        duracionAnimacion = p.duracionAnimacion;
+        aplastamientoAnimacion = p.aplastamiento;
+        inicioAnimacion = Time.time;
+        animando = true;
+        AsegurarMallaPropia();
+        AvanzarAnimacion();
+    }
+
+    void AvanzarAnimacion()
+    {
+        float t = (Time.time - inicioAnimacion) / Mathf.Max(0.001f, duracionAnimacion);
+        if (t >= 1f || verticesDesde == null || verticesDesde.Length != vertices.Length)
+        {
+            ActualizarMalla(); // deja la forma final y apaga la animación
+            return;
+        }
+
+        // Llega rápido a la forma nueva (ease-out) y se aplasta un instante en la dirección de la patada.
+        float e = 1f - (1f - t) * (1f - t) * (1f - t);
+        float aplastar = aplastamientoAnimacion * Mathf.Sin(t * Mathf.PI) * (1f - t);
+        for (int i = 0; i < vertices.Length; i++)
+        {
+            Vector3 v = Vector3.LerpUnclamped(verticesDesde[i], vertices[i], e);
+            float a = Vector3.Dot(v, ejeAnimacion);
+            Vector3 lateral = v - ejeAnimacion * a;
+            verticesVisibles[i] = ejeAnimacion * (a * (1f - aplastar)) + lateral * (1f + aplastar * 0.5f);
+        }
+
+        malla.vertices = verticesVisibles;
+        malla.RecalculateNormals();
+        malla.RecalculateBounds();
+    }
+
+    void OnDisable()
+    {
+        // Si la desactivan a media animación (p. ej. la coge un bot), se queda con la forma final.
+        if (animando) ActualizarMalla();
+    }
+
+    // Desgaste (0-1) medido sobre la malla: cuánto del "exceso" con el que nació ya se ha quitado.
     float CalcularDesgasteMalla()
     {
-        if (vertices == null || vertices.Length == 0) return 0f;
+        if (vertices == null || vertices.Length == 0 || excesoOriginal <= 0.00001f) return Desgaste.Desgaste;
 
-        float sumaDistanciasActuales = 0f;
-        foreach (Vector3 v in vertices)
-        {
-            sumaDistanciasActuales += v.magnitude;
-        }
-        float radioActualPromedio = sumaDistanciasActuales / vertices.Length;
-        float radioMaximoInicial = radioObjetivoMinimo + (radioDeImpacto * 2f);
-        return Mathf.Clamp01(Mathf.InverseLerp(radioMaximoInicial, radioObjetivoMinimo, radioActualPromedio));
+        float exceso = 0f;
+        foreach (Vector3 v in vertices) exceso += Mathf.Abs(v.magnitude - radioObjetivoMinimo);
+        return Mathf.Clamp01(1f - exceso / excesoOriginal);
     }
 
     // Pasa el desgaste de la malla a DesgastePiedra (fragmentos, esfera perfecta, guardado).
@@ -443,37 +650,20 @@ public class DeformacionPiedra : MonoBehaviour
         }
     }
 
+    // Al cargar partida (o si nace con desgaste) solo se conoce el porcentaje: se pule la piedra de manera uniforme
+    // para que la malla mida justo ese desgaste.
     void AplicarDesgasteVisual(float desgaste)
     {
         if (verticesOriginales == null || vertices == null) return;
 
         float d = Mathf.Clamp01(desgaste);
-
-        // Cuánto hay que acercar cada vértice al radio final para que la malla MIDA justo 'd'
-        // (CalcularDesgasteMalla). Antes se usaba 'd' directamente y, como la piedra ya nace desgastada,
-        // la malla quedaba más pulida de lo guardado: cada vez que se cargaba la partida la piedra ganaba desgaste.
-        float sumaGrandes = 0f, sumaPequenos = 0f;
-        int grandes = 0;
-        foreach (Vector3 v in verticesOriginales)
-        {
-            float r = v.magnitude;
-            if (r > radioObjetivoMinimo) { sumaGrandes += r; grandes++; }
-            else sumaPequenos += r;
-        }
-        float radioMaximoInicial = radioObjetivoMinimo + (radioDeImpacto * 2f);
-        float radioBuscado = Mathf.Lerp(radioMaximoInicial, radioObjetivoMinimo, d);
-        float recorrido = sumaGrandes - grandes * radioObjetivoMinimo;
-        float t = recorrido > 0.0001f
-            ? Mathf.Clamp01((sumaGrandes + sumaPequenos - verticesOriginales.Length * radioBuscado) / recorrido)
-            : d;
-
         bool mallaModificada = false;
         for (int i = 0; i < verticesOriginales.Length; i++)
         {
             Vector3 original = verticesOriginales[i];
             float radioOriginal = original.magnitude;
-            if (radioOriginal <= radioObjetivoMinimo) continue;
-            Vector3 nuevo = original * (Mathf.Lerp(radioOriginal, radioObjetivoMinimo, t) / radioOriginal);
+            if (radioOriginal < 0.00001f) continue;
+            Vector3 nuevo = original * (Mathf.Lerp(radioOriginal, radioObjetivoMinimo, d) / radioOriginal);
             if (vertices[i] != nuevo)
             {
                 vertices[i] = nuevo;
@@ -488,13 +678,8 @@ public class DeformacionPiedra : MonoBehaviour
     // cada intervaloActualizacionCollider segundos.
     void ActualizarMalla()
     {
-        if (filtroMalla == null) filtroMalla = GetComponent<MeshFilter>();
-
-        if (!mallaClonada)
-        {
-            malla = Instantiate(filtroMalla.sharedMesh);
-            mallaClonada = true;
-        }
+        animando = false;
+        AsegurarMallaPropia();
 
         malla.vertices = vertices;
         malla.RecalculateNormals();
@@ -502,6 +687,16 @@ public class DeformacionPiedra : MonoBehaviour
         filtroMalla.sharedMesh = malla;
 
         colliderPendiente = true;
+    }
+
+    // Las piedras comparten la malla del generador: antes de tocarla se hace una copia propia.
+    void AsegurarMallaPropia()
+    {
+        if (filtroMalla == null) filtroMalla = GetComponent<MeshFilter>();
+        if (mallaClonada) return;
+        malla = Instantiate(filtroMalla.sharedMesh);
+        filtroMalla.sharedMesh = malla;
+        mallaClonada = true;
     }
 
     void AplicarCollider()
@@ -579,4 +774,4 @@ public class DeformacionPiedra : MonoBehaviour
             GestorAudioPiedras.Instancia.DetenerDeslizamiento(this);
         }
     }
-}
+}

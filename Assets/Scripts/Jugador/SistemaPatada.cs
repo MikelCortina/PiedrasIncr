@@ -282,16 +282,16 @@ public class SistemaPatada : MonoBehaviour
                 scriptPiedra.Despertar();
 
             // Racha: patadas seguidas sin que la piedra se pare multiplican su desgaste (x2, x3, x4).
-            if (usarRacha)
+            if (usarRacha && RachaPiedra.Activada)
                 RachaPiedra.De(rbPiedra).RegistrarPatada();
 
             if (scriptPiedra != null)
             {
-                // Mejoras de patada (botas y objetivos): cada patada desgasta un poco más, no la lanza más lejos.
+                // Mejoras de patada (botas y objetivos). Con el desgaste por patadas no cambian cuánto desgasta
+                // una patada; el sitio para "menos patadas" es PerfilDesgaste.PatadasMenosGlobal.
                 scriptPiedra.Desgaste.MarcarPatadaJugador(
                     ObjetivosDemo.MultiplicadorDesgastePatada * (movimiento != null ? movimiento.MultiplicadorDesgastePatadaBotas : 1f),
                     segundosDesgasteExtra);
-                scriptPiedra.Desgaste.AplicarGolpePatada();
             }
 
             Vector3 dirCamara = camaraTrans.forward;
@@ -316,6 +316,15 @@ public class SistemaPatada : MonoBehaviour
             Vector3 direccionFinal =
                 dirPlano * Mathf.Cos(anguloPatada * Mathf.Deg2Rad) +
                 Vector3.up * Mathf.Sin(anguloPatada * Mathf.Deg2Rad);
+
+            // Desgaste: cada patada cuenta (6 = 100 % por defecto) y salta un trozo del lado golpeado.
+            if (scriptPiedra != null)
+                scriptPiedra.RecibirPatada(direccionFinal, puntoGolpe.position);
+            else
+            {
+                DesgastePiedra desgasteSuelto = rbPiedra.GetComponent<DesgastePiedra>();
+                if (desgasteSuelto != null) desgasteSuelto.AplicarGolpePatada();
+            }
 
             rbPiedra.AddForce(direccionFinal * fuerzaPatada, ForceMode.Impulse);
             OnPiedraPateada?.Invoke(rbPiedra);

@@ -202,6 +202,24 @@ public partial class BotRecolector
                maquinaErosion.ProcesadoraDesbloqueada;
     }
 
+    // El agujero solo se traga piedras al 100 % (AgujeroSimple.soloPiedrasAl100): las demás las escupe.
+    private bool PiedraListaParaAgujero(
+        Rigidbody piedra)
+    {
+        if (piedra == null)
+            return false;
+
+        if (agujeroDestino != null &&
+            !agujeroDestino.soloPiedrasAl100)
+            return true;
+
+        DesgastePiedra estado =
+            piedra.GetComponentInParent<DesgastePiedra>();
+
+        return estado != null &&
+               estado.EsEsferaPerfecta;
+    }
+
     private ConfiguracionBot.DestinoTrabajo
     CalcularDestinoPiedra(
         Rigidbody piedra)
@@ -259,9 +277,10 @@ public partial class BotRecolector
             );
 
 
-        // Ya es suficientemente buena.
+        // Ya es suficientemente buena (y el agujero solo acepta piedras al 100 %).
         if (pureza >=
-            configuracionBot.purezaDirectaAgujero)
+            configuracionBot.purezaDirectaAgujero &&
+            PiedraListaParaAgujero(piedra))
         {
             return ConfiguracionBot
                 .DestinoTrabajo

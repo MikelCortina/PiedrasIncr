@@ -24,8 +24,33 @@ public class AgujeroSimple : MonoBehaviour
     public ContadorGasolinera contadorFuelo;
 
     [Header("Monedas")]
-    [Tooltip("Al tragar una piedra da monedas según su pureza (tramos de abajo). Salen por la ranura del PayZone.")]
+    [Tooltip("Al tragar una piedra da monedas. Salen por la ranura del PayZone.")]
     public bool darMonedasPorTramos = true;
+    [Tooltip("Todas las piedras dan las mismas monedas ('monedasPorPiedra'). Desactivado = tabla o tramos de pureza de abajo.")]
+    public bool monedasFijas = true;
+    [Min(0)] public int monedasPorPiedra = 5;
+    [Tooltip("Suma el % extra de monedas ganado con los objetivos (ObjetivosDemo) a las monedas de cada piedra.")]
+    public bool aplicarBonusObjetivos = true;
+
+    [Header("Solo piedras al 100 %")]
+    [Tooltip("Solo se tragan piedras al 100 % de desgaste (esfera perfecta). Las demás las escupe hacia fuera.")]
+    public bool soloPiedrasAl100 = true;
+    [Tooltip("La piedra rechazada se saca del agujero sin chocar con nada hasta esta altura (m) por encima del agujero " +
+             "(o de la piedra, si se detecta más arriba). Así no se queda atascada aunque el detector esté muy abajo.")]
+    [Min(0f)] public float alturaSalidaRechazo = 4.5f;
+    [Tooltip("Distancia (m) hacia el jugador a la que la deja al salir del agujero.")]
+    [Min(0f)] public float distanciaSalidaRechazo = 2f;
+    [Tooltip("Segundos que tarda en salir del agujero.")]
+    [Min(0.05f)] public float duracionSalidaRechazo = 0.35f;
+    [Tooltip("Velocidad hacia arriba que le queda al salir (m/s): hace la parábola de rebote.")]
+    public float fuerzaRechazoArriba = 6f;
+    [Tooltip("Velocidad hacia el jugador que le queda al salir (m/s).")]
+    public float fuerzaRechazoLateral = 4f;
+    [Tooltip("Segundos en los que la misma piedra no se vuelve a rechazar (el trigger puede avisar varias veces).")]
+    [Min(0f)] public float esperaEntreRechazos = 0.4f;
+
+    /// <summary>Piedra escupida por no estar al 100 %: (agujero, piedra, desgaste 0-1).</summary>
+    public static event System.Action<AgujeroSimple, GameObject, float> OnPiedraRechazada;
 
     public static event System.Action<AgujeroSimple, float, float> OnPiedraTragada;
     /// <summary>Empiezan a salir monedas: (agujero, punto por el que salen, cantidad).</summary>
@@ -47,6 +72,7 @@ public class AgujeroSimple : MonoBehaviour
         OnMonedasEscupidas = null;
         EsperaAntesDePagar = null;
         OnPiedraRecibida = null;
+        OnPiedraRechazada = null;
     }
 
     [Header("Recompensas (Tramos de Pureza)")]
@@ -207,19 +233,27 @@ public class AgujeroSimple : MonoBehaviour
         if (piedra == null) return;
 
         DeformacionPiedra scriptPiedra = piedra.GetComponentInParent<DeformacionPiedra>();
+        DesgastePiedra estado = piedra.GetComponentInParent<DesgastePiedra>();
         int cantidadMonedas = 0;
-        float pureza = 0f;
+        float pureza = scriptPiedra != null ? scriptPiedra.ObtenerPorcentajeDesgasteHaciaEsfera()
+                     : estado != null ? estado.Desgaste * 100f : 0f;
+
+        // Solo entran las piedras al 100 %: las demás salen escupidas.
+        if (soloPiedrasAl100 && (estado == null || !estado.EsEsferaPerfecta))
+        {
+            RechazarPiedra(piedra, estado, pureza);
+            return;
+        }
 
         bool esPiedraAceptable = false;
         float incrementoCombustible = 0f;
 
-        if (scriptPiedra != null)
+        if (scriptPiedra != null || estado != null)
         {
-            pureza = scriptPiedra.ObtenerPorcentajeDesgasteHaciaEsfera();
-            if (darMonedasPorTramos) cantidadMonedas = CalcularRecompensa(pureza);
+            if (darMonedasPorTramos) cantidadMonedas = monedasFijas ? monedasPorPiedra : CalcularRecompensa(pureza);
 
-            // + el porcentaje de monedas ganado con los objetivos (ObjetivosDemo), para cualquier piedra.
-            if (cantidadMonedas > 0)
+            // + el porcentaje de monedas ganado con los objetivos (ObjetivosDemo), igual para todas las piedras.
+            if (cantidadMonedas > 0 && aplicarBonusObjetivos)
                 cantidadMonedas = ObjetivosDemo.AplicarBonusMonedas(cantidadMonedas);
 
             incrementoCombustible = ProveedorEconomia.Actual.GasolinaPorPiedra(pureza / 100f);
@@ -244,6 +278,122 @@ public class AgujeroSimple : MonoBehaviour
         IEnumerator espera = EsperaAntesDePagar != null ? EsperaAntesDePagar(this, cantidadMonedas) : null;
         if (espera != null) StartCoroutine(PagarTrasEspera(espera, esPiedraAceptable, incrementoCombustible, cantidadMonedas, pureza));
         else Pagar(esPiedraAceptable, incrementoCombustible, cantidadMonedas, pureza);
+    }
+
+    // ---------------------------------------------------------------- Rechazo (piedras a menos del 100 %)
+
+    private readonly Dictionary<GameObject, float> ultimoRechazo = new Dictionary<GameObject, float>();
+
+    private void RechazarPiedra(GameObject piedra, DesgastePiedra estado, float pureza)
+    {
+        Rigidbody rb = piedra.GetComponentInParent<Rigidbody>();
+        GameObject raiz = rb != null ? rb.gameObject : piedra;
+
+        if (ultimoRechazo.TryGetValue(raiz, out float ultimo) && Time.time - ultimo < esperaEntreRechazos) return;
+        if (ultimoRechazo.Count > 32)
+        {
+            List<GameObject> viejas = new List<GameObject>();
+            foreach (KeyValuePair<GameObject, float> par in ultimoRechazo)
+                if (par.Key == null || Time.time - par.Value > 5f) viejas.Add(par.Key);
+            foreach (GameObject vieja in viejas) ultimoRechazo.Remove(vieja);
+        }
+        ultimoRechazo[raiz] = Time.time;
+
+        // Si la traía colgada un bot (cinemática, sin colliders ni deformación), se suelta como una piedra normal.
+        Transform padre = raiz.transform.parent;
+        if (padre != null && padre.GetComponentInParent<BotRecolector>() != null)
+        {
+            raiz.transform.SetParent(null, true);
+            foreach (Collider c in raiz.GetComponentsInChildren<Collider>(true)) c.enabled = true;
+            if (GestorPiedras.Instancia != null && rb != null) GestorPiedras.Instancia.RegistrarPiedra(rb);
+        }
+
+        DeformacionPiedra deformacion = raiz.GetComponent<DeformacionPiedra>();
+        if (deformacion != null)
+        {
+            deformacion.enabled = true;
+            deformacion.Despertar();
+        }
+
+        if (rb != null)
+        {
+            // Hacia el jugador (para que pueda seguir pateándola), con algo de azar.
+            Vector3 lateral = Vector3.zero;
+            Camera cam = Camera.main;
+            if (cam != null) lateral = cam.transform.position - transform.position;
+            lateral.y = 0f;
+            if (lateral.sqrMagnitude < 0.01f) lateral = raiz.transform.position - transform.position;
+            lateral.y = 0f;
+            if (lateral.sqrMagnitude < 0.01f) lateral = new Vector3(Random.value - 0.5f, 0f, Random.value - 0.5f);
+            Vector3 azar = Random.insideUnitSphere * 0.25f;
+            azar.y = 0f;
+            lateral = (lateral.normalized + azar).normalized;
+
+            StartCoroutine(SacarPiedraRechazada(rb, lateral));
+        }
+
+        Renderer render = raiz.GetComponentInChildren<Renderer>();
+        Vector3 posicion = render != null ? render.bounds.center : raiz.transform.position;
+        float tamano = render != null ? render.bounds.extents.magnitude : 1f;
+        int faltan = estado != null
+            ? Mathf.Max(1, Mathf.CeilToInt(estado.PatadasNecesarias - estado.PatadasEquivalentes - 0.01f))
+            : 0;
+        FeedbackAgujero.De(this).MostrarRechazo(posicion, tamano, pureza, faltan);
+        HacerBloop();
+
+        if (OnPiedraRechazada != null) OnPiedraRechazada(this, raiz, pureza / 100f);
+    }
+
+    // El detector está en el fondo del agujero: si solo se le diera velocidad, la piedra chocaría con las paredes y se
+    // quedaría dentro. Sale "volando" sin colisiones hasta por encima del borde y desde ahí sigue con física.
+    private IEnumerator SacarPiedraRechazada(Rigidbody rb, Vector3 lateral)
+    {
+        if (rb == null) yield break;
+
+        Collider[] colliders = rb.GetComponentsInChildren<Collider>();
+        bool[] estabanActivos = new bool[colliders.Length];
+        for (int i = 0; i < colliders.Length; i++)
+        {
+            estabanActivos[i] = colliders[i].enabled;
+            colliders[i].enabled = false;
+        }
+
+        if (!rb.isKinematic)
+        {
+            rb.linearVelocity = Vector3.zero;
+            rb.angularVelocity = Vector3.zero;
+        }
+        rb.isKinematic = true;
+
+        Vector3 desde = rb.position;
+        float alturaFinal = Mathf.Max(desde.y, transform.position.y) + alturaSalidaRechazo;
+        Vector3 hasta = new Vector3(desde.x, alturaFinal, desde.z) + lateral * distanciaSalidaRechazo;
+        Quaternion giroInicial = rb.rotation;
+        Vector3 ejeGiro = Random.onUnitSphere;
+
+        for (float t = 0f; t < 1f; t += Time.deltaTime / duracionSalidaRechazo)
+        {
+            if (rb == null) yield break;
+            // Sube rápido al principio (ease-out) y el desplazamiento lateral llega al final.
+            float subida = 1f - (1f - t) * (1f - t);
+            Vector3 p = Vector3.Lerp(desde, hasta, t);
+            p.y = Mathf.Lerp(desde.y, hasta.y, subida);
+            rb.MovePosition(p);
+            rb.MoveRotation(giroInicial * Quaternion.AngleAxis(720f * t, ejeGiro));
+            yield return null;
+        }
+        if (rb == null) yield break;
+
+        rb.position = hasta;
+        for (int i = 0; i < colliders.Length; i++)
+            if (colliders[i] != null) colliders[i].enabled = estabanActivos[i];
+
+        rb.isKinematic = false;
+        rb.linearVelocity = lateral * fuerzaRechazoLateral + Vector3.up * fuerzaRechazoArriba;
+        rb.angularVelocity = Random.insideUnitSphere * 8f;
+
+        DeformacionPiedra deformacion = rb.GetComponent<DeformacionPiedra>();
+        if (deformacion != null) deformacion.Despertar();
     }
 
     private IEnumerator PagarTrasEspera(IEnumerator espera, bool esPiedraAceptable, float incrementoCombustible, int cantidadMonedas, float pureza)
@@ -652,4 +802,4 @@ public class AgujeroSimple : MonoBehaviour
         if (!bloopAlTragar) return;
         impulsoBloopActual = fuerzaBloop;
     }
-}
+}

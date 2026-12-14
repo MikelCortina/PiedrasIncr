@@ -8,12 +8,16 @@ public class DesgastePiedra : MonoBehaviour
     [SerializeField, Range(0f, 1f)] private float desgaste;
     [SerializeField] private bool esferaPerfectaAlcanzada;
 
+    [Header("Cómo se desgasta")]
+    [Tooltip("Reglas de desgaste de este objeto (patadas necesarias, curva, otras fuentes). " +
+             "Vacío = el de la piedra (Resources/PerfilDesgastePiedra o los valores por defecto: 6 patadas).")]
+    [SerializeField] private PerfilDesgaste perfil;
+
     [Header("Origen del desgaste")]
-    [Tooltip("Si está activo, el desgaste lo marca la forma real de la malla (DeformacionPiedra: golpes y arrastre en el punto de contacto) " +
-             "y aquí no se suma desgaste por metros, patadas ni torbellino.")]
+    [Tooltip("Lo activa DeformacionPiedra: la malla se esculpe para seguir este desgaste (patadas) y las máquinas pulen la malla.")]
     public bool controladoPorMalla;
 
-    [Header("Desgaste por distancia")]
+    [Header("Desgaste por distancia (solo si el perfil lo permite)")]
     [Tooltip("Por debajo de esta velocidad la piedra no cuenta como rodando o arrastrada.")]
     [Min(0f)] public float velocidadMinimaRodando = 0.3f;
     [Tooltip("Segundos que se sigue considerando 'en contacto' tras el último contacto con suelo o cinta.")]
@@ -27,19 +31,36 @@ public class DesgastePiedra : MonoBehaviour
 
     public static event Action<DesgastePiedra> OnAlgunaEsferaPerfecta;
     public static event Action<DesgastePiedra, float, float> OnAlgunDesgasteCambiado;
+    /// <summary>Una patada ha contado en una piedra: (piedra, desgaste antes, desgaste después).</summary>
+    public static event Action<DesgastePiedra, float, float> OnPatadaContada;
 
     public float Desgaste { get { return desgaste; } }
-    /// <summary>Desgaste a partir del cual la piedra ya cuenta como esfera perfecta (0,9 = 90 %). Sigue desgastándose hasta el 100 %.</summary>
-    public const float UmbralEsferaPerfecta = 0.9f;
+    /// <summary>Desgaste a partir del cual la piedra es una esfera perfecta: el 100 %, el único que acepta el agujero.</summary>
+    public const float UmbralEsferaPerfecta = 1f;
 
     public bool EsEsferaPerfecta { get { return desgaste >= UmbralEsferaPerfecta - 0.0001f; } }
     public bool EsferaPerfectaAlcanzada { get { return esferaPerfectaAlcanzada; } }
     public float MetrosContados { get; private set; }
 
-    /// <summary>Multiplicador del desgaste por golpes y rodando (racha de patadas x2-x4, pulso de aire 0,5). Lo pone RachaPiedra.</summary>
+    public PerfilDesgaste Perfil
+    {
+        get { return perfil != null ? perfil : PerfilDesgaste.PiedraPorDefecto; }
+        set { perfil = value; }
+    }
+
+    /// <summary>Patadas que han contado en esta piedra (desde que nació o se cargó).</summary>
+    public int PatadasRecibidas { get; private set; }
+    /// <summary>Patadas que necesita esta piedra para llegar al 100 %.</summary>
+    public int PatadasNecesarias => Perfil.PatadasNecesarias;
+    /// <summary>Patadas equivalentes a su desgaste actual (con fracción si una máquina la ha pulido).</summary>
+    public float PatadasEquivalentes => Perfil.PatadasEquivalentes(desgaste);
+
+    /// <summary>Multiplicador de la racha (x2-x4) y del pulso de aire. Lo pone RachaPiedra.
+    /// Con el desgaste por patadas ya no cambia cuánto desgasta una patada (solo se usa si el perfil permite rodar).</summary>
     public float MultiplicadorRacha { get; set; } = 1f;
 
-    // Mejoras de patada (botas y objetivos): durante unos segundos tras una patada, los golpes desgastan algo más.
+    // Mejoras de patada (botas y objetivos). Con el desgaste por patadas se guardan pero no cambian cuánto
+    // desgasta una patada: el sitio para mejorarlo es PerfilDesgaste.PatadasMenosGlobal.
     private float multiplicadorPatadaJugador = 1f;
     private float finPatadaJugador;
 
@@ -69,12 +90,14 @@ public class DesgastePiedra : MonoBehaviour
     private float metrosPatada;
     private float desgasteInicioPatada;
     private float tiempoQuieta;
+    private float ultimaPatadaContada = -999f;
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
     private static void ReiniciarEventos()
     {
         OnAlgunaEsferaPerfecta = null;
         OnAlgunDesgasteCambiado = null;
+        OnPatadaContada = null;
         PatadasMedidas = 0;
         metrosTotalesPatadas = 0f;
         desgasteTotalPatadas = 0f;
@@ -95,18 +118,36 @@ public class DesgastePiedra : MonoBehaviour
         if (cantidad <= 0f || desgaste >= 1f) return;
         float antes = desgaste;
         desgaste = Mathf.Min(1f, desgaste + cantidad);
-        if (desgaste > 0.99999f) desgaste = 1f;
+        if (desgaste > 0.9999f) desgaste = 1f;
         Notificar(antes);
     }
 
-    public void AplicarGolpePatada()
+    /// <summary>¿Contaría ahora mismo una patada? (no está al 100 % y ha pasado el tiempo mínimo desde la anterior).</summary>
+    public bool PuedeContarPatada()
+    {
+        return desgaste < 1f && Time.time - ultimaPatadaContada >= Perfil.segundosMinimosEntrePatadas;
+    }
+
+    /// <summary>
+    /// Una patada del jugador: sube el desgaste a lo que marca el perfil para una patada más.
+    /// Devuelve true si ha contado (la piedra no estaba al 100 % y no es una patada repetida demasiado seguida).
+    /// </summary>
+    public bool AplicarGolpePatada()
     {
         if (midiendoPatada) TerminarMedicionPatada();
         midiendoPatada = true;
         metrosPatada = 0f;
         tiempoQuieta = 0f;
         desgasteInicioPatada = desgaste;
-        if (!controladoPorMalla) AnadirDesgaste(ProveedorEconomia.Actual.golpePatada * MultiplicadorGolpes);
+
+        if (!PuedeContarPatada()) return false;
+
+        ultimaPatadaContada = Time.time;
+        PatadasRecibidas++;
+        float antes = desgaste;
+        AnadirDesgaste(Perfil.DesgasteTrasUnaPatada(desgaste) - desgaste);
+        if (OnPatadaContada != null) OnPatadaContada(this, antes, desgaste);
+        return true;
     }
 
     private void TerminarMedicionPatada()
@@ -117,14 +158,15 @@ public class DesgastePiedra : MonoBehaviour
         desgasteTotalPatadas += desgaste - desgasteInicioPatada;
         if (Debug.isDebugBuild && PatadasMedidas % 10 == 0)
         {
-            LogJuego.Info("DesgastePiedra: " + PatadasMedidas + " patadas medidas · media " + MediaMetrosPorPatada.ToString("0.0") + " m rodando · " + (MediaDesgastePorPatada * 100f).ToString("0.00") + " % de desgaste por patada (Excel: 20 m · 2,5 %).");
+            LogJuego.Info("DesgastePiedra: " + PatadasMedidas + " patadas medidas · media " + MediaMetrosPorPatada.ToString("0.0") + " m rodando · " + (MediaDesgastePorPatada * 100f).ToString("0.00") + " % de desgaste por patada.");
         }
     }
 
     public void AplicarTorbellino(float deltaTime)
     {
         enTorbellinoHasta = Time.fixedTime + Mathf.Max(margenContacto, Time.fixedDeltaTime * 2f);
-        if (!controladoPorMalla) AnadirDesgaste(ProveedorEconomia.Actual.desgasteTorbellinoPorSegundo * deltaTime);
+        if (!controladoPorMalla && Perfil.desgastePorTorbellino)
+            AnadirDesgaste(ProveedorEconomia.Actual.desgasteTorbellinoPorSegundo * deltaTime);
     }
 
     public void Restaurar(float valor, bool esferaYaPremiada)
@@ -176,7 +218,6 @@ public class DesgastePiedra : MonoBehaviour
         float metros = Vector3.Distance(posicion, posicionAnterior);
         posicionAnterior = posicion;
 
-        if (desgaste >= 1f) return;
         if (Time.fixedTime <= enTorbellinoHasta) return;
         if (Time.fixedTime - ultimoContacto > margenContacto) return;
         if (metros > maximoMetrosPorPaso) return;
@@ -184,7 +225,8 @@ public class DesgastePiedra : MonoBehaviour
 
         MetrosContados += metros;
         if (midiendoPatada) metrosPatada += metros;
-        if (!controladoPorMalla) AnadirDesgaste(ProveedorEconomia.Actual.desgastePorMetro * metros * MultiplicadorGolpes);
+        if (desgaste < 1f && !controladoPorMalla && Perfil.desgastePorRodar)
+            AnadirDesgaste(ProveedorEconomia.Actual.desgastePorMetro * metros * MultiplicadorGolpes);
     }
 
     private void OnCollisionStay(Collision colision)
