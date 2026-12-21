@@ -1893,6 +1893,11 @@ MonoBehaviour:
   intensidadReboteArma: 0.15
   usarEconomiaDemo: 1
   dianaBloop: {fileID: 988499564}
+  planoAlConstruir: 1
+  segundosPlano: 2.8
+  tituloAviso: DIANA BLOOP LISTA
+  detalleAviso: GOLPEA LA DIANA PARA QUE SALGAN PIEDRAS
+  senalarHastaGolpear: 1
   nivel1:
     piezasViejas: []
     piezasNuevas: []
@@ -55652,6 +55657,7 @@ MonoBehaviour:
   exigirValvulaAbierta: 1
   textoValvulaCerrada: "ABRE LA V\xC1LVULA PRIMERO"
   mostrarIndicadorToma: 1
+  mostrarTextoIndicadorToma: 0
   textoIndicadorToma: "METE LA MANGUERA AQU\xCD"
   textoIndicadorSoltar: SUELTA PARA ENCHUFAR
   alturaIndicadorToma: 0.6
@@ -65494,6 +65500,7 @@ MonoBehaviour:
   botasDePatada: 1
   velocidadPorNivelBotas: 0.04
   fuerzaPatadaPorNivelBotas: 0.2
+  desgastePatadaPorNivelBotas: 0.08
   nivelJetpack: 0
   teclaSalto: 32
   alturaSalto: 2
@@ -65558,6 +65565,8 @@ MonoBehaviour:
   volumenPatada: 0.66
   particulasPatada: {fileID: 342513635}
   usarRacha: 1
+  cooldownPatada: 0.09
+  segundosDesgasteExtra: 3
 --- !u!114 &584387204
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -75262,6 +75271,62 @@ PrefabInstance:
       insertIndex: -1
       addedObject: {fileID: 1911229502}
   m_SourcePrefab: {fileID: 100100000, guid: 6326c7294ca7ecf4ba9df1335ca4bdef, type: 3}
+--- !u!1 &674257459
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 674257460}
+  - component: {fileID: 674257461}
+  m_Layer: 0
+  m_Name: Audio Reverb Zone
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &674257460
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 674257459}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 5.4, y: 0, z: 10.3}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 475241531}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!167 &674257461
+AudioReverbZone:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 674257459}
+  m_Enabled: 1
+  m_MinDistance: 10
+  m_MaxDistance: 15
+  m_ReverbPreset: 18
+  m_Room: -1000
+  m_RoomHF: -2500
+  m_DecayTime: 1.49
+  m_DecayHFRatio: 0.21
+  m_Reflections: -2780
+  m_ReflectionsDelay: 0.3
+  m_Reverb: -1434
+  m_ReverbDelay: 0.1
+  m_HFReference: 5000
+  m_Diffusion: 27
+  m_Density: 100
+  m_LFReference: 250
+  m_RoomLF: 0
 --- !u!1 &674376818
 GameObject:
   m_ObjectHideFlags: 0
@@ -79372,6 +79437,9 @@ MonoBehaviour:
   modeloPulsoAire: {fileID: 0}
   maquina: {fileID: 0}
   nombreMaquina: ATM
+  usarMaquinaExpendedora: 1
+  nombreMaquinaExpendedora: VendingMachine
+  colorDeLaPantalla: 1
   distanciaBusquedaMaquina: 25
   nombrePantallaCara: CaraLedQuad
   efectosPantalla: 1
@@ -120845,11 +120913,119 @@ PrefabInstance:
     - targetCorrespondingSourceObject: {fileID: 6139563458090659901, guid: 2e3726af24bc1a04f8e75d8591cd0ca4, type: 3}
       insertIndex: -1
       addedObject: {fileID: 296987146}
+    - targetCorrespondingSourceObject: {fileID: 6139563458090659901, guid: 2e3726af24bc1a04f8e75d8591cd0ca4, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 674257460}
     m_AddedComponents:
+    - targetCorrespondingSourceObject: {fileID: 6412138115427839103, guid: 2e3726af24bc1a04f8e75d8591cd0ca4, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 1034210332}
     - targetCorrespondingSourceObject: {fileID: 8308410872213922042, guid: 2e3726af24bc1a04f8e75d8591cd0ca4, type: 3}
       insertIndex: -1
       addedObject: {fileID: 1992026860}
   m_SourcePrefab: {fileID: 100100000, guid: 2e3726af24bc1a04f8e75d8591cd0ca4, type: 3}
+--- !u!1 &1034210331 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 6412138115427839103, guid: 2e3726af24bc1a04f8e75d8591cd0ca4, type: 3}
+  m_PrefabInstance: {fileID: 1034210330}
+  m_PrefabAsset: {fileID: 0}
+--- !u!82 &1034210332
+AudioSource:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1034210331}
+  m_Enabled: 1
+  serializedVersion: 4
+  OutputAudioMixerGroup: {fileID: 7606925738234987897, guid: 3c0c43fb9c7445546bbe1e9a9e5619a1, type: 2}
+  m_audioClip: {fileID: 0}
+  m_Resource: {fileID: 8300000, guid: 4cf3f4af2c86f44e3acb8b8454fd1a05, type: 3}
+  m_PlayOnAwake: 1
+  m_Volume: 1
+  m_Pitch: 1
+  Loop: 1
+  Mute: 0
+  Spatialize: 0
+  SpatializePostEffects: 0
+  Priority: 128
+  DopplerLevel: 0
+  MinDistance: 1
+  MaxDistance: 50
+  Pan2D: 0
+  rolloffMode: 2
+  BypassEffects: 0
+  BypassListenerEffects: 0
+  BypassReverbZones: 0
+  rolloffCustomCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 1
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    - serializedVersion: 3
+      time: 0.93681335
+      value: 0
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  panLevelCustomCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 1
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  spreadCustomCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 0
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  reverbZoneMixCustomCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 1
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
 --- !u!1001 &1034441799
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -136797,7 +136973,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: 'Velocidad: 1,0'
+  m_text: 'Velocidad: 1.0'
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 3161a956ded9ba4409f07c2c1510a526, type: 2}
   m_sharedMaterial: {fileID: -2636186173388533851, guid: 3161a956ded9ba4409f07c2c1510a526, type: 2}
@@ -183444,6 +183620,9 @@ MonoBehaviour:
   distanciaPiedraAgujero: 12
   mostrarMarcador: 1
   margenBordeMarcador: 60
+  colorMarcador: {r: 1, g: 0.55, b: 0.12, a: 1}
+  tamanoMarcador: 30
+  ondaMarcador: 1
   hacerZoomGasolina: 0
   pantallaGasolina: {fileID: 561415038}
   fovZoom: 22
@@ -193354,6 +193533,7 @@ MonoBehaviour:
   precioJetpackNivel4: 40
   precioPulsoAire: 0
   ordenComprasInicial: 1
+  pulsoAireEnDemo: 0
   precioArmaLuna: 1
   precioTorbellino: 1
   herramientaTorbellino: {fileID: 0}
@@ -209044,6 +209224,7 @@ MonoBehaviour:
   palancaSalida: {fileID: 597668937}
   bloquearPalancaHastaFinal: 1
   pausarVibracionManillaPalanca: 1
+  senalarPalanca: 1
   lucesInteriores: []
   apagarAlarmaAlLlegar: 1
   detenerAgujasAlApagar: 1
