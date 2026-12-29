@@ -166,6 +166,12 @@ public static class DemoSaveAdapter
             d.nivelJetpack = r.movimiento.NivelJetpack;
         }
 
+        d.mejorasJuego = MejorasJuego.Capturar();
+        d.islasArriba = IslaEmergente.CapturarArriba();
+        d.piedrasEnAgujero = IslaEmergente.PiedrasEnAgujero;
+        Fusionadora fusionadora = JuegoFinal.Activo ? UnityEngine.Object.FindAnyObjectByType<Fusionadora>() : null;
+        if (fusionadora != null) d.esferasFusionadora = fusionadora.Capturar();
+
         if (r.gestorBots != null)
         {
             d.hasBots = true;
@@ -225,7 +231,9 @@ public static class DemoSaveAdapter
                 scaleY = t.localScale.y,
                 scaleZ = t.localScale.z,
                 desgaste = Mathf.Clamp01(piedra.Desgaste),
-                esferaPremiada = piedra.EsferaPerfectaAlcanzada
+                esferaPremiada = piedra.EsferaPerfectaAlcanzada,
+                tipo = NumeroDeTipo(piedra),
+                dorada = PiedraConTipo.EsDorada(piedra)
             });
         }
 
@@ -235,13 +243,19 @@ public static class DemoSaveAdapter
         save.hasDemoData = true;
     }
 
+    private static int NumeroDeTipo(DesgastePiedra piedra)
+    {
+        TipoPiedra tipo = PiedraConTipo.De(piedra);
+        return tipo != null ? tipo.numero : 0;
+    }
+
     private static DemoConstruccionSaveData CapturarConstruccion(bool construida, int nivel, int aportadas)
     {
         return new DemoConstruccionSaveData
         {
             hasData = true,
             construida = construida,
-            nivel = construida ? Mathf.Clamp(nivel, 1, 3) : 1,
+            nivel = construida ? Mathf.Clamp(nivel, 1, 5) : 1,
             monedasAportadas = Mathf.Max(0, aportadas)
         };
     }
@@ -352,7 +366,7 @@ public static class DemoSaveAdapter
     private static void ValidarConstruccion(DemoConstruccionSaveData c, string nombre)
     {
         if (c == null || !c.hasData) return;
-        if (c.nivel < 1 || c.nivel > 3 || c.monedasAportadas < 0)
+        if (c.nivel < 1 || c.nivel > 5 || c.monedasAportadas < 0)
             throw new InvalidOperationException(nombre + " guardado inválido.");
     }
 
@@ -424,7 +438,8 @@ public static class DemoSaveAdapter
         fallos += Intentar("Fisionador", () =>
         {
             if (r.fisionador != null && d.hasFisionador)
-                r.fisionador.RestaurarEstado(d.fisionadorDesbloqueado, d.esferasEnFisionador, d.fisionadorCompletado, d.misilesSinLanzar);
+                r.fisionador.RestaurarEstado(d.fisionadorDesbloqueado, d.esferasEnFisionador, d.fisionadorCompletado, d.misilesSinLanzar,
+                    d.hasFaseLunar ? d.faseLunar : 0);
         });
 
         // Después del Fisionador: si su edificio estaba construido, lo deja desbloqueado.
@@ -439,6 +454,14 @@ public static class DemoSaveAdapter
             if (r.movimiento == null || !d.hasMejorasJugador) return;
             r.movimiento.EstablecerNivelBotas(d.nivelBotas);
             r.movimiento.EstablecerNivelJetpack(d.nivelJetpack);
+        });
+
+        fallos += Intentar("armas y mejoras del juego final", () => MejorasJuego.Restaurar(d.mejorasJuego));
+        fallos += Intentar("islas y fusionadora", () =>
+        {
+            IslaEmergente.Restaurar(d.islasArriba, d.piedrasEnAgujero);
+            Fusionadora fusionadora = UnityEngine.Object.FindAnyObjectByType<Fusionadora>();
+            if (fusionadora != null) fusionadora.Restaurar(d.esferasFusionadora);
         });
 
         // Después de los edificios con monedas (Generador de Arañas ya construido).
@@ -534,6 +557,8 @@ public static class DemoSaveAdapter
             // DeformacionPiedra crea DesgastePiedra en su Awake; por si el prefab no la lleva:
             DesgastePiedra desgaste = piedra.GetComponent<DesgastePiedra>();
             if (desgaste == null) desgaste = piedra.AddComponent<DesgastePiedra>();
+            if (p.tipo > 0 && JuegoFinal.Activo)
+                PiedraConTipo.Poner(piedra, JuegoFinal.Economia.Tipo(p.tipo), p.dorada);
             desgaste.Restaurar(p.desgaste, p.esferaPremiada);
         }
     }

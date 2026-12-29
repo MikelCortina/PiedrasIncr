@@ -71,7 +71,7 @@ public abstract class ConstruccionMonedasBase : MonoBehaviour
 
     [Header("Progreso")]
     [SerializeField] private bool construida = false;
-    [SerializeField, Range(1, 3)] private int nivelActual = 1;
+    [SerializeField, Range(1, 5)] private int nivelActual = 1;
     [Tooltip("Monedas acumuladas para la etapa actual, ya sea con disparos o desde la tienda.")]
     [SerializeField, Min(0)] private int monedasAportadas = 0;
 
@@ -132,7 +132,18 @@ public abstract class ConstruccionMonedasBase : MonoBehaviour
 
     public bool EstaConstruida => EstadoConstruida;
     public int NivelActual => EstadoConstruida ? EstadoNivel : 0;
-    public bool NivelMaximo => EstadoConstruida && EstadoNivel >= 3;
+    public bool NivelMaximo => EstadoConstruida && EstadoNivel >= NivelesTotales;
+
+    // Demo: siempre 3. Juego final: los que diga su fila de precios (el disparo automático tiene 5); a partir
+    // del 3 el aspecto ya no cambia, solo las estadísticas.
+    private int NivelesTotales
+    {
+        get
+        {
+            int niveles = JuegoFinal.Activo ? ProveedorEconomia.Actual.NivelesMax(IdEconomiaConstruccion) : 3;
+            return niveles > 0 ? niveles : 3;
+        }
+    }
     public int MonedasAportadas => EstadoAportadas;
 
     public virtual int PrecioActual
@@ -143,7 +154,7 @@ public abstract class ConstruccionMonedasBase : MonoBehaviour
             {
                 // Construir cuesta lo que diga la matriz (nivel 1).
                 if (!construida) return ProveedorEconomia.Actual.Coste(IdEconomiaConstruccion, 1);
-                if (nivelActual < 3) return ProveedorEconomia.Actual.Coste(IdEconomiaConstruccion, nivelActual + 1);
+                if (nivelActual < NivelesTotales) return ProveedorEconomia.Actual.Coste(IdEconomiaConstruccion, nivelActual + 1);
                 return 0;
             }
             if (!construida) return Mathf.Max(1, precioConstruccion);
@@ -177,7 +188,7 @@ public abstract class ConstruccionMonedasBase : MonoBehaviour
             construida = true;
             nivelActual = 1;
         }
-        else if (nivelActual < 3) nivelActual++;
+        else if (nivelActual < NivelesTotales) nivelActual++;
         else return false;
         return true;
     }
@@ -204,7 +215,7 @@ public abstract class ConstruccionMonedasBase : MonoBehaviour
     protected virtual string TextoProgreso()
     {
         if (!EstadoConstruida) return "CONSTRUIR " + NombreMostrado + "\n" + EstadoAportadas + " / " + PrecioActual + " MONEDAS";
-        if (NivelMaximo) return NombreMostrado + "\nNIVEL MÁXIMO (3)";
+        if (NivelMaximo) return NombreMostrado + "\nNIVEL MÁXIMO (" + NivelesTotales + ")";
         return NombreMostrado + " NIVEL " + EstadoNivel + "\nMEJORA: " + EstadoAportadas + " / " + PrecioActual + " MONEDAS";
     }
 
@@ -263,7 +274,7 @@ public abstract class ConstruccionMonedasBase : MonoBehaviour
         precioConstruccion = Mathf.Max(1, precioConstruccion);
         precioNivel2 = Mathf.Max(1, precioNivel2);
         precioNivel3 = Mathf.Max(1, precioNivel3);
-        nivelActual = Mathf.Clamp(nivelActual, 1, 3);
+        nivelActual = Mathf.Clamp(nivelActual, 1, 5);
         monedasAportadas = Mathf.Clamp(monedasAportadas, 0, PrecioActual);
         ValidarNiveles();
     }
@@ -517,7 +528,7 @@ public abstract class ConstruccionMonedasBase : MonoBehaviour
         bool eraRuina = !EstadoConstruida;
         int nivelComprado = eraRuina ? 1 : EstadoNivel + 1;
         if (!SubirEtapa()) return false;
-        if (nivelComprado <= 3) AvisarCompra(nivelComprado, costePagado);
+        if (nivelComprado <= NivelesTotales) AvisarCompra(nivelComprado, costePagado);
         if (eraRuina)
         {
             SincronizarAspecto(true);
@@ -1013,7 +1024,7 @@ public abstract class ConstruccionMonedasBase : MonoBehaviour
         piezasEnAnimacion = 0;
 
         construida = estaConstruida;
-        nivelActual = Mathf.Clamp(nivel, 1, 3);
+        nivelActual = Mathf.Clamp(nivel, 1, NivelesTotales);
         monedasAportadas = NivelMaximo ? 0 : Mathf.Clamp(aportadas, 0, Mathf.Max(0, PrecioActual));
         valorMostradoEnPantalla = NivelMaximo ? 0f : MonedasRestantes;
 

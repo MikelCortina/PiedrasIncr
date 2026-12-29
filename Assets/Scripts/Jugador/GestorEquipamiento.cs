@@ -9,7 +9,36 @@ public class GestorEquipamiento : MonoBehaviour
         Torbellino,
         Construccion,
         MonedaEnMano, // sin el fusil: una moneda en la mano que se lanza despacio
-        PulsoAire     // cañón de aire: empuja piedras y al jugador (va al final para no cambiar los valores guardados)
+        PulsoAire,    // cañón de aire: empuja piedras y al jugador (va al final para no cambiar los valores guardados)
+        Arma          // cualquier arma del juego final: cuál es lo dice ArmaActual
+    }
+
+    // ---- Armas del juego final (ver ArmaBase e InventarioArmas): cualquiera cabe en el tipo 'Arma'.
+
+    /// <summary>Arma del juego final que se lleva en la mano (null = ninguna).</summary>
+    public ArmaBase ArmaActual { get; private set; }
+
+    /// <summary>Saca un arma; si ya era la que llevabas, la guarda.</summary>
+    public void EquiparArma(ArmaBase arma)
+    {
+        if (arma == null || (agarreLanzamiento != null && agarreLanzamiento.EstaSosteniendoPiedra())) return;
+        bool guardar = ArmaActual == arma;
+        if (ArmaActual != null) ArmaActual.SetEquipada(false);
+        ArmaActual = guardar ? null : arma;
+        equipamientoActual = guardar ? TipoEquipamiento.ManosVacias : TipoEquipamiento.Arma;
+        AplicarEstado();
+    }
+
+    public void GuardarTodo()
+    {
+        equipamientoActual = TipoEquipamiento.ManosVacias;
+        AplicarEstado();
+    }
+
+    public void EquiparTorbellino()
+    {
+        if (torbellinoDesbloqueado && equipamientoActual != TipoEquipamiento.Torbellino)
+            AlternarEquipamiento(TipoEquipamiento.Torbellino);
     }
 
     [Header("Desbloqueos")]
@@ -55,7 +84,13 @@ public class GestorEquipamiento : MonoBehaviour
             if (lanzamientoMoneda.prefabMoneda == null) lanzamientoMoneda.prefabMoneda = armaLanzadora.prefabProyectil;
             if (lanzamientoMoneda.cartera == null) lanzamientoMoneda.cartera = armaLanzadora.cartera;
         }
-        if (herramientaPulsoAire == null)
+        if (JuegoFinal.Activo)
+        {
+            // En el juego final la 4 y la 5 son de la cadena y el láser; no hay pulso de aire ni construcción.
+            teclaTorbellino = KeyCode.Alpha6;
+            if (GetComponent<InventarioArmas>() == null) gameObject.AddComponent<InventarioArmas>();
+        }
+        else if (herramientaPulsoAire == null)
         {
             herramientaPulsoAire = GetComponentInChildren<HerramientaPulsoAire>(true);
             if (herramientaPulsoAire == null) herramientaPulsoAire = gameObject.AddComponent<HerramientaPulsoAire>();
@@ -112,6 +147,8 @@ public class GestorEquipamiento : MonoBehaviour
             }
         }
 
+        if (JuegoFinal.Activo) return; // lo de abajo queda fuera del juego final
+
         // MARTILLO / CONSTRUCCIÓN
         if (Input.GetKeyDown(teclaConstruccion))
         {
@@ -156,6 +193,13 @@ public class GestorEquipamiento : MonoBehaviour
 
     private void AplicarEstado()
     {
+        if (ArmaActual != null)
+        {
+            bool enMano = equipamientoActual == TipoEquipamiento.Arma;
+            ArmaActual.SetEquipada(enMano);
+            if (!enMano) ArmaActual = null;
+        }
+
         if (armaLanzadora != null)
         {
             armaLanzadora.SetEquipada(

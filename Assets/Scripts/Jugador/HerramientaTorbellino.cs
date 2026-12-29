@@ -693,6 +693,8 @@ public class HerramientaTorbellino : MonoBehaviour
         LimpiarModosColisionHuerfanos();
         piedrasBloqueadas.Clear();
 
+        DesgastarEnJuegoFinal();
+
         Vector3 velTornadoPlana = new Vector3(velocidadTraslacionTornado.x, 0f, velocidadTraslacionTornado.z);
 
         foreach (Rigidbody rb in piedrasAtrapadas)
@@ -742,6 +744,19 @@ public class HerramientaTorbellino : MonoBehaviour
 
         foreach (Rigidbody rb in piedrasBloqueadas)
             SoltarPiedra(rb);
+    }
+
+    // En el juego final desgasta por dureza y nivel, por la misma puerta que las demás armas (así la cadena también lo nota).
+    // En la demo no hace nada: allí manda DesgastePiedra.AplicarTorbellino.
+    private readonly List<DesgastePiedra> desgastadas = new List<DesgastePiedra>();
+    private void DesgastarEnJuegoFinal()
+    {
+        EconomiaJuego economia = JuegoFinal.Economia;
+        if (economia == null) return;
+        desgastadas.Clear();
+        foreach (Rigidbody rb in piedrasAtrapadas)
+            if (rb.TryGetComponent(out DesgastePiedra piedra)) desgastadas.Add(piedra);
+        GolpeArma.Desgastar(desgastadas, EconomiaJuego.DeNivel(economia.durezaTorbellinoPorSegundo, nivelCapacidad), Time.fixedDeltaTime);
     }
 
     // ---------- Que las piedras no atraviesen paredes ----------

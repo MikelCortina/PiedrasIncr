@@ -28,6 +28,11 @@ public class IndicadorPalanca : MonoBehaviour
     [Tooltip("Separación del borde de la pantalla para la flecha cuando no se ve la palanca (a 1080p).")]
     public float margenBorde = 70f;
 
+    [Tooltip("El mango parpadea en blanco mientras haya que bajarlo.")]
+    public bool resaltarMango = true;
+
+    private readonly ResaltadoParpadeante resaltado = new ResaltadoParpadeante();
+    private readonly GameObject[] objetoMango = new GameObject[1];
     private PalancaTirador palanca;
     private Renderer[] renders;
     private float alfa;
@@ -40,6 +45,19 @@ public class IndicadorPalanca : MonoBehaviour
         palanca = GetComponent<PalancaTirador>();
         Transform mango = palanca.objetoTirador != null ? palanca.objetoTirador : transform;
         renders = mango.GetComponentsInChildren<Renderer>();
+        objetoMango[0] = mango.gameObject;
+    }
+
+    private void LateUpdate()
+    {
+        if (resaltarMango && alfa > 0.001f) resaltado.Encender(objetoMango);
+        else resaltado.Apagar();
+        resaltado.Dibujar();
+    }
+
+    private void OnDisable()
+    {
+        resaltado.Apagar();
     }
 
     private bool Toca => palanca != null && !palanca.EstaBloqueada && !palanca.EstaActivada;

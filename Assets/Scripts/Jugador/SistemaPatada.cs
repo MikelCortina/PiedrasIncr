@@ -81,7 +81,7 @@ public class SistemaPatada : MonoBehaviour
 
             DarPatada();
         }
-        else if (Input.GetKeyDown(KeyCode.Space))
+        else if (!JuegoFinal.Activo && Input.GetKeyDown(KeyCode.Space)) // en el juego final, Espacio es solo saltar
         {
             DarPatada();
         }
@@ -287,8 +287,8 @@ public class SistemaPatada : MonoBehaviour
 
             if (scriptPiedra != null)
             {
-                // Mejoras de patada (botas y objetivos). Con el desgaste por patadas no cambian cuánto desgasta
-                // una patada; el sitio para "menos patadas" es PerfilDesgaste.PatadasMenosGlobal.
+                // Multiplicadores antiguos (solo cuentan si el perfil permite desgastar rodando). Lo que hace que
+                // hagan falta menos patadas es PerfilDesgaste.PatadasMenosGlobal: lo ponen las botas (MovimientoPersonaje).
                 scriptPiedra.Desgaste.MarcarPatadaJugador(
                     ObjetivosDemo.MultiplicadorDesgastePatada * (movimiento != null ? movimiento.MultiplicadorDesgastePatadaBotas : 1f),
                     segundosDesgasteExtra);

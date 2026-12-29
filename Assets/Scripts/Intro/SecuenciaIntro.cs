@@ -88,6 +88,8 @@ public class SecuenciaIntro : MonoBehaviour
     [Min(8f)] public float tamanoMarcador = 30f;
     [Tooltip("Onda que sale del rombo cada poco para llamar la atención.")]
     public bool ondaMarcador = true;
+    [Tooltip("Además del rombo, el objeto que hay que tocar parpadea en blanco hasta que termina el paso.")]
+    public bool resaltarObjetivo = true;
 
     [Header("Zoom a la pantalla de gasolina")]
     [Tooltip("Al meter la primera piedra, la cámara hace zoom a la pantalla de la gasolinera. Desactivado: no hay zoom.")]
@@ -212,6 +214,7 @@ public class SecuenciaIntro : MonoBehaviour
     {
         zoomMonedasEnCurso = false;
         RestaurarZoom();
+        resaltado.Apagar();
         CambioCamaraIntro.OnNaveAterrizada -= AlAterrizar;
         CambioCamaraIntro.OnPuertaAbierta -= AlAbrirPuerta;
         CambioCamaraIntro.OnIntroTerminada -= AlTerminarIntro;
@@ -841,6 +844,58 @@ public class SecuenciaIntro : MonoBehaviour
     {
         Vector3? destino = PosicionBotro();
         return destino == null || jugador == null || DistanciaHorizontal(jugador.position, destino.Value) <= distanciaJugadorBotro;
+    }
+
+    // ---------- Parpadeo blanco del objeto que toca usar ----------
+
+    private readonly ResaltadoParpadeante resaltado = new ResaltadoParpadeante();
+    private readonly GameObject[] unObjeto = new GameObject[1];
+
+    private void LateUpdate()
+    {
+        if (resaltarObjetivo) resaltado.Encender(ObjetosDelPaso());
+        else resaltado.Apagar();
+        resaltado.Dibujar();
+    }
+
+    // Los mismos objetos a los que apunta el rombo (ver PosicionMarcador). null = nada que resaltar.
+    private GameObject[] ObjetosDelPaso()
+    {
+        if (mangueraPendiente)
+        {
+            if (manguera == null) return null;
+            bool aLaNave = manguera.Agarrada && manguera.puntoConexionNave != null;
+            return Uno(aLaNave ? manguera.puntoConexionNave : manguera.transform);
+        }
+
+        switch (PasoActual)
+        {
+            case Paso.PatearPiedra:
+                Rigidbody piedra = PiedraObjetivo();
+                return Uno(piedra != null ? piedra.transform : null);
+            case Paso.LlevarPiedraABotro:
+                return Uno(botro != null ? botro.transform : null);
+            case Paso.LlevarATrampilla:
+            case Paso.MeterPiedra:
+                return Uno(agujero != null ? agujero.transform : null);
+            case Paso.RecogerRestos:
+                MonedaMasCercana();
+                return Uno(monedaMarcada != null ? monedaMarcada.transform : null);
+            case Paso.ReconstruirGenerador:
+                return generador != null ? generador.partesRuinas : null;
+            case Paso.GeneradorReconstruido:
+                if (generador == null) return null;
+                return generador.dianaBloop != null ? Uno(generador.dianaBloop.transform) : generador.partesRuinas;
+            default:
+                return Uno(ObjetivoExtra);
+        }
+    }
+
+    private GameObject[] Uno(Transform objeto)
+    {
+        if (objeto == null) return null;
+        unObjeto[0] = objeto.gameObject;
+        return unObjeto;
     }
 
     // Hacia dónde apunta el marcador en cada paso (la manguera pendiente tiene prioridad).

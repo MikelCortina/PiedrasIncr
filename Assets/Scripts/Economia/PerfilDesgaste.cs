@@ -10,12 +10,15 @@ using UnityEngine;
 /// El desgaste va por PATADAS: la patada k de N deja la piedra en curvaProgreso(k / N).
 /// La curva por defecto quita trozos grandes al principio (se rompen las esquinas) y pule menos al final:
 /// 24 % · 46 % · 65 % · 81 % · 93 % · 100 %.
+///
+/// La unidad común es la DUREZA (una patada sin mejoras quita 1): todo lo que desgasta pasa por
+/// DesgastePiedra.QuitarDureza. Las botas no cambian la dureza de la piedra: hacen que cada patada quite más.
 /// </summary>
 [CreateAssetMenu(fileName = "PerfilDesgastePiedra", menuName = "PiedrasIncr/Perfil de desgaste")]
 public class PerfilDesgaste : ScriptableObject
 {
     [Header("Patadas")]
-    [Tooltip("Patadas que hacen falta para llegar al 100 % (antes de mejoras).")]
+    [Tooltip("Dureza de la piedra: patadas sin mejoras que hacen falta para llegar al 100 %.")]
     [Min(1)] public int patadasParaCompletar = 6;
     [Tooltip("X = patadas dadas / patadas necesarias (0..1). Y = desgaste (0..1). Debe ir de (0,0) a (1,1) y subir siempre.")]
     public AnimationCurve curvaProgreso = CurvaPorDefecto();
@@ -74,6 +77,12 @@ public class PerfilDesgaste : ScriptableObject
 
     public int PatadasNecesarias => Mathf.Max(1, patadasParaCompletar - PatadasMenosGlobal);
 
+    /// <summary>Dureza total de la piedra. No depende de las botas: es la misma para todas las armas.</summary>
+    public float Dureza => Mathf.Max(1, patadasParaCompletar);
+
+    /// <summary>Dureza que quita una patada: 1 sin botas; con botas, lo justo para completarla en 'PatadasNecesarias'.</summary>
+    public float DurezaPorPatada => Dureza / PatadasNecesarias;
+
     // ---------------------------------------------------------------- Cálculo
 
     /// <summary>Desgaste (0..1) tras dar 'patadas' patadas desde 0 (admite fracciones).</summary>
@@ -87,8 +96,18 @@ public class PerfilDesgaste : ScriptableObject
     /// <summary>Patadas equivalentes (con fracción) a un desgaste dado. Sirve si una máquina ya pulió algo.</summary>
     public float PatadasEquivalentes(float desgaste)
     {
+        float patadas = Avance(desgaste) * PatadasNecesarias;
+        float entero = Mathf.Round(patadas);
+        if (Mathf.Abs(patadas - entero) < 0.02f) patadas = entero; // redondeos de la búsqueda
+        return patadas;
+    }
+
+    // Parte de la dureza ya quitada (0..1) para un desgaste dado: la curva al revés. Sin redondear, para que el
+    // daño continuo (muy poca dureza por frame) no se quede atascado en los números enteros.
+    private float Avance(float desgaste)
+    {
         if (desgaste <= 0f) return 0f;
-        if (desgaste >= 0.9999f) return PatadasNecesarias;
+        if (desgaste >= 0.9999f) return 1f;
 
         float lo = 0f, hi = 1f;
         for (int i = 0; i < 24; i++)
@@ -96,17 +115,18 @@ public class PerfilDesgaste : ScriptableObject
             float mid = (lo + hi) * 0.5f;
             if (Evaluar(mid) < desgaste) lo = mid; else hi = mid;
         }
-        float patadas = (lo + hi) * 0.5f * PatadasNecesarias;
-        float entero = Mathf.Round(patadas);
-        if (Mathf.Abs(patadas - entero) < 0.02f) patadas = entero; // redondeos de la búsqueda
-        return patadas;
+        return (lo + hi) * 0.5f;
     }
 
-    /// <summary>Desgaste que deja UNA patada más sobre el desgaste actual.</summary>
-    public float DesgasteTrasUnaPatada(float desgasteActual)
+    /// <summary>
+    /// Desgaste que queda al quitar 'dureza' a una piedra con 'desgasteActual'.
+    /// Va por la misma curva que las patadas: quitar 3 de golpe deja la piedra igual que quitar 1 tres veces.
+    /// </summary>
+    public float DesgasteTrasDureza(float desgasteActual, float dureza)
     {
-        float siguiente = DesgasteTrasPatadas(PatadasEquivalentes(desgasteActual) + 1f);
-        return Mathf.Max(desgasteActual, siguiente);
+        if (dureza <= 0f) return desgasteActual;
+        float avance = Avance(desgasteActual) + dureza / Dureza;
+        return Mathf.Max(desgasteActual, DesgasteTrasPatadas(avance * PatadasNecesarias));
     }
 
     private float Evaluar(float t)

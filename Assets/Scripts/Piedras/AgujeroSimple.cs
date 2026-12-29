@@ -260,6 +260,15 @@ public class AgujeroSimple : MonoBehaviour
             esPiedraAceptable = incrementoCombustible > 0f;
         }
 
+        // Juego final: cada tipo paga siempre lo mismo y ninguna mejora lo sube (solo la dorada multiplica las monedas).
+        TipoPiedra tipo = PiedraConTipo.De(piedra.transform);
+        if (tipo != null)
+        {
+            cantidadMonedas = JuegoFinal.Economia.MonedasDe(tipo, PiedraConTipo.EsDorada(piedra.transform));
+            incrementoCombustible = JuegoFinal.Economia.GasolinaDe(tipo);
+            esPiedraAceptable = incrementoCombustible > 0f;
+        }
+
         if (OnPiedraTragada != null) OnPiedraTragada(this, pureza / 100f, incrementoCombustible);
         if (OnPiedraRecibida != null) OnPiedraRecibida(piedra, pureza / 100f, cantidadMonedas);
 
@@ -504,17 +513,32 @@ public class AgujeroSimple : MonoBehaviour
         if (OnMonedasEscupidas != null && salida != null && prefabDinero != null)
             OnMonedasEscupidas(this, salida.position, cantidad);
 
-        for (int i = 0; i < cantidad; i++)
+        // Demo: una moneda física por cada moneda. Juego final: pocas monedas que valen más (una estelar paga 1.100).
+        // Si ya hay muchas por el suelo salen aún menos: el portal mete decenas de piedras seguidas.
+        int fisicas = cantidad;
+        if (JuegoFinal.Activo && cantidad > 0)
         {
+            EconomiaJuego e = JuegoFinal.Economia;
+            int hueco = Mathf.Max(1, e.maximoMonedasEnElSuelo - FindObjectsByType<Moneda>().Length - monedasPorSalir);
+            fisicas = Mathf.Min(cantidad, e.maximoMonedasFisicas, hueco);
+        }
+
+        monedasPorSalir += fisicas;
+        for (int i = 0; i < fisicas; i++)
+        {
+            monedasPorSalir--;
+            int valor = cantidad / fisicas + (i < cantidad % fisicas ? 1 : 0);
             if (prefabDinero != null && ranura != null)
             {
                 // Sale por la ranura del PayZone: el agujero ya no hace "bloop".
                 GameObject nuevaMoneda = Instantiate(prefabDinero, ranura.position, Random.rotation);
+                PonerValor(nuevaMoneda, valor);
                 SacarPorRanura(nuevaMoneda.GetComponent<Rigidbody>(), ranura);
             }
             else if (prefabDinero != null && puntoDeExpulsion != null)
             {
                 GameObject nuevaMoneda = Instantiate(prefabDinero, puntoDeExpulsion.position, Random.rotation);
+                PonerValor(nuevaMoneda, valor);
                 AplicarFuerzaMoneda(nuevaMoneda.GetComponent<Rigidbody>(), 1f);
 
                 ReproducirSonidoEscupir();
@@ -532,6 +556,15 @@ public class AgujeroSimple : MonoBehaviour
             emision.rateOverTime = 0f;
             particulasEscupir.Stop();
         }
+    }
+
+    private int monedasPorSalir; // ya contadas en un pago, pero aún dentro de la máquina
+
+    private static void PonerValor(GameObject moneda, int valor)
+    {
+        if (!JuegoFinal.Activo) return;
+        Moneda m = moneda.GetComponentInChildren<Moneda>();
+        if (m != null) m.valor = valor;
     }
 
     // Monedas que ya están saliendo por la ranura (el detector y la zona del agujero pueden avisar las dos).

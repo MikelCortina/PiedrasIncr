@@ -28,6 +28,7 @@ public class GolpeadorCentroPantalla : MonoBehaviour
     {
         get
         {
+            if (PuestoAlmacen.ClicReservado) return true; // comprando en el almacén (juego final)
             if (instancia == null || !instancia.isActiveAndEnabled) return false;
             instancia.Comprobar();
             return instancia.clicEnDiana;

@@ -824,7 +824,8 @@ public class HUDCasco : MonoBehaviour
         bool sosteniendo = agarre != null && agarre.EstaSosteniendoPiedra();
         int firma = (int)tipo * 16 + (sosteniendo ? 1 : 0) + (equipo.ArmaLanzadoraDesbloqueada() ? 2 : 0) +
                     (equipo.TorbellinoDesbloqueado() ? 4 : 0) + (mostrarTeclasEquipar ? 8 : 0) +
-                    (equipo.PulsoAireDesbloqueado() ? 1 << 10 : 0);
+                    (equipo.PulsoAireDesbloqueado() ? 1 << 10 : 0) +
+                    (equipo.ArmaActual != null ? (int)equipo.ArmaActual.tecla << 12 : 0);
         if (firma == firmaControles) return;
         firmaControles = firma;
 
@@ -847,7 +848,7 @@ public class HUDCasco : MonoBehaviour
                 filas.Add(FilaEquipar(equipo.teclaTorbellino, "TORBELLINO", tipo == GestorEquipamiento.TipoEquipamiento.Torbellino));
             if (equipo.PulsoAireDesbloqueado())
                 filas.Add(FilaEquipar(equipo.teclaPulsoAire, "PULSO DE AIRE", tipo == GestorEquipamiento.TipoEquipamiento.PulsoAire));
-            filas.Add(FilaEquipar(equipo.teclaConstruccion, "MARTILLO", tipo == GestorEquipamiento.TipoEquipamiento.Construccion));
+            if (!JuegoFinal.Activo) filas.Add(FilaEquipar(equipo.teclaConstruccion, "MARTILLO", tipo == GestorEquipamiento.TipoEquipamiento.Construccion));
         }
 
         MaquetarFilas(filas);
@@ -858,7 +859,7 @@ public class HUDCasco : MonoBehaviour
         return new Fila { teclas = new[] { tecla }, texto = activo ? "GUARDAR " + nombre : nombre, resaltada = activo };
     }
 
-    private static string NombreEquipo(GestorEquipamiento.TipoEquipamiento tipo, bool sosteniendo)
+    private string NombreEquipo(GestorEquipamiento.TipoEquipamiento tipo, bool sosteniendo)
     {
         switch (tipo)
         {
@@ -867,6 +868,7 @@ public class HUDCasco : MonoBehaviour
             case GestorEquipamiento.TipoEquipamiento.Torbellino: return "TORBELLINO";
             case GestorEquipamiento.TipoEquipamiento.Construccion: return "MARTILLO";
             case GestorEquipamiento.TipoEquipamiento.PulsoAire: return "PULSO DE AIRE";
+            case GestorEquipamiento.TipoEquipamiento.Arma: return equipo.ArmaActual != null ? equipo.ArmaActual.nombre : "";
             default: return sosteniendo ? "PIEDRA" : "MANOS LIBRES";
         }
     }
@@ -891,6 +893,9 @@ public class HUDCasco : MonoBehaviour
             }
             case GestorEquipamiento.TipoEquipamiento.Torbellino:
                 filas.Add(new Fila { teclas = new[] { KeyCode.Mouse0 }, texto = "TORBELLINO (MANTÉN)" });
+                break;
+            case GestorEquipamiento.TipoEquipamiento.Arma:
+                if (equipo.ArmaActual != null) filas.Add(new Fila { teclas = new[] { KeyCode.Mouse0 }, texto = equipo.ArmaActual.textoClic });
                 break;
             case GestorEquipamiento.TipoEquipamiento.PulsoAire:
             {
@@ -918,7 +923,7 @@ public class HUDCasco : MonoBehaviour
                 {
                     filas.Add(new Fila { teclas = new[] { KeyCode.Mouse1 }, texto = "AGARRAR (MANTÉN)" });
                     filas.Add(new Fila { teclas = new[] { KeyCode.Mouse0 }, texto = "GOLPEAR / RECOGER MONEDA" });
-                    filas.Add(new Fila { teclas = new[] { KeyCode.Space }, texto = "GOLPEAR" });
+                    if (!JuegoFinal.Activo) filas.Add(new Fila { teclas = new[] { KeyCode.Space }, texto = "GOLPEAR" });
                 }
                 break;
         }
@@ -1217,6 +1222,9 @@ public class HUDCasco : MonoBehaviour
                 break;
             case GestorEquipamiento.TipoEquipamiento.PulsoAire:
                 if (equipo.herramientaPulsoAire != null) fuente = equipo.herramientaPulsoAire.modeloHerramienta;
+                break;
+            case GestorEquipamiento.TipoEquipamiento.Arma:
+                if (equipo.ArmaActual != null) fuente = equipo.ArmaActual.modelo;
                 break;
             case GestorEquipamiento.TipoEquipamiento.MonedaEnMano:
                 if (equipo.lanzamientoMoneda != null) fuente = equipo.lanzamientoMoneda.prefabMoneda;

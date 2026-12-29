@@ -101,7 +101,7 @@ public class AmetralladoraAsteroides : MonoBehaviour
         {
             ApuntarAlObjetivo();
 
-            if (timerCooldown <= 0f)
+            if (timerCooldown <= 0f && !JuegoFinal.LluviaEnEspera)
             {
                 IntentarDisparo();
             }

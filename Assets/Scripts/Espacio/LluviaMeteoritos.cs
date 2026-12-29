@@ -69,6 +69,7 @@ public class LluviaMeteoritos : MonoBehaviour
             for (int i = 0; i < cantidadPorOleada; i++)
             {
                 if (!sistemaActivo) break;
+                if (JuegoFinal.LluviaEnEspera) break; // demasiadas piedras sueltas: se vuelve a mirar en la siguiente oleada
 
                 SpawnearMeteorito();
 
@@ -133,6 +134,8 @@ public class LluviaMeteoritos : MonoBehaviour
         GameObject meteorito = Instantiate(prefabPiedra, posSpawn, Random.rotation);
         // Marca de meteorito: el agujero la reconoce para los objetivos y el bonus de monedas (ObjetivosDemo).
         if (meteorito.GetComponent<MarcaMeteorito>() == null) meteorito.AddComponent<MarcaMeteorito>();
+
+        PiedraConTipo.AlNacer(meteorito, JuegoFinal.TipoDeLaLluvia); // en la demo no hace nada
 
         MeteoritoVisual visualMeteorito = meteorito.GetComponent<MeteoritoVisual>();
         if (visualMeteorito != null) visualMeteorito.ConfigurarAlturas(alturaCieloVisual, alturaSueloVisual);
@@ -245,7 +248,8 @@ public class LluviaMeteoritos : MonoBehaviour
     public void ConfigurarLluvia(float nuevoTiempoEntreSpawns, int nuevaCantidadPorOleada, GameObject prefabFase)
     {
         if (prefabPiedraBase == null) prefabPiedraBase = prefabPiedra;
-        prefabPiedra = prefabFase != null ? prefabFase : prefabPiedraBase;
+        // En el juego final el tipo lo pone PiedraConTipo: el prefab por fase es la piedra decorativa de la demo.
+        prefabPiedra = prefabFase != null && !JuegoFinal.Activo ? prefabFase : prefabPiedraBase;
         ConfigurarLluvia(nuevoTiempoEntreSpawns, nuevaCantidadPorOleada);
     }
 

@@ -33,6 +33,25 @@ public class MovimientoPersonaje : MonoBehaviour
     [Tooltip("Desgaste extra de cada patada por nivel de botas (0.08 = +8 %).")]
     [Min(0f)] public float desgastePatadaPorNivelBotas = 0.08f;
 
+    [Tooltip("Solo en el juego final (en la demo no hace nada): cada nivel de botas quita una patada a cada piedra " +
+             "(6 -> 5 -> 4 -> 3 en la lunar). Desmarcado: las botas solo dan velocidad.")]
+    public bool botasRestanPatadas = true;
+    [Tooltip("Tope de patadas que pueden restar las botas. Por encima de este nivel solo dan velocidad.")]
+    [Min(0)] public int maximoPatadasMenos = 3;
+    [Tooltip("Velocidad extra por nivel cuando las botas restan patadas (0.08 = +8 %).")]
+    [Min(0f)] public float velocidadPorNivelRestando = 0.08f;
+
+    private bool RestanPatadas => botasRestanPatadas && JuegoFinal.Activo;
+
+    /// <summary>Patadas que quitan ahora mismo las botas a cada piedra.</summary>
+    public int PatadasMenosBotas => RestanPatadas ? Mathf.Clamp(nivelBotas, 0, maximoPatadasMenos) : 0;
+
+    // Se llama siempre que cambia el nivel (comprar, cargar) y al empezar la escena.
+    private void AplicarBotasAPatada()
+    {
+        PerfilDesgaste.PatadasMenosGlobal = PatadasMenosBotas;
+    }
+
     /// <summary>Multiplicador del desgaste de cada patada que dan las botas.</summary>
     public float MultiplicadorDesgastePatadaBotas =>
         1f + desgastePatadaPorNivelBotas * Mathf.Max(0, nivelBotas);
@@ -111,6 +130,7 @@ public class MovimientoPersonaje : MonoBehaviour
     private void Start()
     {
         controller = GetComponent<CharacterController>();
+        AplicarBotasAPatada();
 
         if (sistemaConstruccion == null)
         {
@@ -296,6 +316,9 @@ public class MovimientoPersonaje : MonoBehaviour
 
     private float ObtenerCombustibleMaximo()
     {
+        // Juego final: 3 niveles y vuelos más cortos (salto, 1 s, 2 s).
+        if (JuegoFinal.Activo) return JuegoFinal.Economia.SegundosJetpack(nivelJetpack);
+
         switch (nivelJetpack)
         {
             case 2:
@@ -317,6 +340,9 @@ public class MovimientoPersonaje : MonoBehaviour
 
     public float ObtenerMultiplicadorBotas()
     {
+        if (RestanPatadas)
+            return 1f + velocidadPorNivelRestando * Mathf.Max(0, nivelBotas);
+
         if (botasDePatada)
             return 1f + velocidadPorNivelBotas * Mathf.Max(0, nivelBotas);
 
@@ -339,16 +365,18 @@ public class MovimientoPersonaje : MonoBehaviour
     public void EstablecerNivelBotas(int nivel)
     {
         nivelBotas = Mathf.Max(0, nivel);
+        AplicarBotasAPatada();
     }
 
     public bool MejorarBotas()
     {
         nivelBotas++;
+        AplicarBotasAPatada();
 
         LogJuego.Info(
             "Botas nivel " + nivelBotas +
             " - Velocidad: " + VelocidadActual +
-            " - Desgaste patada x" + MultiplicadorDesgastePatadaBotas
+            " - Patadas menos por piedra: " + PatadasMenosBotas
         );
 
         return true;

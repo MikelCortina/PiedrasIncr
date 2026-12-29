@@ -163,6 +163,8 @@ public class MeteoritoInicial : MonoBehaviour
         if (generador != null)
             generador.Generar();
 
+        if (JuegoFinal.Activo) PiedraConTipo.Poner(meteorito, JuegoFinal.Economia.Tipo(1), false);
+
         Collider colision = meteorito.GetComponent<Collider>();
         float radio = colision != null ? Mathf.Max(0.05f, colision.bounds.extents.y) : 0.5f;
         Vector3 destino = suelo + Vector3.up * radio;

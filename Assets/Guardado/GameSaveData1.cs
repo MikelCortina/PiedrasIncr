@@ -124,6 +124,13 @@ public sealed class DemoSaveData
     public int nivelBotas;
     public int nivelJetpack;
 
+    // Juego final: niveles de armas y mejoras (MejorasJuego). Demo y partidas antiguas: lista vacía.
+    public List<MejoraSaveData> mejorasJuego = new List<MejoraSaveData>();
+    // Islas que ya han subido, piedras metidas en el agujero y esferas a medias en la fusionadora (por tipo).
+    public List<string> islasArriba = new List<string>();
+    public int piedrasEnAgujero;
+    public List<int> esferasFusionadora = new List<int>();
+
     // Arañas (Bots) compradas. Partidas antiguas: false (no se crea ninguna).
     public bool hasBots;
     public int cantidadBots;
@@ -140,6 +147,14 @@ public sealed class DemoSaveData
     public List<string> frasesBotroDichas = new List<string>();
     public List<string> hitosDichos = new List<string>();
     public int piedrasTragadas;
+}
+
+[Serializable]
+public sealed class MejoraSaveData
+{
+    // Id de EconomiaJuego.
+    public string id;
+    public int nivel;
 }
 
 [Serializable]
@@ -192,6 +207,10 @@ public sealed class DemoPiedraSaveData
 
     public float desgaste;
     public bool esferaPremiada;
+
+    // Juego final: número del tipo (1 = lunar...) y si es dorada. 0 = demo o partida antigua.
+    public int tipo;
+    public bool dorada;
 }
 
 [Serializable]

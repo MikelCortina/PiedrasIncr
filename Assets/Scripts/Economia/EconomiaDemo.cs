@@ -127,6 +127,12 @@ public class EconomiaDemo : ScriptableObject
             case Ids.Ventilador: return "Ventilador";
             case Ids.GeneradorAranas: return "Tienda de arañas (reparar y mejorar)";
             case Ids.TiendaEdificios: return "Mesa de crafteo de estructuras (reparar y mejorar)";
+            case EconomiaJuego.IdsJuego.PiedraDorada: return "Piedra dorada";
+            case EconomiaJuego.IdsJuego.DianaTipo: return "Tipo de piedra de la diana";
+            case EconomiaJuego.IdsJuego.CinturonOrbital: return "Cinturón orbital";
+            case EconomiaJuego.IdsJuego.Laser: return "Láser";
+            case EconomiaJuego.IdsJuego.BolaIman: return "Bola imán";
+            case EconomiaJuego.IdsJuego.Refineria: return "Refinería";
             default: return id;
         }
     }
@@ -422,7 +428,7 @@ public class EconomiaDemo : ScriptableObject
         return Mathf.Max(0f, esperaNivel1 - menosPorNivel * (Mathf.Max(1, nivel) - 1));
     }
 
-    public float IntervaloArmaLunar(int nivel)
+    public virtual float IntervaloArmaLunar(int nivel)
     {
         return cadaNivel1 / Mathf.Pow(1f + cadenciaExtraPorNivel, Mathf.Max(1, nivel) - 1);
     }

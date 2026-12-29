@@ -195,6 +195,9 @@ public class Fisionador : MonoBehaviour
     private int misilesExpulsados;
     private GestorFasesLunares lunaParaMisiles;
 
+    /// <summary>Tipo de esfera que pide el misil de ahora. Null en la demo: vale cualquiera.</summary>
+    public TipoPiedra TipoPedido => JuegoFinal.Activo ? JuegoFinal.Economia.Tipo(NumeroMisilSiguiente) : null;
+
     /// <summary>Número del próximo misil (1, 2...), limitado a los niveles de MisilGrande en la economía.</summary>
     public int NumeroMisilSiguiente
     {
@@ -437,10 +440,13 @@ public class Fisionador : MonoBehaviour
     /// Guardado (F9): restaura compra, esferas dentro y misiles sin lanzar, sin cobrar,
     /// sin sonidos y sin lanzar OnCompraRealizada.
     /// </summary>
-    public void RestaurarEstado(bool estaDesbloqueado, int esferas, bool estaCompletado, int misilesPendientes)
+    /// <param name="misilesLanzados">Misiles ya lanzados a la luna. Hace falta aquí porque la luna se restaura después,
+    /// y las esferas que caben dependen de qué misil toca.</param>
+    public void RestaurarEstado(bool estaDesbloqueado, int esferas, bool estaCompletado, int misilesPendientes, int misilesLanzados = 0)
     {
         desbloqueado = estaDesbloqueado;
-        completado = estaCompletado && !repetirTrasMisil;
+        misilesExpulsados = misilesLanzados + misilesPendientes;
+        completado = estaCompletado && (!repetirTrasMisil || JuegoFinal.Activo);
         piedrasActuales = completado ? 0 : Mathf.Clamp(esferas, 0, Mathf.Max(0, EsferasNecesarias - 1));
         popContador = 0f;
         rechazoHasta = -999f;
@@ -516,7 +522,7 @@ public class Fisionador : MonoBehaviour
         }
         if (consumidasEsteFrame.Contains(piedra)) return;
 
-        if (!desbloqueado || completado || !EsEsferaPerfecta(piedra))
+        if (!desbloqueado || completado || !EsEsferaPerfecta(piedra) || !EsDelTipoPedido(piedra))
         {
             Rechazar(rb);
             return;
@@ -534,6 +540,12 @@ public class Fisionador : MonoBehaviour
             ActualizarProgresoSecundario();
 
         ActualizarPantalla();
+    }
+
+    private bool EsDelTipoPedido(GameObject piedra)
+    {
+        TipoPiedra pedido = TipoPedido;
+        return pedido == null || PiedraConTipo.De(piedra.transform) == pedido;
     }
 
     private static bool EsEsferaPerfecta(GameObject piedra)
@@ -590,7 +602,9 @@ public class Fisionador : MonoBehaviour
         piedrasActuales = 0;
         misilHasta = Time.unscaledTime + 4f;
         popContador = 0.25f;
-        if (!repetirTrasMisil) completado = true;
+        // En el juego final la luna aguanta un número fijo de misiles: tras el último no se fabrica más.
+        bool ultimo = JuegoFinal.Activo && numeroMisil >= ProveedorEconomia.Actual.NivelesMax(EconomiaDemo.Ids.MisilGrande);
+        if (!repetirTrasMisil || ultimo) completado = true;
         ActualizarProgresoSecundario();
     }
 
@@ -753,7 +767,7 @@ public class Fisionador : MonoBehaviour
             fondoCifras = cifras.Replace('0', '8').Replace('1', '8').Replace('2', '8').Replace('3', '8').Replace('4', '8')
                 .Replace('5', '8').Replace('6', '8').Replace('7', '8').Replace('9', '8');
             sufijo = "";
-            segmentos = necesarias;
+            segmentos = Mathf.Min(necesarias, 32);
             estado = listo;
             textoEstado = "COMPLETE";
         }
@@ -761,14 +775,16 @@ public class Fisionador : MonoBehaviour
         {
             progreso = Mathf.Clamp01(piedrasActuales / (float)necesarias);
             cabeceraIzq = "FISSION";
-            cabeceraDer = "MISSILE";
+            TipoPiedra pedido = TipoPedido;
+            cabeceraDer = pedido != null ? pedido.nombreIngles.ToUpperInvariant() : "MISSILE";
             string total = necesarias.ToString();
             cifras = piedrasActuales.ToString().PadLeft(total.Length) + "/" + total;
             fondoCifras = new string('8', total.Length) + "/" + new string('8', total.Length);
             sufijo = "";
-            segmentos = necesarias;
+            segmentos = Mathf.Min(necesarias, 32); // más de 32 no caben en la barra
             estado = progreso < 0.5f ? Color.Lerp(medio, alto, progreso * 2f) : Color.Lerp(alto, listo, (progreso - 0.5f) * 2f);
-            textoEstado = avisoMisil ? "MISSILE READY" : "PERFECT SPHERES ONLY";
+            textoEstado = avisoMisil ? "MISSILE READY"
+                : pedido != null ? "PERFECT " + pedido.nombreIngles.ToUpperInvariant() + " ONLY" : "PERFECT SPHERES ONLY";
         }
 
         if (rechazando)

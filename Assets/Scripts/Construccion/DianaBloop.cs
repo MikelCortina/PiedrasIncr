@@ -555,6 +555,8 @@ public class DianaBloop : MonoBehaviour
 
         GameObject piedra = Instantiate(prefabPiedra, origenSpawn, Random.rotation);
 
+        PiedraConTipo.AlNacer(piedra, JuegoFinal.TipoDeLaDiana); // en la demo no hace nada
+
         CrecimientoInicialPiedra crecimiento = piedra.AddComponent<CrecimientoInicialPiedra>();
         crecimiento.IniciarCrecimiento(prefabPiedra.transform.localScale, velocidadCrecimientoPiedra);
 

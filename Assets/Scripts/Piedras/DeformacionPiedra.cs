@@ -99,10 +99,28 @@ public class DeformacionPiedra : MonoBehaviour
     // El desgaste va por PATADAS (DesgastePiedra + su PerfilDesgaste: 6 patadas = 100 %). Cada patada que cuenta
     // esculpe la malla en el lado golpeado hasta que mide justo ese desgaste (RecibirPatada).
     // Las máquinas pulen la malla de forma uniforme y ese desgaste se pasa a DesgastePiedra (SincronizarDesgaste).
+    // Las armas solo llaman a DesgastePiedra.QuitarDureza: la malla se entera por el evento y se pule sola (PulirHasta).
     // Los choques y el arrastre solo desgastan si el perfil lo permite (desgastePorChoques).
     private DesgastePiedra desgastePiedra;
     private Vector3[] verticesOriginales;
     private bool sincronizandoDesgaste;
+
+    // El desgaste ha subido sin tocar la malla (armas de daño continuo): se pule en Update, con ritmo limitado.
+    private const float IntervaloPulido = 0.1f;
+    private bool mallaAtrasada;
+    private float proximoPulido;
+
+    // Al 100 % todas las piedras son la misma esfera: comparten malla y collider en vez de tener cada una los suyos.
+    private static Mesh esferaCompartida;
+    private static Mesh colliderEsfera;
+    private bool usaEsferaCompartida;
+
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+    private static void ReiniciarEsfera()
+    {
+        esferaCompartida = null;
+        colliderEsfera = null;
+    }
 
     // Desgaste medido sobre la malla: 0 = forma con la que nació, 1 = esfera de radio 'radioFinalEsfera'.
     // "Exceso" de un vértice = lo que le falta para estar sobre esa esfera (por fuera o por dentro).
@@ -141,6 +159,13 @@ public class DeformacionPiedra : MonoBehaviour
         if (desgastePiedra == null) desgastePiedra = gameObject.AddComponent<DesgastePiedra>();
         desgastePiedra.controladoPorMalla = true;
         desgastePiedra.OnDesgasteRestaurado += AlRestaurarDesgaste;
+        desgastePiedra.OnDesgasteCambiado += AlCambiarDesgaste;
+    }
+
+    // Quien ya ha tocado la malla (patada, máquinas) baja la bandera justo después.
+    void AlCambiarDesgaste(float antes, float despues)
+    {
+        mallaAtrasada = true;
     }
 
     // Al cargar una partida solo se conoce el porcentaje: se aproxima la forma puliendo la piedra de manera uniforme.
@@ -231,6 +256,7 @@ public class DeformacionPiedra : MonoBehaviour
     void Update()
     {
         if (animando) AvanzarAnimacion();
+        else ActualizarSegunDesgaste();
 
         bool efectosPermitidos = Time.time > tiempoNacimiento + retrasoEfectosInicial;
 
@@ -445,10 +471,28 @@ public class DeformacionPiedra : MonoBehaviour
     /// </summary>
     public bool RecibirPatada(Vector3 direccionPatada, Vector3 puntoPie)
     {
-        DesgastePiedra estado = Desgaste;
-        float antes = estado.Desgaste;
-        if (!estado.AplicarGolpePatada()) return false;
-        float despues = estado.Desgaste;
+        float antes = Desgaste.Desgaste;
+        if (!Desgaste.AplicarGolpePatada()) return false;
+        MostrarGolpe(antes, direccionPatada, puntoPie);
+        return true;
+    }
+
+    /// <summary>
+    /// Golpe de un arma (mazo, cadena...): quita 'dureza' de una vez y salta un trozo por el lado golpeado, como la patada.
+    /// Sin el tiempo mínimo entre patadas: el ritmo lo pone el arma. Para daño continuo basta DesgastePiedra.QuitarDureza.
+    /// </summary>
+    public bool RecibirGolpe(float dureza, Vector3 direccion, Vector3 puntoGolpe)
+    {
+        float antes = Desgaste.Desgaste;
+        if (!Desgaste.QuitarDureza(dureza)) return false;
+        MostrarGolpe(antes, direccion, puntoGolpe);
+        return true;
+    }
+
+    // Esculpe la malla por el lado golpeado hasta el desgaste actual, con su animación, polvo y esquirlas.
+    void MostrarGolpe(float antes, Vector3 direccionPatada, Vector3 puntoPie)
+    {
+        float despues = Desgaste.Desgaste;
 
         // Lado golpeado: de dónde viene el pie (o, si no se sabe, el lado contrario a la patada).
         Vector3 centro = transform.position;
@@ -473,6 +517,7 @@ public class DeformacionPiedra : MonoBehaviour
             EsculpirHasta(despues, ladoLocal);
             IniciarAnimacion(desde, ejeLocal);
             SincronizarDesgaste(true);
+            mallaAtrasada = false;
         }
 
         if (particulasPolvo != null)
@@ -482,7 +527,98 @@ public class DeformacionPiedra : MonoBehaviour
         }
 
         EfectosDesgastePiedra.Patada(this, puntoContacto, direccionPatada, antes, despues);
-        return true;
+    }
+
+    // ---------------------------------------------------------------- Seguir al desgaste
+
+    void ActualizarSegunDesgaste()
+    {
+        if (vertices == null) return;
+
+        if (Desgaste.EsEsferaPerfecta)
+        {
+            mallaAtrasada = false;
+            if (!usaEsferaCompartida) PasarAEsferaCompartida();
+        }
+        else if (mallaAtrasada && Time.time >= proximoPulido)
+        {
+            proximoPulido = Time.time + IntervaloPulido;
+            mallaAtrasada = false;
+            PulirHasta(Desgaste.Desgaste);
+        }
+    }
+
+    // Encoge todo el "exceso" en la misma proporción hasta que la malla mide 'objetivo'. Una sola pasada:
+    // sirve para armas que desgastan muchas piedras a la vez.
+    void PulirHasta(float objetivo)
+    {
+        float exceso = 0f;
+        foreach (Vector3 v in vertices) exceso += Mathf.Abs(v.magnitude - radioObjetivoMinimo);
+        float excesoFinal = (1f - Mathf.Clamp01(objetivo)) * excesoOriginal;
+        if (exceso <= 0.00001f || excesoFinal >= exceso) return;
+
+        float queda = excesoFinal / exceso;
+        for (int i = 0; i < vertices.Length; i++)
+        {
+            float m = vertices[i].magnitude;
+            if (m < 0.00001f) continue;
+            vertices[i] = vertices[i] / m * (radioObjetivoMinimo + (m - radioObjetivoMinimo) * queda);
+        }
+        ActualizarMalla();
+    }
+
+    void PasarAEsferaCompartida()
+    {
+        for (int i = 0; i < vertices.Length; i++)
+        {
+            float m = vertices[i].magnitude;
+            if (m > 0.00001f) vertices[i] = vertices[i] / m * radioObjetivoMinimo;
+        }
+
+        if (esferaCompartida == null)
+        {
+            // La primera piedra perfecta deja su malla para las demás.
+            ActualizarMalla();
+            esferaCompartida = malla;
+            esferaCompartida.name = "EsferaPerfectaCompartida";
+            Mesh reducida = MallaColliderReducida();
+            colliderEsfera = reducida == malla ? malla : Instantiate(reducida);
+        }
+        else if (!MismaEsfera())
+        {
+            // Piedra con otra malla base u otro radio: se queda con la suya.
+            ActualizarMalla();
+            usaEsferaCompartida = true;
+            return;
+        }
+        else if (mallaClonada)
+        {
+            Destroy(malla);
+        }
+
+        malla = esferaCompartida;
+        mallaClonada = false; // si vuelve a deformarse, AsegurarMallaPropia hace una copia
+        filtroMalla.sharedMesh = esferaCompartida;
+        usaEsferaCompartida = true;
+
+        colliderPendiente = false;
+        if (colliderMalla != null)
+        {
+            colliderMalla.sharedMesh = colliderEsfera;
+            colliderMalla.convex = true;
+        }
+        if (mallaCollider != null)
+        {
+            Destroy(mallaCollider);
+            mallaCollider = null;
+            indicesCollider = null;
+        }
+    }
+
+    bool MismaEsfera()
+    {
+        return esferaCompartida.vertexCount == vertices.Length
+            && Mathf.Abs(esferaCompartida.bounds.extents.x - radioObjetivoMinimo) < radioObjetivoMinimo * 0.05f;
     }
 
     // Quita de la malla el "exceso" justo para que mida 'objetivo'. Lo que salta sale sobre todo del lado golpeado
@@ -641,6 +777,7 @@ public class DeformacionPiedra : MonoBehaviour
         if (notificar)
         {
             estado.AnadirDesgaste(desgasteMalla - estado.Desgaste);
+            mallaAtrasada = false; // la malla ya iba por delante
         }
         else
         {
@@ -679,6 +816,7 @@ public class DeformacionPiedra : MonoBehaviour
     void ActualizarMalla()
     {
         animando = false;
+        usaEsferaCompartida = false;
         AsegurarMallaPropia();
 
         malla.vertices = vertices;
@@ -766,7 +904,9 @@ public class DeformacionPiedra : MonoBehaviour
         if (desgastePiedra != null)
         {
             desgastePiedra.OnDesgasteRestaurado -= AlRestaurarDesgaste;
+            desgastePiedra.OnDesgasteCambiado -= AlCambiarDesgaste;
         }
+        if (mallaClonada && malla != null) Destroy(malla); // la copia propia no se borra sola
         if (mallaCollider != null) Destroy(mallaCollider);
 
         if (GestorAudioPiedras.Instancia != null)

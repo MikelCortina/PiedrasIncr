@@ -115,7 +115,7 @@ public static class NivelesMejoras
                 return r != null && r.ImanDesbloqueado ? 1 : 0;
             }
             default:
-                return 0;
+                return MejorasJuego.Nivel(id); // armas y máquinas del juego final (0 si no existe)
         }
     }
 

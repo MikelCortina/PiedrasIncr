@@ -122,6 +122,20 @@ public class DesgastePiedra : MonoBehaviour
         Notificar(antes);
     }
 
+    /// <summary>
+    /// ÚNICA entrada para desgastar la piedra desde fuera (patada, armas, máquinas nuevas): le quita 'dureza'.
+    /// Una patada sin botas quita 1. Para daño continuo, llamar cada frame con durezaPorSegundo * deltaTime.
+    /// Si la piedra tiene malla deformable, DeformacionPiedra la pule sola para que coincida.
+    /// Devuelve true si ha cambiado algo.
+    /// </summary>
+    public bool QuitarDureza(float dureza)
+    {
+        if (dureza <= 0f || desgaste >= 1f) return false;
+        float antes = desgaste;
+        AnadirDesgaste(Perfil.DesgasteTrasDureza(desgaste, dureza) - desgaste);
+        return desgaste > antes;
+    }
+
     /// <summary>¿Contaría ahora mismo una patada? (no está al 100 % y ha pasado el tiempo mínimo desde la anterior).</summary>
     public bool PuedeContarPatada()
     {
@@ -145,7 +159,7 @@ public class DesgastePiedra : MonoBehaviour
         ultimaPatadaContada = Time.time;
         PatadasRecibidas++;
         float antes = desgaste;
-        AnadirDesgaste(Perfil.DesgasteTrasUnaPatada(desgaste) - desgaste);
+        QuitarDureza(Perfil.DurezaPorPatada);
         if (OnPatadaContada != null) OnPatadaContada(this, antes, desgaste);
         return true;
     }
@@ -165,7 +179,7 @@ public class DesgastePiedra : MonoBehaviour
     public void AplicarTorbellino(float deltaTime)
     {
         enTorbellinoHasta = Time.fixedTime + Mathf.Max(margenContacto, Time.fixedDeltaTime * 2f);
-        if (!controladoPorMalla && Perfil.desgastePorTorbellino)
+        if (Perfil.desgastePorTorbellino) // la malla sigue al desgaste sola (DeformacionPiedra)
             AnadirDesgaste(ProveedorEconomia.Actual.desgasteTorbellinoPorSegundo * deltaTime);
     }
 
