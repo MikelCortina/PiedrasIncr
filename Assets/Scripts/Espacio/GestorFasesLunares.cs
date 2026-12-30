@@ -85,6 +85,46 @@ public class GestorFasesLunares : MonoBehaviour
     private bool lunaAlineada = false;
     private AudioSource audioSource;
 
+    /// <summary>Hay un misil volando o la luna está cambiando: todavía no admite otro.</summary>
+    public bool EnTransicion => enTransicion;
+
+    private void Awake()
+    {
+        if (JuegoFinal.Activo) RepartirFases(ProveedorEconomia.Actual.NivelesMax(EconomiaDemo.Ids.MisilGrande) + 1);
+    }
+
+    // Juego final: una fase por misil (7) aunque la escena tenga menos lunas modeladas. Los aspectos que hay se
+    // reparten: con 3, el primer misil ya la rompe y el cuarto la vuelve a cambiar. Con 7 en la escena no hace nada.
+    private void RepartirFases(int total)
+    {
+        if (fases == null || fases.Length < 2 || fases.Length >= total) return;
+
+        FaseLunar[] aspectos = fases;
+        FaseLunar conLluvia = Array.Find(aspectos, f => f.lluviaActiva) ?? aspectos[1];
+        Transform impacto = null;
+        fases = new FaseLunar[total];
+        for (int i = 0; i < total; i++)
+        {
+            FaseLunar aspecto = aspectos[Mathf.CeilToInt(i * (aspectos.Length - 1) / (float)(total - 1))];
+            if (aspecto.puntoImpactoMisil != null) impacto = aspecto.puntoImpactoMisil;
+            // Tras el primer misil siempre llueve: cada fase suelta un tipo de piedra nuevo.
+            FaseLunar lluvia = i > 0 && !aspecto.lluviaActiva ? conLluvia : aspecto;
+            fases[i] = new FaseLunar
+            {
+                nombreFase = "Fase " + (i + 1),
+                visualFase = aspecto.visualFase,
+                puntoImpactoMisil = impacto,
+                objetosVibracion = aspecto.objetosVibracion,
+                formaCinturon = aspecto.formaCinturon,
+                particulasExplosion = aspecto.particulasExplosion,
+                lluviaActiva = i > 0 || aspecto.lluviaActiva,
+                tiempoEntreSpawns = lluvia.tiempoEntreSpawns,
+                cantidadPorOleada = lluvia.cantidadPorOleada,
+                prefabPiedraFase = aspecto.prefabPiedraFase
+            };
+        }
+    }
+
     private void Start()
     {
         audioSource = GetComponent<AudioSource>();
@@ -135,7 +175,8 @@ public class GestorFasesLunares : MonoBehaviour
 
         // En modo construcción la tecla se usa para girar estructuras (por defecto ambas son la R).
         bool construyendo = SistemaConstruccion.Instancia != null && SistemaConstruccion.Instancia.modoConstruccion;
-        if (Input.GetKeyDown(teclaResetFase) && !enTransicion && !construyendo)
+        // En el juego final la R es del portal (cambia por dónde salen las piedras).
+        if (Input.GetKeyDown(teclaResetFase) && !enTransicion && !construyendo && !JuegoFinal.Activo)
         {
             ResetearFase();
         }
@@ -376,18 +417,17 @@ public class GestorFasesLunares : MonoBehaviour
     {
         if (fases == null || fases.Length == 0 || faseActual < 0 || faseActual >= fases.Length) return;
 
+        // Varias fases pueden compartir el mismo modelo de luna: se apagan los que no son el de ahora.
+        GameObject visualActual = fases[faseActual].visualFase;
         for (int i = 0; i < fases.Length; i++)
         {
-            if (fases[i].visualFase != null)
-            {
-                bool esFaseActiva = (i == faseActual);
-                fases[i].visualFase.SetActive(esFaseActiva);
-
-                if (esFaseActiva && cinturonAsteroides != null)
-                {
-                    cinturonAsteroides.objetivoOrbita = fases[i].visualFase.transform;
-                }
-            }
+            GameObject visual = fases[i].visualFase;
+            if (visual != null && visual != visualActual) visual.SetActive(false);
+        }
+        if (visualActual != null)
+        {
+            visualActual.SetActive(true);
+            if (cinturonAsteroides != null) cinturonAsteroides.objetivoOrbita = visualActual.transform;
         }
 
         if (lluviaMeteoritos != null)

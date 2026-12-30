@@ -196,10 +196,15 @@ public class MenuPruebas : MonoBehaviour
     {
         GestorFasesLunares luna = FindAnyObjectByType<GestorFasesLunares>();
         int fases = luna != null && luna.fases != null ? luna.fases.Length : 0;
-        GUILayout.Label("Luna: fase " + (luna != null ? luna.FaseActual : 0) + ". La escena tiene " + fases + " aspectos de luna de los 7 que habrá.");
+        GUILayout.Label("Misiles lanzados: " + (luna != null ? luna.FaseActual : 0) + " de " + Mathf.Max(0, fases - 1) + ". Hay 3 modelos de luna: cambia con el 1.º y el 4.º.");
+        GUILayout.BeginHorizontal();
+        if (Boton("DAME UN MISIL (delante de ti)")) CrearMisil();
+        if (Boton("Construir el lanzamisiles e ir")) IrAlLanzamisiles();
+        GUILayout.EndHorizontal();
+        GUILayout.Label("Poner la luna como si ya hubieras lanzado:");
         GUILayout.BeginHorizontal();
         for (int i = 0; i < fases; i++)
-            if (Boton("Fase " + i)) { luna.RestaurarFase(i); mensaje = "Luna en la fase " + i; }
+            if (Boton(i.ToString())) { JuegoFinal.MisilesDePrueba = -1; luna.RestaurarFase(i); mensaje = "Luna con " + i + " misiles lanzados."; }
         GUILayout.EndHorizontal();
 
         GUILayout.Space(8f);
@@ -225,6 +230,26 @@ public class MenuPruebas : MonoBehaviour
         for (int i = 1; i <= 6; i++)
             if (Boton(i.ToString())) { f.RestaurarEstado(true, 0, false, 0, i - 1); mensaje = "El Fisionador pide el misil " + i; }
         GUILayout.EndHorizontal();
+    }
+
+    // Empieza en ruinas hasta la segunda esfera perfecta: aquí se construye sin esperar.
+    private void IrAlLanzamisiles()
+    {
+        if (ObjetivosDemo.Instancia != null) ObjetivosDemo.Instancia.DesbloquearLanzamisiles();
+        CargadorMisil cargador = FindAnyObjectByType<CargadorMisil>(FindObjectsInactive.Include);
+        if (cargador == null) { mensaje = "Eso no está en la escena."; return; }
+        // Delante de las puertas. Desde el edificio y no desde el cargador: al salir de las ruinas crece desde tamaño 0.
+        Transform edificio = cargador.transform.parent != null ? cargador.transform.parent : cargador.transform;
+        IrA(edificio.position + edificio.forward * 9f + Vector3.up * 3f);
+    }
+
+    private void CrearMisil()
+    {
+        Fisionador f = FindAnyObjectByType<Fisionador>();
+        if (f == null || f.prefabMisilGrande == null) { mensaje = "No encuentro el misil (Fisionador > Prefab Misil Grande)."; return; }
+        JuegoFinal.MisilesDePrueba = -1; // que lo que cae dependa de los misiles de verdad
+        Instantiate(f.prefabMisilGrande, Delante(3f) + Vector3.up, f.prefabMisilGrande.transform.rotation);
+        mensaje = "Misil delante de ti. Manos libres (1) y clic derecho para cogerlo.";
     }
 
     // De una en una: todas a la vez chocarían y rebotarían fuera.
@@ -361,7 +386,12 @@ public class MenuPruebas : MonoBehaviour
     private void IrA(Component destino)
     {
         if (destino == null || Jugador == null) { mensaje = "Eso no está en la escena."; return; }
-        Vector3 punto = destino.transform.position + Vector3.right * 4f + Vector3.up * 3f;
+        IrA(destino.transform.position + Vector3.right * 4f + Vector3.up * 3f);
+    }
+
+    private void IrA(Vector3 punto)
+    {
+        if (Jugador == null) { mensaje = "No encuentro al jugador."; return; }
         CharacterController cuerpo = Jugador.GetComponent<CharacterController>();
         cuerpo.enabled = false; // encendido, deshace el cambio de posición
         Jugador.transform.position = punto;

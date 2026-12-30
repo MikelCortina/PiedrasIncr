@@ -675,7 +675,8 @@ public class ObjetivosDemo : MonoBehaviour
         if (fisionador != null && !fisionador.Desbloqueado) fisionador.Desbloquear();
     }
 
-    private void DesbloquearLanzamisiles()
+    /// <summary>Quita las ruinas, saca el lanzamisiles y libera su palanca. Lo usa también el menú de pruebas.</summary>
+    public void DesbloquearLanzamisiles()
     {
         lanzamisilesDesbloqueado = true;
         if (obraLanzamisiles != null) obraLanzamisiles.ConstruirGratis(); // fuera escombros, aparece el lanzamisiles

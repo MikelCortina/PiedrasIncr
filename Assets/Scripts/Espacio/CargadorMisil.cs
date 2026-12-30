@@ -96,6 +96,8 @@ public class CargadorMisil : MonoBehaviour
         // 4. Cuando terminan de cerrarse y ha pasado el tiempo de gracia, disparamos el misil lunar
         if (gestorLunar != null)
         {
+            // Si el misil anterior aún vuela, espera su turno: antes este se perdía.
+            yield return new WaitUntil(() => !gestorLunar.EnTransicion);
             gestorLunar.DispararMisilDesdeCargador();
         }
 
