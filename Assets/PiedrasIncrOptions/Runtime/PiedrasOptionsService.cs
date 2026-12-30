@@ -27,6 +27,11 @@ namespace PiedrasIncr.Options
         public int customR = 71;
         public int customG = 216;
         public int customB = 227;
+        // Los archivos guardados sin estos campos se quedan con estos valores: lo de siempre.
+        public float sensitivity = 1f;
+        public int fieldOfView = PiedrasOptionsService.DefaultFov;
+        public float cameraShake = 1f;
+        public int language = Idioma.Automatico;
 
         public OptionsData Copy()
         {
@@ -37,6 +42,9 @@ namespace PiedrasIncr.Options
     public static class PiedrasOptionsService
     {
         private const int Version = 4;
+        public const int DefaultFov = 60;
+        public const int MinFov = 50, MaxFov = 100;
+        public const float MinSensitivity = 0.1f, MaxSensitivity = 3f;
         private static readonly int[] FpsChoices = { -1, 30, 60, 90, 120, 144, 165, 240 };
         private static OptionsData defaults;
         private static OptionsData current;
@@ -53,6 +61,12 @@ namespace PiedrasIncr.Options
                 return current.showFps;
             }
         }
+        /// <summary>Multiplica la sensibilidad del ratón que trae la cámara (1 = la de siempre).</summary>
+        public static float Sensitivity { get { Initialize(); return current.sensitivity; } }
+        /// <summary>Campo de visión vertical de la cámara del jugador, en grados.</summary>
+        public static int FieldOfView { get { Initialize(); return current.fieldOfView; } }
+        /// <summary>Fuerza del temblor de cámara: 0 = nada, 1 = entero.</summary>
+        public static float CameraShake { get { Initialize(); return current.cameraShake; } }
         public static string FilePath => Path.Combine(Application.persistentDataPath, "PiedrasIncrOptions", "settings.json");
 
         public static OptionsData Current
@@ -162,6 +176,11 @@ namespace PiedrasIncr.Options
             result.uiVolume = SafeVolume(result.uiVolume);
             result.ambientVolume = SafeVolume(result.ambientVolume);
 
+            result.language = Mathf.Clamp(result.language, Idioma.Automatico, Idioma.Ingles);
+            result.cameraShake = SafeVolume(result.cameraShake);
+            result.sensitivity = float.IsNaN(result.sensitivity) ? 1f : Mathf.Clamp(result.sensitivity, MinSensitivity, MaxSensitivity);
+            result.fieldOfView = Mathf.Clamp(result.fieldOfView, MinFov, MaxFov);
+
             if (Array.IndexOf(FpsChoices, result.fpsLimit) < 0)
                 result.fpsLimit = defaults.fpsLimit;
 
@@ -206,6 +225,7 @@ namespace PiedrasIncr.Options
         public static void Apply(OptionsData data, bool applyDisplay)
         {
             OptionsData valid = Validate(data);
+            Idioma.Cambiar(valid.language);
             QualitySettings.SetQualityLevel(valid.quality, true);
             QualitySettings.vSyncCount = valid.vSync;
             Application.targetFrameRate = valid.fpsLimit;

@@ -443,20 +443,24 @@ public abstract class ConstruccionMonedasBase : MonoBehaviour
         IntentarCobrar(otro);
     }
 
+    /// <summary>La moneda lanzada (fusil o mano) a la que pertenece un collider, o null si no lo es.</summary>
+    public static Moneda MonedaLanzada(Collider otro, out ProyectilArma proyectil)
+    {
+        Rigidbody rb = otro.attachedRigidbody;
+        proyectil = rb != null ? rb.GetComponent<ProyectilArma>() : null;
+        if (proyectil == null) proyectil = otro.GetComponentInParent<ProyectilArma>();
+        if (proyectil == null) return null;
+
+        Moneda moneda = proyectil.GetComponentInChildren<Moneda>();
+        return moneda != null ? moneda : otro.GetComponentInParent<Moneda>();
+    }
+
     /// <summary>Si 'otro' es una moneda lanzada (fusil o mano), paga y la destruye. Lo usan también las ruinas.</summary>
     public void IntentarCobrar(Collider otro)
     {
         if (otro == null || NivelMaximo || !aceptarMonedas) return;
 
-        Rigidbody rb = otro.attachedRigidbody;
-        ProyectilArma proyectil = rb != null ? rb.GetComponent<ProyectilArma>() : null;
-        if (proyectil == null) proyectil = otro.GetComponentInParent<ProyectilArma>();
-        if (proyectil == null) proyectil = otro.GetComponent<ProyectilArma>();
-        if (proyectil == null) return;
-
-        Moneda moneda = proyectil.GetComponent<Moneda>();
-        if (moneda == null) moneda = proyectil.GetComponentInChildren<Moneda>();
-        if (moneda == null) moneda = otro.GetComponentInParent<Moneda>();
+        Moneda moneda = MonedaLanzada(otro, out ProyectilArma proyectil);
         if (moneda == null) return;
 
         if (frameRegistro != Time.frameCount)
@@ -467,7 +471,7 @@ public abstract class ConstruccionMonedasBase : MonoBehaviour
 
         if (!proyectilesDelFrame.Add(proyectil)) return;
 
-        AportarPago(Mathf.Max(1, moneda.valor));
+        AportarPago(CambioMonedas.Cobrar(moneda, MonedasRestantes));
         EfectosDePago();
 
         if (audioSource != null && sonidoMoneda != null) audioSource.PlayOneShot(sonidoMoneda);

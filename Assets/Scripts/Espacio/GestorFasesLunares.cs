@@ -66,6 +66,9 @@ public class GestorFasesLunares : MonoBehaviour
     public float duracionVibracionLuna = 0.25f;
     public float magnitudVibracionLuna = 0.5f;
 
+    [Header("Rotura de la luna (solo juego final)")]
+    public RoturaLuna.Ajustes rotura = new RoturaLuna.Ajustes();
+
     [Header("Controles y Tiempos")]
     public KeyCode teclaAvanzarFase = KeyCode.K;
     public KeyCode teclaResetFase = KeyCode.R;
@@ -257,6 +260,13 @@ public class GestorFasesLunares : MonoBehaviour
             }
 
             if (misil != null) Destroy(misil);
+
+            // Juego final: silencio antes del estallido; el destello, la onda y el temblor los pone RoturaLuna.
+            if (JuegoFinal.Activo)
+            {
+                RoturaLuna efecto = RoturaLuna.Crear(destino, rotura);
+                yield return new WaitUntil(() => efecto == null || efecto.Estallando);
+            }
 
             if (prefabImpactoMisil != null)
             {

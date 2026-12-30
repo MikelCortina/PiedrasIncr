@@ -1,4 +1,5 @@
 using System;
+using System.Text.RegularExpressions;
 using TMPro;
 using UnityEngine;
 
@@ -106,10 +107,30 @@ public class ContadorGasolinera : MonoBehaviour
         {
             textoLED.text = litros;
             textoPorcentaje.text = pct;
+            tamanoPorcentaje = AjustarAlAncho(textoPorcentaje, pct, tamanoPorcentaje);
         }
         else
         {
             textoLED.text = litros + "\n<size=45%>" + pct + "</size>";
         }
+        tamanoLitros = AjustarAlAncho(textoLED, litros, tamanoLitros);
+    }
+
+    // Tamaño de letra puesto en la escena (0 = aún sin leer).
+    private float tamanoLitros;
+    private float tamanoPorcentaje;
+
+    // "1.000.000 L" no cabe en el cartel y la "L" saltaría a otra línea: se encoge lo justo.
+    // Se mide con todo ochos para que el tamaño solo cambie al ganar una cifra, no mientras corre el contador.
+    private static float AjustarAlAncho(TextMeshProUGUI texto, string linea, float tamanoOriginal)
+    {
+        if (tamanoOriginal <= 0f) tamanoOriginal = texto.fontSize;
+        texto.textWrappingMode = TextWrappingModes.NoWrap;
+        texto.fontSize = tamanoOriginal;
+
+        float disponible = (texto.rectTransform.rect.width - texto.margin.x - texto.margin.z) * 0.94f;
+        float ancho = texto.GetPreferredValues(Regex.Replace(linea, "[0-9]", "8"), Mathf.Infinity, Mathf.Infinity).x;
+        if (ancho > disponible && disponible > 0f) texto.fontSize = tamanoOriginal * disponible / ancho;
+        return tamanoOriginal;
     }
 }

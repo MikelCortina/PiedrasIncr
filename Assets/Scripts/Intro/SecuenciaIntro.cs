@@ -238,6 +238,9 @@ public class SecuenciaIntro : MonoBehaviour
 
     private static SecuenciaIntro instancia;
 
+    /// <summary>La cámara está enseñando algo (enfoque o plano) y no está en la cabeza del jugador.</summary>
+    public static bool CamaraOcupada => instancia != null && instancia.zoomActivo;
+
     /// <summary>
     /// Plano abierto para enseñar algo nuevo (p. ej. la diana al reconstruir el lanzapiedras): la cámara sale de la
     /// cabeza del jugador, se aleja y sube hasta encuadrar 'conjunto' desde el lado del jugador, se queda 'segundos'
@@ -571,13 +574,15 @@ public class SecuenciaIntro : MonoBehaviour
         Terminar();
     }
 
-    // Manguera en paralelo al paso 6: tras la primera patada de vuelta, si no está enchufada,
+    // Manguera en paralelo al paso 6: en cuanto mueves la piedra (a patadas o en la mano), si no está enchufada,
     // Botro dice las frases del paso "Manguera" y el marcador señala la manguera hasta que la enchufas.
     private IEnumerator MangueraMientrasLlevas()
     {
         if (MangueraConectada()) yield break;
         int patadas = contadorPatadas;
-        yield return new WaitUntil(() => MangueraConectada() || contadorPatadas > patadas);
+        // Mirar solo las patadas dejaba sin explicación a quien lleva la piedra en la mano.
+        yield return new WaitUntil(() => MangueraConectada() || contadorPatadas > patadas ||
+                                         LlevaPiedraEnLaMano() || PiedraCercaDelAgujero());
         if (MangueraConectada()) yield break;
 
         mangueraPendiente = true;
@@ -587,6 +592,13 @@ public class SecuenciaIntro : MonoBehaviour
         yield return new WaitUntil(MangueraConectada);
         if (frases != null) StopCoroutine(frases);
         TerminarManguera();
+    }
+
+    private AgarreLanzamiento agarre;
+    private bool LlevaPiedraEnLaMano()
+    {
+        if (agarre == null) agarre = FindAnyObjectByType<AgarreLanzamiento>();
+        return agarre != null && agarre.EstaSosteniendoPiedra();
     }
 
     private bool MangueraConectada()

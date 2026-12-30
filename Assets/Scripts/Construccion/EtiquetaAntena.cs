@@ -51,6 +51,12 @@ public class EtiquetaAntena : MonoBehaviour
     public static string Formatear(string nombre, bool construida, bool maximo, int nivelSiguiente, int monedasRestantes = -1)
     {
         string accion = !construida ? "CONSTRUIR" : maximo ? "NIVEL MAX" : "MEJORA NIVEL " + nivelSiguiente;
+        return Componer(nombre, accion, maximo, monedasRestantes);
+    }
+
+    /// <summary>Igual que Formatear, con la segunda línea escrita a mano.</summary>
+    public static string Componer(string nombre, string accion, bool maximo, int monedasRestantes)
+    {
         TemaUINeon tema = TemaUINeon.Actual;
         string acento = tema != null ? ColorUtility.ToHtmlStringRGB(maximo ? tema.colorNeonMedio : tema.colorNeonAlto) : "E99DFD";
         string n = SinTildes.Quitar((nombre ?? "").ToUpperInvariant());

@@ -160,7 +160,7 @@ public class GuionBotro : ScriptableObject
             case SecuenciaIntro.Paso.LlevarPiedraABotro: return "Termina cuando la piedra y tú estáis junto a Botro.";
             case SecuenciaIntro.Paso.BotroExplica: return "Termina cuando Botro acaba de hablar.";
             case SecuenciaIntro.Paso.LlevarATrampilla: return "Llevar la piedra de vuelta a la gasolinera desgastándola. Termina cuando se acerca a la trampilla.";
-            case SecuenciaIntro.Paso.Manguera: return "A la vez que el anterior: tras la primera patada de vuelta, si la manguera no está enchufada. Marca la manguera. Termina al enchufarla.";
+            case SecuenciaIntro.Paso.Manguera: return "A la vez que el anterior: en cuanto mueves la piedra (a patadas o en la mano), si la manguera no está enchufada. Marca la manguera. Termina al enchufarla.";
             case SecuenciaIntro.Paso.MeterPiedra: return "Termina cuando la trampilla se traga la piedra.";
             case SecuenciaIntro.Paso.ZoomGasolina: return "Solo si el zoom a la gasolina está activado.";
             case SecuenciaIntro.Paso.RecogerRestos: return "Después de repostar. Marca la moneda. Termina al recogerla.";

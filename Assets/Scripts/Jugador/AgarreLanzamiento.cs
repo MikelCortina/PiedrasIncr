@@ -39,8 +39,21 @@ public class AgarreLanzamiento : MonoBehaviour
 
     void Update()
     {
+        if (Time.timeScale <= 0f) return; // con un menú abierto lo que llevas no se suelta
+
         if (gestorEquipamiento != null && !gestorEquipamiento.PuedeUsarManos())
             return;
+
+        // La cámara está enseñando algo: lo que llevas se queda a tu lado y soltarlo espera a que vuelva.
+        if (SecuenciaIntro.CamaraOcupada) return;
+
+        // El clic se soltó durante ese plano (no llegó el aviso): la piedra se deja caer aquí, sin lanzarla.
+        if (objetoSostenido != null && !objetoSostenido.CompareTag("Misil") &&
+            !Input.GetMouseButton(1) && !Input.GetMouseButtonUp(1))
+        {
+            LiberarObjeto();
+            return;
+        }
 
         if (Input.GetMouseButtonDown(1) && objetoSostenido == null)
             IntentarAgarrar();
@@ -76,7 +89,8 @@ public class AgarreLanzamiento : MonoBehaviour
         if (gestorEquipamiento != null && !gestorEquipamiento.PuedeUsarManos())
             return;
 
-        if (objetoSostenido != null)
+        // El punto de agarre va con la cámara: sin esto la piedra se iba volando con ella.
+        if (objetoSostenido != null && !SecuenciaIntro.CamaraOcupada)
         {
             bool forzarAgarreMisil = objetoSostenido.CompareTag("Misil") && !Input.GetMouseButton(1);
             if (Input.GetMouseButton(1) || forzarAgarreMisil)
@@ -281,23 +295,29 @@ public class AgarreLanzamiento : MonoBehaviour
     void LanzarObjeto()
     {
         if (objetoSostenido == null) return;
+        Rigidbody lanzado = objetoSostenido;
+        LiberarObjeto();
 
+        if (Camera.main != null)
+        {
+            Vector3 direccionLanzamiento = Camera.main.transform.forward;
+            lanzado.AddForce(direccionLanzamiento * fuerzaLanzamiento, ForceMode.Impulse);
+            lanzado.AddTorque(Camera.main.transform.right * 5f, ForceMode.Impulse);
+        }
+
+        if (sonidoLanzamiento != null)
+            audioSource.PlayOneShot(sonidoLanzamiento, volumenLanzamiento);
+    }
+
+    // La suelta donde está, con sus físicas y sin impulso.
+    private void LiberarObjeto()
+    {
         objetoSostenido.detectCollisions = true;
         objetoSostenido.isKinematic = false;
         objetoSostenido.interpolation = RigidbodyInterpolation.Interpolate;
 
         RescateVacioPiedra rescate = objetoSostenido.GetComponent<RescateVacioPiedra>();
         if (rescate != null) rescate.NotificarLiberacion();
-
-        if (Camera.main != null)
-        {
-            Vector3 direccionLanzamiento = Camera.main.transform.forward;
-            objetoSostenido.AddForce(direccionLanzamiento * fuerzaLanzamiento, ForceMode.Impulse);
-            objetoSostenido.AddTorque(Camera.main.transform.right * 5f, ForceMode.Impulse);
-        }
-
-        if (sonidoLanzamiento != null)
-            audioSource.PlayOneShot(sonidoLanzamiento, volumenLanzamiento);
 
         objetoSostenido = null;
     }

@@ -232,7 +232,7 @@ public class MenuPruebas : MonoBehaviour
         GUILayout.EndHorizontal();
     }
 
-    // Empieza en ruinas hasta la segunda esfera perfecta: aquí se construye sin esperar.
+    // Empieza en ruinas hasta fabricar el primer misil: aquí se construye sin esperar.
     private void IrAlLanzamisiles()
     {
         if (ObjetivosDemo.Instancia != null) ObjetivosDemo.Instancia.DesbloquearLanzamisiles();
@@ -282,18 +282,33 @@ public class MenuPruebas : MonoBehaviour
         GUILayout.Label("Aparecen delante de ti, con cajas de colores porque aún no hay modelos. No se guardan.");
         if (Boton("ALMACÉN de prueba: pared con todo a la venta (míralo de cerca y haz clic)")) CrearAlmacen();
         if (Boton("FUSIONADORA de prueba: 3 esferas iguales dan 1 del tipo siguiente")) { CrearMaquina<Fusionadora>("FUSIONADORA", new Color(1f, 0.5f, 0.1f)); mensaje = "Solo funde tipos anteriores al que cae del cielo (Luna y misiles > Qué cae)."; }
+        if (Boton("DESGASTADORA de prueba: pule cualquier piedra y la deja en la cesta")) CrearDesgastadora();
         if (Boton("REFINERÍA de prueba: una esfera da el triple de gasolina")) CrearMaquina<Refineria>("REFINERÍA", new Color(0.2f, 0.9f, 0.5f));
         if (Boton("ISLA de prueba: sube del vacío a 30 m delante de ti")) CrearIsla();
         if (Boton("Quitar todo lo de prueba")) { foreach (GameObject o in creados) if (o != null) Destroy(o); creados.Clear(); }
 
         GUILayout.Space(8f);
         GUILayout.BeginHorizontal();
+        if (Boton("Cámara al generador dentro de 5 s (coge una piedra mientras)")) StartCoroutine(CamaraAlGenerador());
+        GUILayout.EndHorizontal();
+        GUILayout.BeginHorizontal();
         GUILayout.Label("Ir a:", GUILayout.Width(50f));
         if (Boton("Agujero")) IrA(FindAnyObjectByType<DetectorAgujero>());
         if (Boton("Fisionador")) IrA(FindAnyObjectByType<Fisionador>());
         if (Boton("Diana")) IrA(FindAnyObjectByType<DianaBloop>());
+        if (Boton("Zona del tipo")) IrA(FindAnyObjectByType<ZonaTipoDiana>());
         if (Boton("Disparo automático")) IrA(FindAnyObjectByType<ConstruccionAmetralladoraMonedas>());
         GUILayout.EndHorizontal();
+    }
+
+    // Con espera: da tiempo a cerrar el menú y coger una piedra antes de que la cámara se vaya.
+    private IEnumerator CamaraAlGenerador()
+    {
+        ConstruccionDianaBloopMonedas generador = FindAnyObjectByType<ConstruccionDianaBloopMonedas>();
+        if (generador == null) { mensaje = "Eso no está en la escena."; yield break; }
+        Cerrar();
+        yield return new WaitForSeconds(5f);
+        SecuenciaIntro.PlanoAbierto(new Bounds(generador.transform.position + Vector3.up * 3f, Vector3.one * 8f), "Generador (prueba)", 3f);
     }
 
     private readonly List<GameObject> creados = new List<GameObject>();
@@ -324,7 +339,37 @@ public class MenuPruebas : MonoBehaviour
         mensaje = "Almacén delante de ti.";
     }
 
-    private void CrearMaquina<T>(string nombreMaquina, Color color) where T : MaquinaEsferas
+    private void CrearDesgastadora()
+    {
+        Color color = new Color(0.3f, 0.6f, 1f);
+        Desgastadora d = CrearMaquina<Desgastadora>("DESGASTADORA", color);
+        Transform t = d.transform;
+        // La cesta, a un lado: base y cuatro lados bajos para coger las esferas por encima.
+        Vector3 cesta = new Vector3(3f, 0f, 0f);
+        Caja(t, cesta + new Vector3(0f, 0.05f, 0f), new Vector3(3f, 0.1f, 3f), color, true);
+        for (int lado = -1; lado <= 1; lado += 2)
+        {
+            Caja(t, cesta + new Vector3(1.5f * lado, 0.35f, 0f), new Vector3(0.1f, 0.7f, 3f), color, true);
+            Caja(t, cesta + new Vector3(0f, 0.35f, 1.5f * lado), new Vector3(3f, 0.7f, 0.1f), color, true);
+        }
+        d.salida = new GameObject("Salida").transform;
+        d.salida.SetParent(t, false);
+        d.salida.localPosition = cesta + Vector3.up * 2f;
+
+        TMPro.TextMeshPro pantalla = new GameObject("Pantalla").AddComponent<TMPro.TextMeshPro>();
+        pantalla.transform.SetParent(t, false);
+        pantalla.transform.localPosition = cesta + new Vector3(0f, 1.6f, -1.6f);
+        pantalla.transform.localRotation = Quaternion.Euler(0f, 180f, 0f);
+        pantalla.rectTransform.sizeDelta = new Vector2(4f, 1.5f);
+        pantalla.alignment = TMPro.TextAlignmentOptions.Center;
+        pantalla.fontSize = 3f;
+        d.pantalla = pantalla;
+
+        if (MejorasJuego.Nivel(EconomiaJuego.IdsJuego.Desgastadora) == 0) MejorasJuego.Aplicar(EconomiaJuego.IdsJuego.Desgastadora, 1);
+        mensaje = "Desgastadora delante de ti. En Mejoras puedes subirle el nivel para que acepte más tipos.";
+    }
+
+    private T CrearMaquina<T>(string nombreMaquina, Color color) where T : BocaMaquina
     {
         GameObject maquina = new GameObject(nombreMaquina + " de prueba");
         maquina.transform.SetPositionAndRotation(Suelo(Delante(5f)), MirandoAlJugador());
@@ -338,9 +383,10 @@ public class MenuPruebas : MonoBehaviour
         boca.isTrigger = true;
         boca.center = new Vector3(0f, 0.6f, -0.1f);
         boca.size = new Vector3(2f, 1f, 1.8f);
-        maquina.AddComponent<T>();
+        T componente = maquina.AddComponent<T>();
         Cartel(maquina.transform, nombreMaquina, new Vector3(0f, 1.8f, -1.1f), 0.08f);
         mensaje = nombreMaquina + " delante de ti.";
+        return componente;
     }
 
     private void CrearIsla()

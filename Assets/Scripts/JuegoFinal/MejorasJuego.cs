@@ -11,6 +11,8 @@ using UnityEngine.SceneManagement;
 public static class MejorasJuego
 {
     private static readonly Dictionary<string, int> niveles = new Dictionary<string, int>();
+    // Monedas ya echadas para el siguiente nivel (lo que se paga lanzándolas, no en el almacén).
+    private static readonly Dictionary<string, int> aportado = new Dictionary<string, int>();
 
     /// <summary>(id, nivel nuevo). También salta al cargar partida.</summary>
     public static event Action<string, int> OnNivelCambiado;
@@ -19,6 +21,7 @@ public static class MejorasJuego
     private static void Reiniciar()
     {
         niveles.Clear();
+        aportado.Clear();
         OnNivelCambiado = null;
         // Partida nueva o cambio de escena: se empieza de cero (si se carga una partida, Restaurar va después).
         SceneManager.sceneLoaded -= AlCargarEscena;
@@ -27,7 +30,9 @@ public static class MejorasJuego
 
     private static void AlCargarEscena(Scene escena, LoadSceneMode modo)
     {
-        if (modo == LoadSceneMode.Single) niveles.Clear();
+        if (modo != LoadSceneMode.Single) return;
+        niveles.Clear();
+        aportado.Clear();
     }
 
     /// <summary>Nivel guardado aquí (0 = sin comprar). Para preguntar por cualquier mejora, usar NivelesMejoras.Nivel.</summary>
@@ -52,9 +57,36 @@ public static class MejorasJuego
         return true;
     }
 
+    public static int Aportado(string id) => aportado.TryGetValue(id, out int monedas) ? monedas : 0;
+
+    /// <summary>
+    /// Paga con monedas ya lanzadas (se cobraron al salir de la mano o del fusil). Lo que sobra cuenta para el nivel
+    /// siguiente. True si ha subido algún nivel.
+    /// </summary>
+    public static bool Aportar(string id, int monedas)
+    {
+        if (monedas <= 0 || !ProveedorEconomia.Actual.Tiene(id)) return false;
+        int total = Aportado(id) + monedas;
+        bool subio = false;
+        while (!AlMaximo(id) && total >= PrecioSiguiente(id))
+        {
+            int precio = PrecioSiguiente(id);
+            int nivel = NivelesMejoras.Nivel(id) + 1;
+            total -= precio;
+            Aplicar(id, nivel);
+            aportado[id] = total; // antes de avisar: la compra guarda la partida
+            EventosEconomia.NotificarCompra(id, nivel, precio);
+            subio = true;
+        }
+        if (AlMaximo(id)) aportado.Remove(id);
+        else aportado[id] = total;
+        return subio;
+    }
+
     /// <summary>Pone un nivel sin cobrar (cargar partida, pruebas).</summary>
     public static void Aplicar(string id, int nivel)
     {
+        aportado.Remove(id);
         switch (id)
         {
             case EconomiaDemo.Ids.Botas:
@@ -109,18 +141,23 @@ public static class MejorasJuego
     public static List<MejoraSaveData> Capturar()
     {
         List<MejoraSaveData> lista = new List<MejoraSaveData>();
-        foreach (KeyValuePair<string, int> par in niveles) lista.Add(new MejoraSaveData { id = par.Key, nivel = par.Value });
+        foreach (KeyValuePair<string, int> par in niveles)
+            lista.Add(new MejoraSaveData { id = par.Key, nivel = par.Value, aportado = Aportado(par.Key) });
+        foreach (KeyValuePair<string, int> par in aportado)
+            if (!niveles.ContainsKey(par.Key)) lista.Add(new MejoraSaveData { id = par.Key, aportado = par.Value });
         return lista;
     }
 
     public static void Restaurar(List<MejoraSaveData> lista)
     {
         niveles.Clear();
+        aportado.Clear();
         if (lista == null || !JuegoFinal.Activo) return;
         foreach (MejoraSaveData m in lista)
         {
             if (m == null || !ProveedorEconomia.Actual.Tiene(m.id)) continue;
-            Aplicar(m.id, Mathf.Clamp(m.nivel, 0, ProveedorEconomia.Actual.NivelesMax(m.id)));
+            if (m.nivel > 0) Aplicar(m.id, Mathf.Clamp(m.nivel, 0, ProveedorEconomia.Actual.NivelesMax(m.id)));
+            if (m.aportado > 0 && !AlMaximo(m.id)) aportado[m.id] = Mathf.Min(m.aportado, PrecioSiguiente(m.id) - 1);
         }
     }
 }

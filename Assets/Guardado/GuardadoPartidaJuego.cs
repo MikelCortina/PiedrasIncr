@@ -419,6 +419,19 @@ public class GuardadoPartidaJuego : MonoBehaviour
 
         // Partida cargada: su ranura. Partida nueva aún sin guardar:
         // la ranura elegida en el menú (está vacía).
+        GuardarEnSuRanura();
+    }
+
+    /// <summary>Guarda la partida en su ranura porque lo pide el jugador (pausa). False si no se ha guardado.</summary>
+    public bool GuardarAhora()
+    {
+        string antes = revisionActiva;
+        GuardarEnSuRanura();
+        return !string.IsNullOrEmpty(revisionActiva) && revisionActiva != antes;
+    }
+
+    private void GuardarEnSuRanura()
+    {
         int destino = ranuraActiva != 0
             ? ranuraActiva
             : InicioActual != TipoInicio.PartidaCargada ? ranura : 0;
@@ -431,7 +444,7 @@ public class GuardadoPartidaJuego : MonoBehaviour
             RanuraTieneArchivos(new SaveStorage(), destino))
             return;
 
-        LogJuego.Info("[GUARDADO] Guardado automático: ranura=" + destino);
+        LogJuego.Info("[GUARDADO] Guardando en ranura=" + destino);
         GuardarEnRanura(destino);
     }
 

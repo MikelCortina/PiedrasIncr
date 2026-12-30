@@ -5,6 +5,17 @@ public class CameraShake : MonoBehaviour
 {
     public static CameraShake Instancia;
 
+    // Con varios temblores a la vez, todos parten del mismo sitio: si no, la cámara se quedaba descolocada.
+    private int activos;
+    private Vector3 posicionOriginal;
+
+    void OnDisable()
+    {
+        if (activos > 0) transform.localPosition = posicionOriginal;
+        activos = 0;
+        StopAllCoroutines();
+    }
+
     void Awake()
     {
         if (Instancia == null) Instancia = this;
@@ -14,12 +25,15 @@ public class CameraShake : MonoBehaviour
     // Método público para llamar al temblor desde cualquier script
     public void Temblar(float duracion, float magnitud)
     {
+        magnitud *= PiedrasIncr.Options.PiedrasOptionsService.CameraShake;
+        if (magnitud <= 0f) return; // apagado en las opciones
         StartCoroutine(RutinaShake(duracion, magnitud));
     }
 
     IEnumerator RutinaShake(float duracion, float magnitud)
     {
-        Vector3 posicionOriginal = transform.localPosition;
+        if (activos == 0) posicionOriginal = transform.localPosition;
+        activos++;
         float tiempoTranscurrido = 0f;
 
         while (tiempoTranscurrido < duracion)
@@ -35,6 +49,7 @@ public class CameraShake : MonoBehaviour
         }
 
         // Devolvemos la cámara exactamente a su sitio original
-        transform.localPosition = posicionOriginal;
+        activos--;
+        if (activos == 0) transform.localPosition = posicionOriginal;
     }
 }

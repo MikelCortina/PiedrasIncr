@@ -1,3 +1,4 @@
+using PiedrasIncr.Options;
 using UnityEngine;
 
 public class CamaraPrimeraPersona : MonoBehaviour
@@ -75,6 +76,8 @@ public class CamaraPrimeraPersona : MonoBehaviour
             return;
         }
 
+        AplicarCampoVision();
+
 
         // =================================================
         // MOVIMIENTO
@@ -105,11 +108,13 @@ public class CamaraPrimeraPersona : MonoBehaviour
         {
             float mouseX =
                 Input.GetAxis("Mouse X") *
-                sensibilidadRaton;
+                sensibilidadRaton *
+                PiedrasOptionsService.Sensitivity;
 
             float mouseY =
                 Input.GetAxis("Mouse Y") *
-                sensibilidadRaton;
+                sensibilidadRaton *
+                PiedrasOptionsService.Sensitivity;
 
 
             rotacionX -=
@@ -211,6 +216,17 @@ public class CamaraPrimeraPersona : MonoBehaviour
         }
     }
 
+
+    // El de las opciones. Mientras la cámara enseña algo manda SecuenciaIntro, que al volver lo deja como estaba.
+    private Camera camara;
+
+    private void AplicarCampoVision()
+    {
+        if (SecuenciaIntro.CamaraOcupada) return;
+        if (camara == null && !TryGetComponent(out camara)) return;
+        if (camara.fieldOfView != PiedrasOptionsService.FieldOfView)
+            camara.fieldOfView = PiedrasOptionsService.FieldOfView;
+    }
 
     // =====================================================
     // BLOQUEAR DESDE OTROS SCRIPTS

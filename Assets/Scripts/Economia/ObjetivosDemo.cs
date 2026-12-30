@@ -346,6 +346,8 @@ public class ObjetivosDemo : MonoBehaviour
     private void RevisarEstado()
     {
         if (luna != null && luna.FaseActual >= 1 && !primerCohete) MarcarPrimerCohete(true);
+        // Juego final: el lanzamisiles sale de las ruinas cuando el Fisionador fabrica el primer misil.
+        if (JuegoFinal.Activo && !lanzamisilesDesbloqueado && PrimerMisilFabricado) DesbloquearLanzamisiles();
         if (fisionador != null && fisionador.Desbloqueado) esferas = Mathf.Max(esferas, 1);
         Comprobar(true);
 
@@ -384,6 +386,10 @@ public class ObjetivosDemo : MonoBehaviour
 
     private float siguienteAvisoPalanca;
 
+    // Se deduce del mundo (vale también al cargar partida): un misil suelto, uno ya lanzado o el Fisionador va por el segundo.
+    private bool PrimerMisilFabricado =>
+        primerCohete || MisilSuelto != null || (fisionador != null && fisionador.NumeroMisilSiguiente > 1);
+
     // Si intentas usar la palanca del lanzamisiles antes de tiempo, el casco te dice qué falta.
     private void AvisarSiPalancaBloqueada()
     {
@@ -397,6 +403,11 @@ public class ObjetivosDemo : MonoBehaviour
         if (hit.collider.GetComponentInParent<PalancaTirador>() != palancaLanzamisiles) return;
 
         siguienteAvisoPalanca = Time.unscaledTime + 2.5f;
+        if (JuegoFinal.Activo)
+        {
+            HUDCasco.Aviso("LANZAMISILES BLOQUEADO", "Fabrica un misil en el Fisionador");
+            return;
+        }
         int faltan = Mathf.Max(1, 2 - esferas);
         HUDCasco.Aviso("LANZAMISILES BLOQUEADO", "Consigue " + Unidades(faltan, "esfera perfecta más", "esferas perfectas más"));
     }
@@ -421,7 +432,7 @@ public class ObjetivosDemo : MonoBehaviour
         Anadir("esfera1", 1, "Consigue tu primera esfera perfecta", "Fisionador desbloqueado",
                () => esferas, 1, null, DesbloquearFisionador);
         Anadir("esfera2", 1, "Consigue una segunda esfera perfecta", "Lanzamisiles desbloqueado",
-               () => esferas, 2, null, DesbloquearLanzamisiles);
+               () => esferas, 2, null, () => { if (!JuegoFinal.Activo) DesbloquearLanzamisiles(); });
         Anadir("cohete", 1, "Lanza el primer cohete", "Empiezan a caer meteoritos",
                () => ProgresoCohete(primerCohete), 1, null, null);
         Objetivo cohete = objetivos[objetivos.Count - 1];

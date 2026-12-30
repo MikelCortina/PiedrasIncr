@@ -35,6 +35,14 @@ public class Cartera : MonoBehaviour
         LogJuego.Info("Monedas: " + monedas);
     }
 
+    /// <summary>Devuelve monedas que ya eran tuyas (el cambio de un pago). No cuenta como dinero ganado.</summary>
+    public void Devolver(int cantidad)
+    {
+        if (cantidad <= 0) return;
+        monedas += cantidad;
+        OnMonedasCambiadas?.Invoke(monedas);
+    }
+
     public bool PuedeGastar(int cantidad)
     {
         return monedas >= cantidad;

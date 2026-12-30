@@ -158,11 +158,21 @@ public class ConstruccionDianaBloopMonedas : ConstruccionMonedasBase
         }
     }
 
+    // Cuando ya no se mueve nada: la zona busca un hueco libre a su lado.
+    private System.Collections.IEnumerator PonerZonaDelTipo()
+    {
+        yield return null;
+        while (EnTransicion) yield return null;
+        ZonaTipoDiana.Asegurar(this);
+    }
+
     protected override void AplicarEstadisticasNivel(int nivel)
     {
         if (dianaBloop == null) return;
         EstadisticasNivel stats = (EstadisticasNivel)Nivel(nivel);
         if (stats == null) return;
+
+        if (JuegoFinal.Activo && Application.isPlaying && isActiveAndEnabled) StartCoroutine(PonerZonaDelTipo());
 
         if (usarEconomiaDemo)
         {

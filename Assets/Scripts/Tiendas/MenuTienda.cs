@@ -13,6 +13,7 @@ public static class MenuTienda
     private static CamaraPrimeraPersona camara;
     private static ArmaLanzadora arma;
     private static bool armaEstabaActiva;
+    private static bool camaraEstabaBloqueada; // p. ej. la intro enseñando algo: al cerrar tiene que seguir bloqueada
 
     private static TMP_Text textoAviso;
     private static object duenoAviso;
@@ -40,6 +41,7 @@ public static class MenuTienda
         if (menusAbiertos > 1) return;
 
         camara = Object.FindAnyObjectByType<CamaraPrimeraPersona>();
+        camaraEstabaBloqueada = camara != null && camara.EstaBloqueadaPorUI();
         if (camara != null) camara.SetBloqueadaPorUI(true);
 
         arma = Object.FindAnyObjectByType<ArmaLanzadora>();
@@ -61,7 +63,7 @@ public static class MenuTienda
         if (menusAbiertos > 0) return;
 
         Time.timeScale = 1f;
-        if (camara != null) camara.SetBloqueadaPorUI(false);
+        if (camara != null) camara.SetBloqueadaPorUI(camaraEstabaBloqueada);
         if (arma != null) arma.enabled = armaEstabaActiva;
         camara = null;
         arma = null;

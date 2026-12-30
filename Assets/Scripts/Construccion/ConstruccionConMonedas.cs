@@ -450,7 +450,7 @@ public class ConstruccionConMonedas : MonoBehaviour
         }
         if (!cobradosEsteFrame.Add(proyectil)) return;
 
-        Aportar(Mathf.Max(1, moneda.valor));
+        Aportar(CambioMonedas.Cobrar(moneda, MonedasRestantes));
         bloop = fuerzaBloop;
         bloopAntena = 1f;
         if (sonidoMoneda != null) audioSource.PlayOneShot(sonidoMoneda, volumen);

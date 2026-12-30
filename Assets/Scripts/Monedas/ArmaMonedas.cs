@@ -525,6 +525,13 @@ public class ArmaLanzadora : MonoBehaviour
         modeloArma.transform.localRotation = Quaternion.Slerp(modeloArma.transform.localRotation, rotacionObjetivo, Time.deltaTime * suavidadAnimacion);
     }
 
+    // Juego final: 10, 100 o 1.000 según el nivel; si no llegas, lanza lo que te quede.
+    private int MonedasDeEsteDisparo()
+    {
+        if (!JuegoFinal.Activo) return costePorDisparo;
+        return Mathf.Clamp(cartera.Monedas, 1, JuegoFinal.Economia.MonedasPorDisparo(nivelFusil));
+    }
+
     void Disparar()
     {
         if (prefabProyectil == null || puntoDisparo == null) return;
@@ -535,7 +542,8 @@ public class ArmaLanzadora : MonoBehaviour
             return;
         }
 
-        if (!cartera.GastarMonedas(costePorDisparo))
+        int monedas = MonedasDeEsteDisparo();
+        if (!cartera.GastarMonedas(monedas))
         {
             LogJuego.Info("No hay monedas suficientes para disparar.");
             return;
@@ -561,7 +569,7 @@ public class ArmaLanzadora : MonoBehaviour
             moneda = proyectil.AddComponent<Moneda>();
         }
 
-        moneda.valor = costePorDisparo;
+        moneda.valor = monedas;
         if (proyectil.GetComponent<ProyectilArma>() == null)
         {
             proyectil.AddComponent<ProyectilArma>();
@@ -581,7 +589,8 @@ public class ArmaLanzadora : MonoBehaviour
         ProteccionMagnetica animInmunidad = proyectil.AddComponent<ProteccionMagnetica>();
         animInmunidad.Configurar(tiempoInmunidad);
 
-        Destroy(proyectil, vidaProyectil);
+        // Juego final: puede valer 1.000, así que si fallas se queda en el suelo para recogerla.
+        if (!JuegoFinal.Activo) Destroy(proyectil, vidaProyectil);
 
         if (particulasDisparo != null)
         {

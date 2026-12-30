@@ -155,6 +155,8 @@ public sealed class MejoraSaveData
     // Id de EconomiaJuego.
     public string id;
     public int nivel;
+    // Monedas ya lanzadas para el siguiente nivel. Partidas antiguas: 0.
+    public int aportado;
 }
 
 [Serializable]

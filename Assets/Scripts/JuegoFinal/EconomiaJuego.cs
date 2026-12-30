@@ -42,6 +42,10 @@ public class EconomiaJuego : EconomiaDemo
     [Tooltip("Con tantas monedas por el suelo, cada piedra saca solo una que lo vale todo.")]
     [Min(1)] public int maximoMonedasEnElSuelo = 150;
 
+    [Header("Juego final · Fusil de monedas")]
+    [Tooltip("Monedas que lanza de una vez en cada nivel. Con menos en la cartera, lanza las que tengas.")]
+    public int[] monedasPorDisparo = { 10, 100, 1000 };
+
     [Header("Juego final · Jetpack")]
     [Tooltip("Segundos de vuelo de cada nivel (el 1 es solo salto).")]
     public float[] segundosJetpack = { 0f, 1f, 2f };
@@ -137,6 +141,9 @@ public class EconomiaJuego : EconomiaDemo
     }
 
     // ---------------------------------------------------------------- Valores por nivel
+
+    public int MonedasPorDisparo(int nivelFusil) =>
+        monedasPorDisparo == null || monedasPorDisparo.Length == 0 ? 1 : Mathf.Max(1, monedasPorDisparo[Mathf.Clamp(nivelFusil, 1, monedasPorDisparo.Length) - 1]);
 
     public float SegundosJetpack(int nivel) => nivel < 1 ? 0f : DeNivel(segundosJetpack, nivel);
 

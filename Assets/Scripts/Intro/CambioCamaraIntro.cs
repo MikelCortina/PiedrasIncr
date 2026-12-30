@@ -1481,8 +1481,8 @@ public class CambioCamaraIntro : MonoBehaviour
         if (pivoteCamaraCabina == null)
             return;
 
-        rotacionHorizontal += Input.GetAxis("Mouse X") * sensibilidadRaton;
-        rotacionVertical -= Input.GetAxis("Mouse Y") * sensibilidadRaton;
+        rotacionHorizontal += Input.GetAxis("Mouse X") * sensibilidadRaton * PiedrasIncr.Options.PiedrasOptionsService.Sensitivity;
+        rotacionVertical -= Input.GetAxis("Mouse Y") * sensibilidadRaton * PiedrasIncr.Options.PiedrasOptionsService.Sensitivity;
 
         rotacionHorizontal = Mathf.Clamp(rotacionHorizontal, -limiteHorizontal, limiteHorizontal);
         rotacionVertical = Mathf.Clamp(rotacionVertical, -limiteVertical, limiteVertical);

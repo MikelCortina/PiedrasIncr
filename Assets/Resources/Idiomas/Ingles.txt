@@ -1,0 +1,103 @@
+# Textos en inglés. Una línea por texto: español => inglés
+# El español tiene que ser igual que en el juego (mayúsculas y tildes incluidas). \n es un salto de línea y {0} un número o un nombre.
+
+# ---------- Menú de pausa
+PAUSA => PAUSED
+SEGUIR => RESUME
+OPCIONES => OPTIONS
+GUARDAR Y SALIR => SAVE AND QUIT
+NO SE HA GUARDADO => GAME NOT SAVED
+Si sales ahora pierdes lo que has\nhecho desde el último guardado. => If you quit now you will lose\neverything since your last save.
+VOLVER => BACK
+SALIR SIN GUARDAR => QUIT WITHOUT SAVING
+
+# ---------- Opciones: marco
+PIEDRASINCR   /   OPCIONES => ROCK IT   /   OPTIONS
+CONFIGURACIÓN => SETTINGS
+SECCIONES => SECTIONS
+TU EXPERIENCIA => YOUR EXPERIENCE
+HECHO A TU MEDIDA => TAILORED TO YOU
+01   GENERAL => 01   GENERAL
+02   PANTALLA => 02   DISPLAY
+03   GRÁFICOS => 03   GRAPHICS
+04   AUDIO => 04   AUDIO
+05   APARIENCIA => 05   APPEARANCE
+GENERAL => GENERAL
+PANTALLA => DISPLAY
+GRÁFICOS => GRAPHICS
+AUDIO => AUDIO
+APARIENCIA => APPEARANCE
+PREFERENCIAS DE JUEGO => GAME PREFERENCES
+PANTALLA Y RESOLUCIÓN => DISPLAY AND RESOLUTION
+CALIDAD Y RENDIMIENTO => QUALITY AND PERFORMANCE
+VOLUMEN Y MEZCLA => VOLUME AND MIX
+PERSONALIZACIÓN DEL MENÚ => MENU CUSTOMIZATION
+APLICAR => APPLY
+CANCELAR => CANCEL
+PREDETERMINADOS => DEFAULTS
+MANTENER => KEEP
+REVERTIR => REVERT
+ESC · VOLVER      {0} · CERRAR      APLICAR · GUARDAR => ESC · BACK      {0} · CLOSE      APPLY · SAVE
+Se han restaurado los ajustes originales. Pulsa Aplicar para guardarlos. => Default settings restored. Press Apply to save them.
+Se ha restaurado la configuración de pantalla anterior. => Previous display settings restored.
+No se pudieron guardar los cambios. Inténtalo de nuevo. => The changes could not be saved. Try again.
+¿MANTENER LA CONFIGURACIÓN?\nSe restaurará en {0} segundos. => KEEP THESE SETTINGS?\nReverting in {0} seconds.
+
+# ---------- Opciones: filas
+IDIOMA => LANGUAGE
+Idioma de los textos del juego => Language of the game texts
+SENSIBILIDAD => SENSITIVITY
+Velocidad de la cámara al mover el ratón => Camera speed when you move the mouse
+CAMPO DE VISIÓN => FIELD OF VIEW
+Cuánto se ve a los lados. Más alto, más abierto => How much you see to the sides. Higher is wider
+TEMBLOR DE CÁMARA => CAMERA SHAKE
+Fuerza con la que tiembla la cámara en los golpes => How hard the camera shakes on impacts
+PAUSAR AL ABRIR => PAUSE WHEN OPEN
+Pausa la partida mientras el menú está abierto => Pauses the game while this menu is open
+MOSTRAR FPS => SHOW FPS
+Contador de fotogramas durante el juego => Frame counter while playing
+MODO DE PANTALLA => DISPLAY MODE
+Ventana o pantalla sin bordes => Windowed or borderless
+RESOLUCION => RESOLUTION
+Resoluciones compatibles con la pantalla => Resolutions your display supports
+CALIDAD GRAFICA => GRAPHICS QUALITY
+Elige el equilibrio entre detalle visual y fluidez => Balance between visual detail and smoothness
+SINCRONIZACION VERTICAL => VERTICAL SYNC
+Sincroniza los fotogramas con tu pantalla => Syncs frames with your display
+LIMITE DE FPS => FPS LIMIT
+Establece la tasa máxima de fotogramas => Sets the maximum frame rate
+VOLUMEN GENERAL => MASTER VOLUME
+Volumen de todo el juego => Volume of the whole game
+EFECTOS => EFFECTS
+Acciones, herramientas y maquinaria => Actions, tools and machinery
+MÚSICA => MUSIC
+Banda sonora y temas del juego => Soundtrack and game themes
+INTERFAZ => INTERFACE
+Confirmaciones, botones y avisos => Confirmations, buttons and alerts
+AMBIENTE => AMBIENCE
+Sonidos del entorno => Environment sounds
+PALETA DE COLOR => COLOR PALETTE
+Elige la identidad visual de los menús => Choose the look of the menus
+ROJO => RED
+VERDE => GREEN
+AZUL => BLUE
+COLOR PRINCIPAL => MAIN COLOR
+
+# ---------- Opciones: valores
+ACTIVO => ON
+INACTIVO => OFF
+ACTIVADO => ON
+DESACTIVADO => OFF
+SI => YES
+NO => NO
+CADA 2 => EVERY 2ND
+SIN BORDES => BORDERLESS
+VENTANA => WINDOWED
+SIN LÍMITE => UNLIMITED
+NO DISPONIBLE => NOT AVAILABLE
+CIAN ELÉCTRICO => ELECTRIC CYAN
+ÁMBAR => AMBER
+VIOLETA => VIOLET
+ESMERALDA => EMERALD
+CORAL => CORAL
+PERSONALIZADO => CUSTOM
