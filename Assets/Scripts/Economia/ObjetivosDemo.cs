@@ -901,7 +901,8 @@ public class ObjetivosDemo : MonoBehaviour
             }
             else
             {
-                texto = "Lleva el misil al lanzamisiles y suelta el clic derecho dentro";
+                texto = JuegoFinal.Activo ? "Acerca el misil a las puertas del lanzamisiles: entra solo"
+                                          : "Lleva el misil al lanzamisiles y suelta el clic derecho dentro";
                 destino = boca;
             }
         }

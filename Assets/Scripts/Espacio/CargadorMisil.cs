@@ -10,6 +10,9 @@ public class CargadorMisil : MonoBehaviour
     [Tooltip("Velocidad a la que el misil es arrastrado hacia el destino")]
     public float velocidadArrastre = 2f;
 
+    [Tooltip("Juego final: segundos que tarda el misil en entrar solo desde donde esté")]
+    [Min(0.1f)] public float segundosEntradaSola = 1.4f;
+
     [Tooltip("Tiempo (en segundos) que espera DESPUÉS de cerrarse las puertas antes de disparar")]
     public float retrasoLanzamiento = 1.5f;
 
@@ -20,9 +23,27 @@ public class CargadorMisil : MonoBehaviour
     public GestorFasesLunares gestorLunar;
 
     private bool procesandoMisil = false;
+    private Rigidbody misilEnZona; // uno suelto delante de las puertas
+
+    // Juego final: un misil suelto en la zona también entra solo en cuanto se abren las puertas.
+    private void Update()
+    {
+        if (misilEnZona == null || !JuegoFinal.Activo || !PuedeRecibirMisil()) return;
+        // En la mano va sin colisiones: de ese se encarga AgarreLanzamiento.
+        if (misilEnZona.isKinematic || !misilEnZona.detectCollisions) return;
+        misilEnZona.isKinematic = true;
+        misilEnZona.detectCollisions = false;
+        RecibirMisil(misilEnZona.transform);
+        misilEnZona = null;
+    }
+
+    private static bool EsMisil(Collider other) =>
+        other.attachedRigidbody != null && other.attachedRigidbody.CompareTag("Misil");
 
     private void OnTriggerEnter(Collider other)
     {
+        if (EsMisil(other)) misilEnZona = other.attachedRigidbody;
+
         if (other.CompareTag("Player") || other.CompareTag("MainCamera"))
         {
             AgarreLanzamiento agarre = other.GetComponentInChildren<AgarreLanzamiento>();
@@ -32,6 +53,8 @@ public class CargadorMisil : MonoBehaviour
 
     private void OnTriggerExit(Collider other)
     {
+        if (EsMisil(other) && other.attachedRigidbody == misilEnZona) misilEnZona = null;
+
         if (other.CompareTag("Player") || other.CompareTag("MainCamera"))
         {
             AgarreLanzamiento agarre = other.GetComponentInChildren<AgarreLanzamiento>();
@@ -61,17 +84,29 @@ public class CargadorMisil : MonoBehaviour
 
     private IEnumerator RutinaTragarMisil(Transform misil)
     {
+        bool entraSolo = JuegoFinal.Activo;
+        Vector3 posicionInicial = misil.position;
         Vector3 escalaInicial = misil.localScale;
         Vector3 destinoPos = puntoDestinoMisil != null ? puntoDestinoMisil.position : misil.position;
 
         float t = 0f;
         while (t < 1f)
         {
-            if (misil == null) yield break;
+            if (misil == null) { procesandoMisil = false; yield break; }
 
-            t += Time.deltaTime * velocidadArrastre;
-            misil.position = Vector3.Lerp(misil.position, destinoPos, t);
-            misil.localScale = Vector3.Lerp(escalaInicial, Vector3.zero, t);
+            if (entraSolo)
+            {
+                // Arranca despacio, coge velocidad y solo encoge al final, ya entre las puertas.
+                t += Time.deltaTime / segundosEntradaSola;
+                misil.position = Vector3.Lerp(posicionInicial, destinoPos, Mathf.SmoothStep(0f, 1f, t));
+                misil.localScale = Vector3.Lerp(escalaInicial, Vector3.zero, Mathf.InverseLerp(0.75f, 1f, t));
+            }
+            else
+            {
+                t += Time.deltaTime * velocidadArrastre;
+                misil.position = Vector3.Lerp(misil.position, destinoPos, t);
+                misil.localScale = Vector3.Lerp(escalaInicial, Vector3.zero, t);
+            }
 
             yield return null;
         }

@@ -45,6 +45,14 @@ public class AgarreLanzamiento : MonoBehaviour
         if (Input.GetMouseButtonDown(1) && objetoSostenido == null)
             IntentarAgarrar();
 
+        // Juego final: con las puertas abiertas el lanzamisiles se lo lleva solo, sin soltar el clic.
+        if (JuegoFinal.Activo && objetoSostenido != null && objetoSostenido.CompareTag("Misil") &&
+            estaEnZonaCargaMisil && cargadorActual != null && cargadorActual.PuedeRecibirMisil())
+        {
+            CargarMisilEnMaquina();
+            return;
+        }
+
         if (Input.GetMouseButtonUp(1) && objetoSostenido != null)
         {
             if (objetoSostenido.CompareTag("Misil"))
@@ -310,9 +318,8 @@ public class AgarreLanzamiento : MonoBehaviour
     {
         cargadorActual.RecibirMisil(objetoSostenido.transform);
 
+        // Sigues dentro de la zona hasta que salgas (SalirZonaCarga): así vale otro misil sin tener que salir y entrar.
         objetoSostenido = null;
-        estaEnZonaCargaMisil = false;
-        cargadorActual = null;
     }
 
     public bool EstaSosteniendoPiedra()
