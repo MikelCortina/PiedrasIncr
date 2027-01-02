@@ -13,7 +13,7 @@ public class PuestoAlmacen : MonoBehaviour
     public string id = "Mazo";
     [Tooltip("Una frase: qué hace.")]
     [TextArea] public string descripcion = "";
-    [Tooltip("Qué cambia en cada nivel, en orden. El primero es la compra. Ej.: «2 por golpe», «de 2 a 3 por golpe».")]
+    [Tooltip("Vacío = se escribe solo con los números del juego. Para ponerlo a mano: un texto por nivel, el primero es la compra.")]
     public string[] cambioPorNivel;
 
     [Header("Aspecto")]
@@ -37,6 +37,7 @@ public class PuestoAlmacen : MonoBehaviour
 
     private static Cartera cartera;
     private float parpadeoHasta;
+    private float compradoEn = -999f;
     private GUIStyle estilo;
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
@@ -68,7 +69,7 @@ public class PuestoAlmacen : MonoBehaviour
 
         mirado = null;
         Camera camara = Camera.main;
-        if (camara != null && !ArmaBase.HayMenuAbierto &&
+        if (camara != null && !ArmaBase.HayMenuAbierto && !RuedaArmas.Abierta &&
             Physics.Raycast(camara.transform.position, camara.transform.forward, out RaycastHit golpe, 6f, ~0, QueryTriggerInteraction.Collide))
         {
             PuestoAlmacen puesto = golpe.collider.GetComponentInParent<PuestoAlmacen>();
@@ -92,10 +93,13 @@ public class PuestoAlmacen : MonoBehaviour
         if (cartera == null) cartera = FindAnyObjectByType<Cartera>();
         if (!MejorasJuego.Comprar(id, cartera))
         {
-            parpadeoHasta = Time.time + 0.6f;
+            parpadeoHasta = Time.time + 0.9f;
+            compradoEn = -999f;
             SonidoProcedural.Reproducir(SonidoProcedural.ClicVacio(), 0.5f);
             return false;
         }
+        compradoEn = Time.time;
+        parpadeoHasta = 0f;
         ActualizarAspecto(); // al comprar la primera vez el nivel puede vivir en otro script (botas, fusil...)
         if (!string.IsNullOrEmpty(sonidoCompra)) AudioManager.Play(sonidoCompra, transform.position);
         else SonidoProcedural.Reproducir(SonidoProcedural.Lista(), 0.6f);
@@ -117,18 +121,52 @@ public class PuestoAlmacen : MonoBehaviour
         if (cartera == null) cartera = FindAnyObjectByType<Cartera>();
         bool alcanza = precio >= 0 && cartera != null && cartera.PuedeGastar(precio);
 
-        Rect panel = new Rect(Screen.width * 0.5f - 210f * e, Screen.height * 0.5f + 60f * e, 420f * e, 170f * e);
+        // A mano si alguien lo ha escrito en el puesto; si no, con los números del juego.
+        string cambio = precio < 0 ? "" : cambioPorNivel != null && nivel < cambioPorNivel.Length ? cambioPorNivel[nivel] : CambiosMejora.Siguiente(id);
+        bool rechazada = Time.time < parpadeoHasta;
+        float altoTexto = string.IsNullOrEmpty(descripcion) ? 0f : 30f;
+        float altoCambio = string.IsNullOrEmpty(cambio) ? 0f : 26f * cambio.Split('\n').Length + 6f;
+        float altoPrecio = precio < 0 ? 74f : alcanza ? 48f : 74f;
+
+        Rect panel = new Rect(Screen.width * 0.5f - 230f * e, Screen.height * 0.5f + 60f * e, 460f * e, (56f + altoTexto + altoCambio + altoPrecio) * e);
+        // Sin dinero: sacudida corta. Comprado: borde verde que se apaga.
+        if (rechazada) panel.x += Mathf.Sin(Time.time * 70f) * 7f * e * Mathf.Clamp01((parpadeoHasta - Time.time) / 0.3f);
         AimAssistVisual.Rectangulo(panel, new Color(0.02f, 0.03f, 0.08f, 0.82f), 10f * e);
+        float brillo = 1f - Mathf.Clamp01((Time.time - compradoEn) / 0.7f);
+        if (rechazada) AimAssistVisual.Borde(panel, ColorFalta, 3f * e, 10f * e);
+        else if (brillo > 0f) AimAssistVisual.Borde(panel, new Color(0.45f, 1f, 0.55f, brillo), 4f * e, 10f * e);
 
         string titulo = EconomiaDemo.NombreVisible(id).ToUpperInvariant() + (nivel > 0 && precio >= 0 ? " " + (nivel + 1) : "");
-        Linea(panel, 10f * e, 40f * e, titulo, 28f * e, Color.white);
-        Linea(panel, 50f * e, 34f * e, descripcion, 18f * e, new Color(0.8f, 0.85f, 0.95f));
-        if (precio >= 0 && cambioPorNivel != null && nivel < cambioPorNivel.Length)
-            Linea(panel, 84f * e, 30f * e, cambioPorNivel[nivel], 18f * e, new Color(0.5f, 0.95f, 1f));
+        float y = 10f * e;
+        Linea(panel, y, 40f * e, titulo, 28f * e, Color.white);
+        y += 42f * e;
+        Linea(panel, y, altoTexto * e, descripcion, 18f * e, new Color(0.8f, 0.85f, 0.95f));
+        y += altoTexto * e;
+        Linea(panel, y, altoCambio * e, cambio, 19f * e, new Color(0.5f, 0.95f, 1f));
+        y += altoCambio * e;
 
-        Color color = precio < 0 ? new Color(1f, 0.85f, 0.3f) : alcanza ? new Color(0.45f, 1f, 0.55f) : new Color(0.65f, 0.65f, 0.7f);
-        if (Time.time < parpadeoHasta) color = Mathf.Repeat(Time.time * 8f, 1f) < 0.5f ? new Color(1f, 0.2f, 0.2f) : Color.white;
-        Linea(panel, 118f * e, 44f * e, precio < 0 ? "MAX" : precio.ToString("N0"), 32f * e, color);
+        if (precio < 0) { Sello(panel, y, e); return; }
+        Color color = alcanza ? new Color(0.45f, 1f, 0.55f) : new Color(0.65f, 0.65f, 0.7f);
+        if (rechazada) color = Mathf.Repeat(Time.time * 8f, 1f) < 0.5f ? ColorFalta : Color.white;
+        Linea(panel, y, 44f * e, precio.ToString("N0"), 32f * e, color);
+        if (!alcanza && cartera != null)
+            Linea(panel, y + 42f * e, 26f * e, Idioma.F("TE FALTAN {0}", (precio - cartera.Monedas).ToString("N0")), 18f * e, rechazada ? ColorFalta : color);
+    }
+
+    private static readonly Color ColorFalta = new Color(1f, 0.25f, 0.2f);
+
+    // Sello torcido de goma. Recién alcanzado el máximo cae desde grande.
+    private void Sello(Rect panel, float y, float e)
+    {
+        float caida = 1f - Mathf.Clamp01((Time.time - compradoEn) / 0.25f);
+        Color oro = new Color(1f, 0.85f, 0.3f, 1f - caida * 0.7f);
+        Rect r = new Rect(panel.center.x - 70f * e, panel.y + y + 8f * e, 140f * e, 50f * e);
+        Matrix4x4 antes = GUI.matrix;
+        GUIUtility.RotateAroundPivot(-6f, r.center);
+        GUIUtility.ScaleAroundPivot(Vector2.one * (1f + caida * 1.5f), r.center);
+        AimAssistVisual.Borde(r, oro, 4f * e, 8f * e);
+        Linea(r, 0f, r.height, "MAX", 34f * e, oro);
+        GUI.matrix = antes;
     }
 
     private void Linea(Rect panel, float y, float alto, string texto, float tamano, Color color)

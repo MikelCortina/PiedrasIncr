@@ -239,7 +239,10 @@ public class RecolectorMagnetico : MonoBehaviour
         Moneda moneda = objeto.GetComponent<Moneda>();
         if (moneda == null) moneda = objeto.GetComponentInChildren<Moneda>();
         if (moneda != null && cartera != null)
+        {
             cartera.AnadirMonedas(moneda.valor);
+            moneda.valor = 0; // sigue un rato en pantalla dando la voltereta: que el guardado no la cuente otra vez
+        }
 
         if (sonidoRecoger != null &&
             Time.time >= ultimoTiempoSonido + cooldownSonido)

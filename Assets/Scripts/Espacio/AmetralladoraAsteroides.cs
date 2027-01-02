@@ -78,6 +78,9 @@ public class AmetralladoraAsteroides : MonoBehaviour
         // Con la palanca activada el arma se queda quieta: ni gira, ni apunta, ni dispara.
         if (palancaBloqueo != null && palancaBloqueo.EstaActivada) return;
 
+        // Recién mejorada: no se espera lo que quedaba del nivel anterior (hasta 25 s).
+        if (JuegoFinal.Activo && timerCooldown > cadenciaDisparo) timerCooldown = cadenciaDisparo;
+
         if (timerCooldown > 0f)
         {
             timerCooldown -= Time.deltaTime;

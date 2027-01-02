@@ -16,6 +16,7 @@ public class ArmaLaser : ArmaBase
     [Min(0.1f)] public float segundosEnfriando = 2f;
 
     public override string Id => EconomiaJuego.IdsJuego.Laser;
+    public override EfectoMejora[] Efectos => new[] { EfectoMejora.DeLista("Desgaste por segundo", durezaPorSegundo) };
     public override float Indicador => calor > 0f ? calor : -1f;
 
     private readonly List<DesgastePiedra> piedras = new List<DesgastePiedra>();

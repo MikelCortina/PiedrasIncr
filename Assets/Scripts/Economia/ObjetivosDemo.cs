@@ -367,14 +367,21 @@ public class ObjetivosDemo : MonoBehaviour
             // La torreta del lanzamisiles no dispara hasta lanzar el primer cohete.
             if (obraLanzamisiles.ametralladora != null && obraLanzamisiles.ametralladora.enabled != primerCohete)
                 obraLanzamisiles.ametralladora.enabled = primerCohete;
+
+            obraLanzamisiles.aceptarMonedas = SeMejoraLaTorreta;
+            if (SeMejoraLaTorreta && obraLanzamisiles.antenaVisual != null && !obraLanzamisiles.antenaVisual.gameObject.activeSelf)
+                obraLanzamisiles.antenaVisual.gameObject.SetActive(true);
         }
     }
 
-    // El cartel de precio (antena) del lanzamisiles no se enseña nunca: se desbloquea con esferas.
+    // Juego final: con el primer misil empieza el disparo automático y desde entonces se mejora lanzándole monedas.
+    private bool SeMejoraLaTorreta => JuegoFinal.Activo && primerCohete;
+
+    // El cartel de precio (antena) del lanzamisiles no se enseña: se desbloquea con esferas. En la demo, nunca.
     // En LateUpdate, después de las animaciones de la construcción, que la vuelven a sacar.
     private void LateUpdate()
     {
-        if (obraLanzamisiles != null && obraLanzamisiles.antenaVisual != null && obraLanzamisiles.antenaVisual.gameObject.activeSelf)
+        if (!SeMejoraLaTorreta && obraLanzamisiles != null && obraLanzamisiles.antenaVisual != null && obraLanzamisiles.antenaVisual.gameObject.activeSelf)
             obraLanzamisiles.antenaVisual.gameObject.SetActive(false);
     }
 
@@ -672,6 +679,8 @@ public class ObjetivosDemo : MonoBehaviour
     private void MarcarPrimerCohete(bool silencioso)
     {
         primerCohete = true;
+        if (JuegoFinal.Activo && !silencioso)
+            HUDCasco.Aviso(Idioma.T("DISPARO AUTOMATICO"), Idioma.T("LANZALE MONEDAS PARA QUE TRAIGA MAS PIEDRAS"), true);
         esferas = Mathf.Max(esferas, 2); // si se llegó aquí, las dos primeras esferas ya se hicieron
         Comprobar(silencioso);
     }

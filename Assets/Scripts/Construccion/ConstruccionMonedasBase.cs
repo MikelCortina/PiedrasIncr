@@ -229,6 +229,10 @@ public abstract class ConstruccionMonedasBase : MonoBehaviour
     /// <summary>Nombre que sale en el texto de progreso, p. ej. "DIANA BLOOP".</summary>
     protected abstract string NombreMostrado { get; }
 
+    /// <summary>Lo que pone encima de la antena: qué se compra y cuánto falta.</summary>
+    protected virtual string TextoEtiqueta() =>
+        EtiquetaAntena.Formatear(NombreMostrado, EstadoConstruida, NivelMaximo, EstadoNivel + 1, MonedasRestantes);
+
     /// <summary>Datos del nivel 1, 2 o 3.</summary>
     protected abstract NivelConstruccionMonedas Nivel(int nivel);
 
@@ -344,7 +348,7 @@ public abstract class ConstruccionMonedasBase : MonoBehaviour
 
         // Encima de la antena, el nombre de lo que se compra y qué pasa al pagar.
         EtiquetaAntena.Poner(this, () => antenaVisual,
-            () => EtiquetaAntena.Formatear(NombreMostrado, EstadoConstruida, NivelMaximo, EstadoNivel + 1, MonedasRestantes));
+            TextoEtiqueta);
     }
 
     // Las monedas que golpean las ruinas también pagan (la zona de pago puede estar donde irá el arma construida).

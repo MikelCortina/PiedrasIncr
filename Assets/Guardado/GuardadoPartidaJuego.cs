@@ -786,6 +786,14 @@ public class GuardadoPartidaJuego : MonoBehaviour
 
     public void Cargar()
     {
+        // Juego final: se recarga la escena antes. Cargar encima dejaba restos de la partida abierta
+        // (islas arriba, monedas, misiles volando) y fallaba con edificios colocados.
+        if (JuegoFinal.Activo)
+        {
+            CargarDesdeMenu(ranura);
+            return;
+        }
+
         CargarDesdeRanura(ranura);
     }
 

@@ -35,6 +35,12 @@ public class GestorEquipamiento : MonoBehaviour
         AplicarEstado();
     }
 
+    public void EquiparFusil()
+    {
+        if (armaLanzadoraDesbloqueada && equipamientoActual != TipoEquipamiento.ArmaLanzadora)
+            AlternarEquipamiento(TipoEquipamiento.ArmaLanzadora);
+    }
+
     public void EquiparTorbellino()
     {
         if (torbellinoDesbloqueado && equipamientoActual != TipoEquipamiento.Torbellino)
@@ -100,6 +106,8 @@ public class GestorEquipamiento : MonoBehaviour
 
     private void Update()
     {
+        if (RuedaArmas.Abierta) return; // se está eligiendo con la rueda
+
         // Moneda en la mano y se acaba la última: la mano baja y parecía que tenías las manos libres, pero el clic
         // seguía en modo moneda (no pateaba ni agarraba). Ahora vuelve sola a manos vacías.
         if (equipamientoActual == TipoEquipamiento.MonedaEnMano && lanzamientoMoneda != null && lanzamientoMoneda.SinMonedas)
@@ -233,7 +241,7 @@ public class GestorEquipamiento : MonoBehaviour
 
     public bool PuedeUsarManos()
     {
-        return ManosLibres;
+        return ManosLibres && !RuedaArmas.Abierta;
     }
 
     public TipoEquipamiento ObtenerEquipamientoActual()

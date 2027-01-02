@@ -408,6 +408,7 @@ public static class SonidoProcedural
     private static AudioClip pulso;
     private static AudioClip clicVacio;
     private static AudioClip lista;
+    private static AudioClip campanilla;
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
     private static void Reiniciar() { fuente = null; }
@@ -532,6 +533,29 @@ public static class SonidoProcedural
         }
         lista = Crear("PulsoLista", d);
         return lista;
+    }
+
+    /// <summary>Tres notas de campanilla que suben: ha caído una piedra dorada.</summary>
+    public static AudioClip Campanilla()
+    {
+        if (campanilla != null) return campanilla;
+        float[] notas = { 1318.5f, 1568f, 2093f };
+        const float Separacion = 0.11f;
+        float[] d = new float[Mathf.CeilToInt(Frecuencia * 1.3f)];
+        for (int n = 0; n < notas.Length; n++)
+        {
+            int inicio = Mathf.RoundToInt(n * Separacion * Frecuencia);
+            for (int i = inicio; i < d.Length; i++)
+            {
+                float t = (i - inicio) / (float)Frecuencia;
+                float w = 2f * Mathf.PI * notas[n] * t;
+                // El segundo armónico no es exacto: es lo que lo hace sonar a metal.
+                float onda = Mathf.Sin(w) * Mathf.Exp(-t * 4f) + 0.35f * Mathf.Sin(w * 2.76f) * Mathf.Exp(-t * 11f);
+                d[i] += onda * Mathf.Clamp01(t / 0.003f) * Mathf.Clamp01((d.Length - i) / 2000f) * 0.22f;
+            }
+        }
+        campanilla = Crear("Campanilla", d);
+        return campanilla;
     }
 
     private static AudioClip Crear(string nombre, float[] datos)

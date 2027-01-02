@@ -801,6 +801,9 @@ public class HUDCasco : MonoBehaviour
         public bool tenue;           // aviso secundario (más pequeño y apagado)
     }
 
+    // Juego final: 0 = sin jetpack, 1 = solo salta, 2 = también vuela.
+    private static int NivelJetpackVisible => JuegoFinal.Activo ? Mathf.Clamp(NivelesMejoras.Nivel(EconomiaDemo.Ids.Jetpack), 0, 2) : 0;
+
     private void ActualizarControles()
     {
         if (!mostrarControles || equipo == null)
@@ -824,7 +827,8 @@ public class HUDCasco : MonoBehaviour
         bool sosteniendo = agarre != null && agarre.EstaSosteniendoPiedra();
         int firma = (int)tipo * 16 + (sosteniendo ? 1 : 0) + (equipo.ArmaLanzadoraDesbloqueada() ? 2 : 0) +
                     (equipo.TorbellinoDesbloqueado() ? 4 : 0) + (mostrarTeclasEquipar ? 8 : 0) +
-                    (equipo.PulsoAireDesbloqueado() ? 1 << 10 : 0) +
+                    (equipo.PulsoAireDesbloqueado() ? 1 << 10 : 0) + (RuedaArmas.Disponible ? 1 << 11 : 0) +
+                    (NivelJetpackVisible << 20) +
                     (equipo.ArmaActual != null ? (int)equipo.ArmaActual.tecla << 12 : 0);
         if (firma == firmaControles) return;
         firmaControles = firma;
@@ -848,6 +852,8 @@ public class HUDCasco : MonoBehaviour
                 filas.Add(FilaEquipar(equipo.teclaTorbellino, "TORBELLINO", tipo == GestorEquipamiento.TipoEquipamiento.Torbellino));
             if (equipo.PulsoAireDesbloqueado())
                 filas.Add(FilaEquipar(equipo.teclaPulsoAire, "PULSO DE AIRE", tipo == GestorEquipamiento.TipoEquipamiento.PulsoAire));
+            if (RuedaArmas.Disponible) filas.Add(new Fila { teclas = new[] { RuedaArmas.Tecla }, texto = "ELEGIR ARMA (MANTÉN)" });
+            if (NivelJetpackVisible > 0) filas.Add(new Fila { teclas = new[] { KeyCode.Space }, texto = NivelJetpackVisible > 1 ? "SALTAR / VOLAR (MANTÉN)" : "SALTAR" });
             if (!JuegoFinal.Activo) filas.Add(FilaEquipar(equipo.teclaConstruccion, "MARTILLO", tipo == GestorEquipamiento.TipoEquipamiento.Construccion));
         }
 

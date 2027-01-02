@@ -25,6 +25,7 @@ public class ArmaCinturon : ArmaBase
     [Min(0f)] public float segundosSinAtraer = 2f;
 
     public override string Id => EconomiaJuego.IdsJuego.CinturonOrbital;
+    public override EfectoMejora[] Efectos => new[] { EfectoMejora.DeLista("Piedras a la vez", piedrasPorNivel), EfectoMejora.DeLista("Desgaste por segundo", durezaPorSegundo) };
 
     private readonly PiedrasCautivas piedras = new PiedrasCautivas();
     private float angulo;

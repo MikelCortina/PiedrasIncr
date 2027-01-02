@@ -21,6 +21,10 @@ public static class EconomySaveAdapter
             throw new InvalidOperationException("La cartera contiene un saldo negativo.");
 
         data.economy.coins = cartera.Monedas;
+
+        // Juego final: las monedas sueltas (lanzadas o sin recoger) no se guardan una a una; van a la cartera.
+        if (JuegoFinal.Activo)
+            data.economy.coins = (int)Math.Min(int.MaxValue, (long)cartera.Monedas + MonedasSueltas.Valor());
     }
 
     public static void Restore(Cartera cartera, GameSaveData data)

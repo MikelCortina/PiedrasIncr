@@ -17,19 +17,20 @@ public class PiedraConTipo : MonoBehaviour
     public TipoPiedra Tipo => tipo;
     public bool Dorada => dorada;
 
-    /// <summary>Cae o sale una piedra dorada (campanilla, estela, Botro...).</summary>
-    public static event System.Action<PiedraConTipo> OnDoradaCreada;
+    /// <summary>Solo para el menú de pruebas: la próxima que nazca es dorada seguro.</summary>
+    public static bool ProximaDorada;
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-    private static void Reiniciar() { OnDoradaCreada = null; bloque = null; }
+    private static void Reiniciar() { ProximaDorada = false; bloque = null; }
 
     /// <summary>Prepara una piedra recién creada: le pone el tipo y sortea si es dorada. En la demo no hace nada.</summary>
     public static void AlNacer(GameObject piedra, TipoPiedra tipo)
     {
         if (piedra == null || tipo == null) return;
-        bool toca = Random.value < JuegoFinal.Economia.ProbabilidadDorada;
-        PiedraConTipo p = Poner(piedra, tipo, toca);
-        if (toca) OnDoradaCreada?.Invoke(p);
+        bool toca = ProximaDorada || Random.value < JuegoFinal.Economia.ProbabilidadDorada;
+        ProximaDorada = false;
+        Poner(piedra, tipo, toca);
+        if (toca) BrilloDorado.Avisar();
     }
 
     /// <summary>Le pone tipo y dorada sin sorteo ni avisos (cargar partida, fusionadora).</summary>
@@ -39,6 +40,7 @@ public class PiedraConTipo : MonoBehaviour
         p.tipo = tipo;
         p.dorada = dorada;
         p.Aplicar();
+        BrilloDorado.Poner(piedra, dorada);
         return p;
     }
 

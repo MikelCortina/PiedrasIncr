@@ -21,6 +21,7 @@ public class ArmaPortal : ArmaBase
     public Color colorSalida = new Color(1f, 0.55f, 0.1f);
 
     public override string Id => EconomiaJuego.IdsJuego.Portal;
+    public override EfectoMejora[] Efectos => new[] { EfectoMejora.DeLista("Piedras a la vez", piedrasPorNivel), EfectoMejora.DeLista("Desgaste por segundo", durezaPorSegundo) };
 
     /// <summary>True = las piedras salen sobre el Fisionador; las que no pida van al agujero.</summary>
     public bool HaciaFisionador { get; private set; }

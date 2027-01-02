@@ -31,6 +31,7 @@ public static class MejorasJuego
     private static void AlCargarEscena(Scene escena, LoadSceneMode modo)
     {
         if (modo != LoadSceneMode.Single) return;
+        JuegoFinal.MisilesDePrueba = -1;
         niveles.Clear();
         aportado.Clear();
     }

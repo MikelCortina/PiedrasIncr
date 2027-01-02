@@ -27,6 +27,7 @@ public class ArmaCadena : ArmaBase
     [Min(0.1f)] public float segundosAtascada = 1f;
 
     public override string Id => EconomiaJuego.IdsJuego.Cadena;
+    public override EfectoMejora[] Efectos => new[] { EfectoMejora.DeLista("Piedras a la vez", piedrasPorNivel), EfectoMejora.DeLista("Desgaste extra por golpe", durezaExtraPorNivel) };
 
     private class Eslabon
     {

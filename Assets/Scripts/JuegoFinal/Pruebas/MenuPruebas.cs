@@ -26,6 +26,22 @@ public class MenuPruebas : MonoBehaviour
         go.AddComponent<MenuPruebas>();
     }
 
+    private string resultadoCarga = "";
+    private float resultadoHasta;
+
+    private void OnEnable() { GuardadoPartidaJuego.PartidaCargada += AlCargarPartida; }
+    private void OnDisable() { GuardadoPartidaJuego.PartidaCargada -= AlCargarPartida; }
+
+    private void AlCargarPartida(int ranura)
+    {
+        if (!JuegoFinal.Activo) return;
+        List<string> diferencias = ComprobadorGuardado.Comparar(ranura);
+        resultadoCarga = diferencias.Count == 0 ? "CARGA COMPROBADA: todo ha vuelto igual que se guardó."
+            : "AL CARGAR NO HA VUELTO IGUAL:\n" + string.Join("\n", diferencias);
+        resultadoHasta = Time.unscaledTime + 15f;
+        if (diferencias.Count > 0) Debug.LogWarning("[PRUEBAS] " + resultadoCarga);
+    }
+
     private void Update()
     {
         if (!Input.GetKeyDown(Tecla)) return;
@@ -57,6 +73,11 @@ public class MenuPruebas : MonoBehaviour
         if (!abierto)
         {
             if (JuegoFinal.Activo && !MenuTienda.HayMenuAbierto) GUI.Label(new Rect(10f, 696f, 300f, 22f), "F1 · menú de pruebas");
+            if (Time.unscaledTime < resultadoHasta)
+            {
+                GUI.Box(new Rect((ancho - 760f) * 0.5f, 60f, 760f, resultadoCarga.Contains("\n") ? 260f : 30f), GUIContent.none);
+                GUI.Label(new Rect((ancho - 740f) * 0.5f, 64f, 740f, 250f), resultadoCarga);
+            }
             return;
         }
 
@@ -129,7 +150,7 @@ public class MenuPruebas : MonoBehaviour
             GUILayout.EndHorizontal();
         }
 
-        GUILayout.Label("Teclas: 1 manos · 2 mazo · 3 fusil · 4 cadena · 5 láser · 6 torbellino · 7 cinturón · 8 bola imán · 9 portal (R cambia la salida) · rueda del ratón");
+        GUILayout.Label("Teclas: 1 manos · 2 mazo · 3 fusil · 4 cadena · 5 láser · 6 torbellino · 7 cinturón · 8 bola imán · 9 portal (R cambia la salida) · rueda del ratón · mantén Tab para la rueda de armas");
     }
 
     // ---------------------------------------------------------------- Piedras
@@ -208,6 +229,7 @@ public class MenuPruebas : MonoBehaviour
         GUILayout.EndHorizontal();
 
         GUILayout.Space(8f);
+        if (Boton("La próxima piedra que caiga o salga de la diana será DORADA")) { PiedraConTipo.ProximaDorada = true; mensaje = "Cierra el menú y espera a la siguiente piedra."; }
         GUILayout.Label("Qué cae del cielo (ahora: " + JuegoFinal.TipoDeLaLluvia.nombre + ")");
         GUILayout.BeginHorizontal();
         if (Boton("Según la luna")) JuegoFinal.MisilesDePrueba = -1;
@@ -333,6 +355,11 @@ public class MenuPruebas : MonoBehaviour
             PuestoAlmacen puesto = hueco.AddComponent<PuestoAlmacen>();
             puesto.id = ids[i];
             puesto.distancia = 6f;
+            puesto.selloMax = new GameObject("Sello MAX");
+            puesto.selloMax.transform.SetParent(pared.transform, false);
+            Cartel(puesto.selloMax.transform, "MAX", sitio + new Vector3(0f, -0.2f, 0.08f), 0.051f);
+            if (ids[i] == EconomiaJuego.IdsJuego.Fusionadora) puesto.descripcion = "3 esferas iguales dan 1 del tipo siguiente";
+            else if (ids[i] == EconomiaJuego.IdsJuego.Refineria) puesto.descripcion = "Triple de gasolina, sin monedas";
             hueco.SetActive(true);
             Cartel(pared.transform, EconomiaDemo.NombreVisible(ids[i]), sitio + new Vector3(0f, 0f, 0.07f), 0.03f);
         }

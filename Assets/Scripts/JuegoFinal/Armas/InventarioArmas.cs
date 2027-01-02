@@ -24,11 +24,13 @@ public class InventarioArmas : MonoBehaviour
         foreach (ArmaBase prefab in Resources.LoadAll<ArmaBase>(Carpeta))
             armas.Add(Instantiate(prefab, camara.transform, false));
         armas.Sort((a, b) => a.tecla.CompareTo(b.tecla));
+        gameObject.AddComponent<RuedaArmas>();
+        gameObject.AddComponent<IndicadorJetpack>();
     }
 
     private void Update()
     {
-        if (Time.timeScale <= 0f || ArmaBase.HayMenuAbierto) return;
+        if (Time.timeScale <= 0f || ArmaBase.HayMenuAbierto || RuedaArmas.Abierta) return;
 
         if (Input.GetKeyDown(KeyCode.Alpha1)) equipo.GuardarTodo();
         foreach (ArmaBase arma in armas)

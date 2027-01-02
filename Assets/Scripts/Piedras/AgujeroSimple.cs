@@ -491,6 +491,7 @@ public class AgujeroSimple : MonoBehaviour
 
     private IEnumerator EscupirMonedas(int cantidad, float pureza)
     {
+        ValorPorSalir += Mathf.Max(0, cantidad);
         float emisionExtra = 0f;
 
         if (pureza >= umbralPerfecto) emisionExtra = 0f;
@@ -528,6 +529,7 @@ public class AgujeroSimple : MonoBehaviour
         {
             monedasPorSalir--;
             int valor = cantidad / fisicas + (i < cantidad % fisicas ? 1 : 0);
+            ValorPorSalir -= valor;
             if (prefabDinero != null && ranura != null)
             {
                 // Sale por la ranura del PayZone: el agujero ya no hace "bloop".
@@ -557,6 +559,9 @@ public class AgujeroSimple : MonoBehaviour
             particulasEscupir.Stop();
         }
     }
+
+    /// <summary>Lo que falta por salir de pagos ya hechos. Para el guardado.</summary>
+    public int ValorPorSalir { get; private set; }
 
     private int monedasPorSalir; // ya contadas en un pago, pero aún dentro de la máquina
 

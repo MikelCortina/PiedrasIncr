@@ -47,7 +47,16 @@ public class ConstruccionAmetralladoraMonedas : ConstruccionMonedasBase
     public const string IdEconomia = EconomiaDemo.Ids.ArmaLunar;
 
     protected override string IdEconomiaConstruccion => IdEconomia;
-    protected override string NombreMostrado => "AMETRALLADORA";
+    protected override string NombreMostrado => JuegoFinal.Activo ? Idioma.T("DISPARO AUTOMATICO") : "AMETRALLADORA";
+
+    // Juego final: se ve qué se gana ("UNA PIEDRA CADA 18 S") en vez de solo el número de nivel.
+    protected override string TextoEtiqueta()
+    {
+        if (!JuegoFinal.Activo || !EstadoConstruida) return base.TextoEtiqueta();
+        int nivel = NivelMaximo ? EstadoNivel : EstadoNivel + 1;
+        string accion = Idioma.F("UNA PIEDRA CADA {0} S", ProveedorEconomia.Actual.IntervaloArmaLunar(nivel).ToString("0.#"));
+        return EtiquetaAntena.Componer(NombreMostrado, NivelMaximo ? accion + " - MAX" : accion, NivelMaximo, MonedasRestantes);
+    }
 
     protected override NivelConstruccionMonedas Nivel(int nivel) =>
         nivel == 1 ? nivel1 : nivel == 2 ? nivel2 : nivel3;

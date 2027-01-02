@@ -136,7 +136,7 @@ public static class DemoSaveAdapter
             d.fisionadorDesbloqueado = r.fisionador.Desbloqueado;
             d.esferasEnFisionador = r.fisionador.EsferasActuales;
             d.fisionadorCompletado = r.fisionador.Completado;
-            d.misilesSinLanzar = Mathf.Min(MaximoMisiles, r.fisionador.MisilesPendientes);
+            d.misilesSinLanzar = Mathf.Min(MaximoMisiles, r.fisionador.MisilesPendientes + MisilesEnCamino(r.luna));
         }
 
         if (r.luna != null)
@@ -241,6 +241,17 @@ public static class DemoSaveAdapter
 
         save.demo = d;
         save.hasDemoData = true;
+    }
+
+    // Juego final: un misil tragado o volando ya no está en el mundo y la luna aún no ha avanzado. Se guarda como
+    // pendiente (al cargar hay que volver a lanzarlo) para no perder las esferas que costó.
+    private static int MisilesEnCamino(GestorFasesLunares luna)
+    {
+        if (!JuegoFinal.Activo) return 0;
+        int misiles = luna != null && luna.EnTransicion ? 1 : 0;
+        CargadorMisil cargador = UnityEngine.Object.FindAnyObjectByType<CargadorMisil>();
+        if (cargador != null && cargador.MisilTragado) misiles++;
+        return misiles;
     }
 
     private static int NumeroDeTipo(DesgastePiedra piedra)

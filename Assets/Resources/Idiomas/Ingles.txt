@@ -101,3 +101,41 @@ VIOLETA => VIOLET
 ESMERALDA => EMERALD
 CORAL => CORAL
 PERSONALIZADO => CUSTOM
+
+# ---------- Rueda de armas
+MANOS => HANDS
+MAZO => MALLET
+CADENA => CHAIN
+LÁSER => LASER
+CINTURÓN ORBITAL => ORBITAL BELT
+BOLA IMÁN => MAGNET BALL
+PORTAL => PORTAL
+FUSIL DE MONEDAS => COIN RIFLE
+TORBELLINO => WHIRLWIND
+NIVEL {0} => LEVEL {0}
+MUEVE EL RATÓN Y SUELTA => MOVE THE MOUSE AND RELEASE
+
+# ---------- Avisos
+PIEDRA DORADA => GOLDEN ROCK
+PAGA {0} VECES MÁS: BUSCA SU BRILLO => PAYS {0} TIMES MORE: LOOK FOR ITS GLOW
+
+# ---------- Etiquetas del almacén
+Patadas menos por piedra => Fewer kicks per rock
+Velocidad extra => Extra speed
+Segundos de vuelo => Flight seconds
+solo salto => jump only
+Monedas por disparo => Coins per shot
+Desgaste por segundo => Wear per second
+Desgaste por golpe => Wear per hit
+Desgaste extra por golpe => Extra wear per hit
+Segundos entre piedras => Seconds between rocks
+Probabilidad => Chance
+Piedra => Rock
+Acepta hasta => Accepts up to
+Piedras a la vez => Rocks at once
+TE FALTAN {0} => YOU NEED {0} MORE
+
+# ---------- Disparo automático
+DISPARO AUTOMATICO => AUTO FIRE
+LANZALE MONEDAS PARA QUE TRAIGA MAS PIEDRAS => THROW COINS AT IT TO BRING MORE ROCKS
+UNA PIEDRA CADA {0} S => ONE ROCK EVERY {0} S

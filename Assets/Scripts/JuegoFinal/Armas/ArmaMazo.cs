@@ -15,6 +15,7 @@ public class ArmaMazo : ArmaBase
     [Min(0f)] public float salto = 2.5f;
 
     public override string Id => EconomiaJuego.IdsJuego.Mazo;
+    public override EfectoMejora[] Efectos => new[] { EfectoMejora.DeLista("Desgaste por golpe", durezaPorNivel) };
     public override float Indicador => Time.time < listoEn ? 1f - (listoEn - Time.time) / segundosEntreGolpes : -1f;
 
     private readonly List<DesgastePiedra> piedras = new List<DesgastePiedra>();

@@ -23,6 +23,9 @@ public abstract class ArmaBase : MonoBehaviour
     /// <summary>Id de su fila en EconomiaJuego. También es la clave del guardado.</summary>
     public abstract string Id { get; }
 
+    /// <summary>Números que cambian con el nivel, para la etiqueta del almacén.</summary>
+    public virtual EfectoMejora[] Efectos => System.Array.Empty<EfectoMejora>();
+
     public int Nivel => MejorasJuego.Nivel(Id);
     public bool Desbloqueada => Nivel > 0;
     public bool Equipada { get; private set; }

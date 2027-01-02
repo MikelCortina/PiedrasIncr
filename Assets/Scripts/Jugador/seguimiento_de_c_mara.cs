@@ -104,7 +104,7 @@ public class CamaraPrimeraPersona : MonoBehaviour
         // RATÓN
         // =================================================
 
-        if (!bloquearPorConstruccion)
+        if (!bloquearPorConstruccion && !RuedaArmas.Abierta)
         {
             float mouseX =
                 Input.GetAxis("Mouse X") *

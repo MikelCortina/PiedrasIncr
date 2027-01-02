@@ -25,6 +25,7 @@ public class ArmaBolaIman : ArmaBase
     [Min(0.02f)] public float segundosEntreSalidas = 0.15f;
 
     public override string Id => EconomiaJuego.IdsJuego.BolaIman;
+    public override EfectoMejora[] Efectos => new[] { EfectoMejora.DeLista("Piedras a la vez", piedrasPorNivel), EfectoMejora.DeLista("Desgaste por segundo", durezaPorSegundo) };
 
     private readonly PiedrasCautivas piedras = new PiedrasCautivas();
     private Rigidbody bola;

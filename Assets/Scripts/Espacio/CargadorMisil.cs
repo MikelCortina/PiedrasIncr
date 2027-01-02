@@ -23,6 +23,10 @@ public class CargadorMisil : MonoBehaviour
     public GestorFasesLunares gestorLunar;
 
     private bool procesandoMisil = false;
+
+    /// <summary>Hay un misil ya tragado que todavía no ha salido hacia la luna. Para el guardado: aún no cuenta como lanzado.</summary>
+    public bool MisilTragado { get; private set; }
+
     private Rigidbody misilEnZona; // uno suelto delante de las puertas
 
     // Juego final: un misil suelto en la zona también entra solo en cuanto se abren las puertas.
@@ -112,6 +116,7 @@ public class CargadorMisil : MonoBehaviour
         }
 
         if (misil != null) Destroy(misil.gameObject);
+        MisilTragado = true;
 
         // 1. Damos la orden de cerrar las puertas
         if (palancaAsociada != null)
@@ -135,6 +140,7 @@ public class CargadorMisil : MonoBehaviour
             yield return new WaitUntil(() => !gestorLunar.EnTransicion);
             gestorLunar.DispararMisilDesdeCargador();
         }
+        MisilTragado = false;
 
         procesandoMisil = false;
     }
